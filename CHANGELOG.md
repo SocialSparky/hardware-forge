@@ -19,6 +19,7 @@ All notable changes to **Hardware Forge** are documented in this file.
 - **Concurrent-safe output files:** Renders and kit builds write to private temp files and swap them into place.
 - **No more personal paths in the repo:** `docker-compose.yml` reads the library path, port, timeout and printer IP from a `.env` file. Added `.env.example`; `.env` and `output/presets.json` are git-ignored. `main.py` paths can also be set with `HF_GENERATORS_DIR`, `HF_OUTPUT_DIR`, `HF_LIBRARY_DIR` and `HF_LIBRARY_DISPLAY_PATH`.
 - **Dockerfile** pins BOSL2 to a specific commit (`BOSL2_REF` build arg) so rebuilds don't silently change geometry.
+- **Browser tab icon:** Added `favicon.ico`, a 32 px PNG and an Apple touch icon (made from `icon.webp`) in `app/static/`, linked from the page and served at `/favicon.ico`.
 - Kit cart labels are HTML-escaped; removed duplicate imports and unused code in `main.py`.
 
 ## [v1.3.1] - 2026-11-19

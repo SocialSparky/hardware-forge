@@ -533,6 +533,11 @@ def index():
     with open(APP_DIR / "templates" / "index.html", "r", encoding="utf-8") as f:
         return f.read()
 
+@app.get("/favicon.ico", include_in_schema=False)
+def favicon():
+    # Browsers ask for /favicon.ico on their own, even without a <link> tag
+    return FileResponse(APP_DIR / "static" / "favicon.ico", media_type="image/x-icon")
+
 @app.get("/api/generators")
 def list_generators():
     if not GENERATORS_DIR.exists():
