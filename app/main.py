@@ -9,8 +9,6 @@ import zipfile
 import tempfile
 import threading
 import subprocess
-import urllib.request
-import urllib.error
 from pathlib import Path
 from typing import Dict, Any, List
 from fastapi import FastAPI, HTTPException, Request
@@ -80,12 +78,6 @@ class KitRequest(BaseModel):
     items: List[KitItem]
     spacing: float = 4.0
     kit_name: str = "Hardware_Kit"
-
-class MoonrakerRequest(BaseModel):
-    printer_ip: str = os.environ.get("HF_PRINTER_IP", "")
-    mode: str = "single" # "single" or "kit"
-    filename: str = "Hardware_Forge_Part.stl"
-
 
 def parse_scad_parameters(filepath: Path):
     params = []
@@ -685,41 +677,6 @@ def save_kit_to_library(req: KitRequest):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-# Not currently wired to any button in the UI. Kept for future use.
-@app.post("/api/send_to_moonraker")
-def send_to_moonraker(req: MoonrakerRequest):
-    src_file = (OUTPUT_DIR / "kit_multi_object.3mf") if req.mode == "kit" else (OUTPUT_DIR / "preview.stl")
-    if not src_file.exists():
-        raise HTTPException(status_code=400, detail="Render the model or kit first before sending.")
-
-    boundary = "----HardwareForgeBoundary7MA4YWxkTrZu0gW"
-    file_bytes = src_file.read_bytes()
-    fname = re.sub(r'[^a-zA-Z0-9_\-\.]', '_', req.filename)
-
-    body = (
-        f"--{boundary}\r\n"
-        f'Content-Disposition: form-data; name="root"\r\n\r\ngcodes\r\n'
-        f"--{boundary}\r\n"
-        f'Content-Disposition: form-data; name="file"; filename="{fname}"\r\n'
-        f"Content-Type: application/octet-stream\r\n\r\n"
-    ).encode("utf-8") + file_bytes + f"\r\n--{boundary}--\r\n".encode("utf-8")
-
-    url = f"http://{req.printer_ip.strip()}/server/files/upload"
-    http_req = urllib.request.Request(url, data=body, method="POST")
-    http_req.add_header("Content-Type", f"multipart/form-data; boundary={boundary}")
-    try:
-        with urllib.request.urlopen(http_req, timeout=8) as resp:
-            return {"status": "uploaded", "printer": req.printer_ip, "filename": fname}
-    except urllib.error.HTTPError as he:
-        err_body = he.read().decode("utf-8", errors="ignore")
-        raise HTTPException(
-            status_code=502,
-            detail=f"Printer rejected {fname} (HTTP {he.code}). Note: Klipper/Moonraker only accepts sliced .gcode files, not raw .stl/.3mf meshes! Slice in OrcaSlicer first. ({err_body[:120]})"
-        )
-    except Exception as e:
-        raise HTTPException(status_code=502, detail=f"Connection to {req.printer_ip} failed: {e}")
-
-
 @app.get("/api/export/single/{filename}")
 def export_single_clean(filename: str):
     out_stl = OUTPUT_DIR / "preview.stl"
@@ -750,150 +707,6 @@ def export_kit_clean(filename: str):
         filename=safe_name,
         headers={"Content-Disposition": f'attachment; filename="{safe_name}"'}
     )
-
-
-def parse_binary_or_ascii_stl(stl_path):
-    """Returns (vertices_list, triangles_list) from an OpenSCAD STL file."""
-    v_map = {}
-    verts = []
-    tris = []
-    for _, tri in read_stl_triangles(Path(stl_path)):
-        ids = []
-        for pt in tri:
-            key = (round(pt[0], 4), round(pt[1], 4), round(pt[2], 4))
-            if key not in v_map:
-                v_map[key] = len(verts)
-                verts.append(key)
-            ids.append(v_map[key])
-        tris.append(tuple(ids))
-    return verts, tris
-
-
-MULTICOLOR_NAME_RE = re.compile(r'^hardware_forge_multicolor_\d+\.3mf$')
-
-# Not currently wired to any button in the UI. Kept for future use.
-@app.post("/api/export_multicolor_3mf")
-def export_multicolor_3mf(req: dict):
-    """Compiles 1_Box_Body, 2_Lid_Frame, and 3_Lid_Text into a single grouped 3-Object .3MF file for OrcaSlicer!"""
-    gen_name = req.get("generator", "06_boxes_organizers.scad")
-    params = dict(req.get("params", {}))
-    colors = req.get("colors", {"box": "#1e293b", "frame": "#f59e0b", "text": "#38bdf8"})
-
-    resolve_generator(gen_name)
-    ts = int(time.time() * 1000)
-    r_main = params.get("render_part", "both")
-    if r_main in ("inlay_text_only", "inlay_frame_only"):
-        r_main = "both"
-    parts_to_build = [
-        ("1_Box_And_Lid_Body", r_main, colors.get("box", "#1e293b"), 1),
-    ]
-    if params.get("lid_label_mode") == "multicolor_inlay" and params.get("render_part") != "base":
-        if params.get("lid_frame_style", "rounded_box") != "none":
-            parts_to_build.append(("2_Lid_Border_Frame", "inlay_frame_only", colors.get("frame", "#f59e0b"), 2))
-        if str(params.get("lid_text_line1", "")).strip() or str(params.get("lid_text_line2", "")).strip():
-            parts_to_build.append(("3_Lid_Wording_Text", "inlay_text_only", colors.get("text", "#38bdf8"), 3))
-
-    mesh_objects = []
-    for idx, (obj_label, r_mode, hex_col, extruder) in enumerate(parts_to_build, start=1):
-        sub_p = dict(params)
-        sub_p["render_part"] = r_mode
-        if idx == 1 and sub_p.get("lid_label_mode") == "multicolor_inlay":
-            sub_p["lid_label_mode"] = "debossed"
-        stl_tmp = OUTPUT_DIR / f"tmp_{ts}_{idx}.stl"
-        try:
-            try:
-                run_openscad_to_file(gen_name, sub_p, stl_tmp)
-            except HTTPException as e:
-                if "object is empty" in str(e.detail):
-                    continue  # this part has no geometry for these settings; leave it out
-                raise
-            v_list, t_list = parse_binary_or_ascii_stl(stl_tmp)
-        finally:
-            if stl_tmp.exists():
-                stl_tmp.unlink()
-        if v_list and t_list:
-            mesh_objects.append((idx, obj_label, hex_col, extruder, v_list, t_list))
-
-    if not mesh_objects:
-        raise HTTPException(status_code=500, detail="No geometry was produced for the multicolor export")
-
-    # Only keep the newest multicolor export so these don't pile up in /output
-    for old in OUTPUT_DIR.glob("hardware_forge_multicolor_*.3mf"):
-        old.unlink(missing_ok=True)
-    out_3mf_name = f"hardware_forge_multicolor_{ts}.3mf"
-    out_3mf_path = OUTPUT_DIR / out_3mf_name
-
-    # Build 3MF XML model with a single Assembly Object containing the pre-aligned sub-objects
-    model_xml = ['<?xml version="1.0" encoding="UTF-8"?>']
-    model_xml.append('<model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02" xmlns:BambuStudio="http://schemas.bambulab.com/package/2021">')
-    model_xml.append('  <resources>')
-
-    comp_refs = []
-    for oid, olabel, hcol, extruder, v_list, t_list in mesh_objects:
-        model_xml.append(f'    <object id="{oid}" name="{olabel}" type="model">')
-        model_xml.append('      <mesh>')
-        model_xml.append('        <vertices>')
-        for vx, vy, vz in v_list:
-            model_xml.append(f'          <vertex x="{vx}" y="{vy}" z="{vz}" />')
-        model_xml.append('        </vertices>')
-        model_xml.append('        <triangles>')
-        for v1, v2, v3 in t_list:
-            model_xml.append(f'          <triangle v1="{v1}" v2="{v2}" v3="{v3}" />')
-        model_xml.append('        </triangles>')
-        model_xml.append('      </mesh>')
-        model_xml.append('    </object>')
-        comp_refs.append((oid, olabel, extruder))
-
-    model_xml.append('    <object id="99" name="Hardware_Forge_MultiColor_Box" type="model">')
-    model_xml.append('      <components>')
-    for oid, _, _ in comp_refs:
-        model_xml.append(f'        <component objectid="{oid}" transform="1 0 0 0 1 0 0 0 1 0 0 0" />')
-    model_xml.append('      </components>')
-    model_xml.append('    </object>')
-    model_xml.append('  </resources>')
-    model_xml.append('  <build>')
-    model_xml.append('    <item objectid="99" />')
-    model_xml.append('  </build>')
-    model_xml.append('</model>')
-
-    rels_xml = """<?xml version="1.0" encoding="UTF-8"?>
-<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
-  <Relationship Target="/3D/3dmodel.model" Id="rel0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel" />
-</Relationships>"""
-
-    ctypes_xml = """<?xml version="1.0" encoding="UTF-8"?>
-<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
-  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml" />
-  <Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml" />
-</Types>"""
-
-    # Bambu/OrcaSlicer model_settings.config: body -> filament 1, frame -> 2, text -> 3
-    settings_xml = ['<?xml version="1.0" encoding="UTF-8"?>', '<config>', '  <object id="99">', '    <metadata key="name" value="Hardware_Forge_MultiColor_Box"/>']
-    for oid, olabel, extruder in comp_refs:
-        settings_xml.append(f'    <part id="{oid}" subtype="normal_part">')
-        settings_xml.append(f'      <metadata key="name" value="{olabel}"/>')
-        settings_xml.append(f'      <metadata key="extruder" value="{extruder}"/>')
-        settings_xml.append('    </part>')
-    settings_xml.append('  </object>')
-    settings_xml.append('</config>')
-
-    with zipfile.ZipFile(out_3mf_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
-        zf.writestr("[Content_Types].xml", ctypes_xml)
-        zf.writestr("_rels/.rels", rels_xml)
-        zf.writestr("3D/3dmodel.model", "\n".join(model_xml))
-        zf.writestr("Metadata/model_settings.config", "\n".join(settings_xml))
-
-    return {"url": f"/api/multicolor/{out_3mf_name}", "filename": out_3mf_name}
-
-
-@app.get("/api/multicolor/{filename}")
-def get_multicolor_3mf(filename: str):
-    if not MULTICOLOR_NAME_RE.match(filename):
-        raise HTTPException(status_code=400, detail="Invalid file name")
-    path = OUTPUT_DIR / filename
-    if not path.exists():
-        raise HTTPException(status_code=404, detail="Export not found. Run the multicolor export again.")
-    return FileResponse(path, media_type="application/vnd.ms-package.3dmanufacturing-3dmodel+xml", filename=filename)
 
 
 # ---------------------------------------------------------------------------

@@ -8,17 +8,21 @@ All notable changes to **Hardware Forge** are documented in this file.
 - **Presets survive rebuilds and app updates:** Presets moved from `/app/presets/presets.json` to `/output/presets.json`. On first start, presets in the old file and in the older `/output/saved_presets.json` are copied over automatically (the old files are left untouched).
 - **Stale previews no longer replace newer ones:** Starting a new render cancels the older one still running, and the browser ignores any reply that isn't the newest. Fixes the viewer, download and file name jumping back to a part you had moved away from.
 - **Binary STL output turned on:** The OpenSCAD capability check read the wrong output stream, so `--export-format=binstl` (and `--backend=Manifold` on builds that need it) were never passed. Previews are now about 5× smaller. The check runs once at startup instead of on every render.
-- **`/api/export_multicolor_3mf` no longer crashes:** Added the missing `time` import, a working download URL (`/api/multicolor/<file>`), working quote escaping, and filament slot 3 for the text part. (This endpoint is not wired to the UI yet.)
 - **Text with a backslash or quote** (e.g. `C:\` or `6" bin`) no longer breaks the render.
 - **Two trash buttons in the preset bar** (one of which did nothing) and a page-load error from the old preset code.
 
+### Removed
+- **`/api/export_multicolor_3mf`:** This endpoint never worked (it crashed on a missing import, and `06_boxes_organizers.scad` never had the `inlay_text_only` / `inlay_frame_only` render modes it relies on) and no button used it. Removed for now; multicolor lid export can come back as its own feature.
+- **`/api/send_to_moonraker`:** Not connected to the UI, and Moonraker only accepts sliced G-code, not STL/3MF. Removed along with the `HF_PRINTER_IP` setting.
+
 ### Changed
+- **Short dowels:** `20_dowels.scad` accepts lengths down to 1 mm, with the bevel and taper scaled to fit. The length dropdown now also offers 5, 8, 10 and 12 mm.
 - **Render timeout:** OpenSCAD runs are stopped after 300 s by default (`HF_RENDER_TIMEOUT`).
 - **Input checks:** Generator names must be plain `*.scad` files in `/generators`; parameter names must be simple identifiers and values must be text, numbers or true/false.
 - **Save Kit to Library** reuses the last kit render when the cart hasn't changed instead of rendering every part again.
 - **Concurrent-safe output files:** Renders and kit builds write to private temp files and swap them into place.
-- **No more personal paths in the repo:** `docker-compose.yml` reads the library path, port, timeout and printer IP from a `.env` file. Added `.env.example`; `.env` and `output/presets.json` are git-ignored. `main.py` paths can also be set with `HF_GENERATORS_DIR`, `HF_OUTPUT_DIR`, `HF_LIBRARY_DIR` and `HF_LIBRARY_DISPLAY_PATH`.
-- **Dockerfile** pins BOSL2 to a specific commit (`BOSL2_REF` build arg) so rebuilds don't silently change geometry.
+- **No more personal paths in the repo:** `docker-compose.yml` reads the library path, port and render timeout from a `.env` file. Added `.env.example`; `.env` and `output/presets.json` are git-ignored. `main.py` paths can also be set with `HF_GENERATORS_DIR`, `HF_OUTPUT_DIR`, `HF_LIBRARY_DIR` and `HF_LIBRARY_DISPLAY_PATH`.
+- **Dockerfile** pins the OpenSCAD base image to `dev.2026-11-09` (`OPENSCAD_TAG` build arg) and BOSL2 to a specific commit (`BOSL2_REF` build arg), so rebuilds don't silently change geometry.
 - **Browser tab icon:** Added `favicon.ico`, a 32 px PNG and an Apple touch icon (made from `icon.webp`) in `app/static/`, linked from the page and served at `/favicon.ico`.
 - Kit cart labels are HTML-escaped; removed duplicate imports and unused code in `main.py`.
 

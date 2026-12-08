@@ -23,7 +23,7 @@ imperial_dia = 6.35;
 // Custom Diameter Override in mm (0 = Use Preset Above)
 custom_dia = 0;
 
-// Total Dowel Length (mm) [15:15 mm, 20:20 mm, 25:25 mm (~1"), 30:30 mm (Standard), 35:35 mm, 40:40 mm (~1.5"), 50:50 mm (~2"), 60:60 mm, 75:75 mm (~3"), 100:100 mm (~4")]
+// Total Dowel Length (mm) [5:5 mm, 8:8 mm, 10:10 mm, 12:12 mm, 15:15 mm, 20:20 mm, 25:25 mm (~1"), 30:30 mm (Standard), 35:35 mm, 40:40 mm (~1.5"), 50:50 mm (~2"), 60:60 mm, 75:75 mm (~3"), 100:100 mm (~4")]
 dowel_length = 35;
 
 // Beveled 45° Insertion Tips on Both Ends

@@ -12,7 +12,6 @@ services:
       # Shown in the UI's "Saved to ..." messages so you know where to find files on the host
       - HF_LIBRARY_DISPLAY_PATH=${HF_LIBRARY_PATH:-./library}/Hardware_Forge
       - HF_RENDER_TIMEOUT=${HF_RENDER_TIMEOUT:-300}
-      - HF_PRINTER_IP=${HF_PRINTER_IP:-}
     volumes:
       - ./generators:/generators
       - ./output:/output

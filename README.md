@@ -49,7 +49,6 @@ Settings live in `.env` (see `.env.example`). `.env` is git-ignored, so your pat
 | `HF_PORT` | `8095` | Port the web UI is served on |
 | `HF_LIBRARY_PATH` | `./library` | Host folder that "Save to Library" writes into (under `Hardware_Forge/`) |
 | `HF_RENDER_TIMEOUT` | `300` | Seconds before a single OpenSCAD render is stopped |
-| `HF_PRINTER_IP` | *(empty)* | Klipper/Moonraker printer IP (not used by the UI yet) |
 
 Saved part presets and kit recipes are stored in `output/presets.json`, so they survive image rebuilds and app updates.
 

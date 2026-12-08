@@ -1,4 +1,8 @@
-FROM openscad/openscad:dev
+# Pinned to a dated OpenSCAD nightly so rebuilds don't silently change part geometry.
+# This is the build hardware-forge:local was made from (OpenSCAD 2026.11.09).
+# To update: docker build --build-arg OPENSCAD_TAG=dev.<YYYY-MM-DD> .
+ARG OPENSCAD_TAG=dev.2026-11-09
+FROM openscad/openscad:${OPENSCAD_TAG}
 
 ENV DEBIAN_FRONTEND=noninteractive
 
