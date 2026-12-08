@@ -2,6 +2,25 @@
 
 All notable changes to **Hardware Forge** are documented in this file.
 
+## [v1.3.2] - 2026-12-08
+### Fixed
+- **Kit recipes now save their parts:** "Save Kit Recipe" used to keep only the name, so the cart was lost. Kit recipes now store the cart items and part gap, and have their own picker and delete button in the Kit Cart panel.
+- **Presets survive rebuilds and app updates:** Presets moved from `/app/presets/presets.json` to `/output/presets.json`. On first start, presets in the old file and in the older `/output/saved_presets.json` are copied over automatically (the old files are left untouched).
+- **Stale previews no longer replace newer ones:** Starting a new render cancels the older one still running, and the browser ignores any reply that isn't the newest. Fixes the viewer, download and file name jumping back to a part you had moved away from.
+- **Binary STL output turned on:** The OpenSCAD capability check read the wrong output stream, so `--export-format=binstl` (and `--backend=Manifold` on builds that need it) were never passed. Previews are now about 5× smaller. The check runs once at startup instead of on every render.
+- **`/api/export_multicolor_3mf` no longer crashes:** Added the missing `time` import, a working download URL (`/api/multicolor/<file>`), working quote escaping, and filament slot 3 for the text part. (This endpoint is not wired to the UI yet.)
+- **Text with a backslash or quote** (e.g. `C:\` or `6" bin`) no longer breaks the render.
+- **Two trash buttons in the preset bar** (one of which did nothing) and a page-load error from the old preset code.
+
+### Changed
+- **Render timeout:** OpenSCAD runs are stopped after 300 s by default (`HF_RENDER_TIMEOUT`).
+- **Input checks:** Generator names must be plain `*.scad` files in `/generators`; parameter names must be simple identifiers and values must be text, numbers or true/false.
+- **Save Kit to Library** reuses the last kit render when the cart hasn't changed instead of rendering every part again.
+- **Concurrent-safe output files:** Renders and kit builds write to private temp files and swap them into place.
+- **No more personal paths in the repo:** `docker-compose.yml` reads the library path, port, timeout and printer IP from a `.env` file. Added `.env.example`; `.env` and `output/presets.json` are git-ignored. `main.py` paths can also be set with `HF_GENERATORS_DIR`, `HF_OUTPUT_DIR`, `HF_LIBRARY_DIR` and `HF_LIBRARY_DISPLAY_PATH`.
+- **Dockerfile** pins BOSL2 to a specific commit (`BOSL2_REF` build arg) so rebuilds don't silently change geometry.
+- Kit cart labels are HTML-escaped; removed duplicate imports and unused code in `main.py`.
+
 ## [v1.3.1] - 2026-11-19
 ### Added
 - **Parametric Dowel Generator (`20_dowels.scad`):** Flat-printed two-piece split dowels (and one-piece flat-sided option) with metric/imperial presets, tapered crush ribs, fluted glue grooves, and 45° beveled insertion tips.

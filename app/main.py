@@ -1,33 +1,69 @@
-import uuid
 import os
 import re
 import json
 import math
+import time
 import struct
 import shutil
 import zipfile
-import urllib.request
+import tempfile
+import threading
 import subprocess
+import urllib.request
+import urllib.error
 from pathlib import Path
 from typing import Dict, Any, List
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-app = FastAPI(title="Hardware Forge")
-app.mount("/static", StaticFiles(directory="/app/static"), name="static")
+# ---------------------------------------------------------------------------
+# Paths & settings (override any of these with environment variables)
+# ---------------------------------------------------------------------------
+APP_DIR = Path(os.environ.get("HF_APP_DIR", "/app"))
+GENERATORS_DIR = Path(os.environ.get("HF_GENERATORS_DIR", "/generators"))
+OUTPUT_DIR = Path(os.environ.get("HF_OUTPUT_DIR", "/output"))
+LIBRARY_DIR = Path(os.environ.get("HF_LIBRARY_DIR", "/library/Hardware_Forge"))
+# Host-side path of LIBRARY_DIR, only used for the "Saved to ..." messages in the UI
+LIBRARY_DISPLAY_PATH = os.environ.get("HF_LIBRARY_DISPLAY_PATH", str(LIBRARY_DIR))
+RENDER_TIMEOUT = int(os.environ.get("HF_RENDER_TIMEOUT", "300"))  # seconds per OpenSCAD run
 
-GENERATORS_DIR = Path("/generators")
-OUTPUT_DIR = Path("/output")
-LIBRARY_DIR = Path("/library/Hardware_Forge")
-PRESETS_FILE = OUTPUT_DIR / "saved_presets.json"
+# Presets live in /output (a mounted volume) so they survive image rebuilds and app-code updates
+PRESETS_FILE = OUTPUT_DIR / "presets.json"
+LEGACY_PRESET_FILES = [APP_DIR / "presets" / "presets.json", OUTPUT_DIR / "saved_presets.json"]
 
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+
+app = FastAPI(title="Hardware Forge")
+app.mount("/static", StaticFiles(directory=str(APP_DIR / "static")), name="static")
 
 SCAD_ENV = os.environ.copy()
 SCAD_ENV["OPENSCADPATH"] = "/usr/share/openscad/libraries:/usr/share/openscad-nightly/libraries:/root/.local/share/OpenSCAD/libraries"
 SCAD_BIN = "openscad-nightly" if shutil.which("openscad-nightly") else "openscad"
+
+
+def _detect_scad_flags() -> List[str]:
+    """Checked once at startup. OpenSCAD prints --help to stderr, so look at both streams."""
+    try:
+        p = subprocess.run([SCAD_BIN, "--help"], capture_output=True, text=True, env=SCAD_ENV, timeout=20)
+        help_out = (p.stdout or "") + (p.stderr or "")
+    except Exception as e:
+        print(f"Could not query {SCAD_BIN} --help: {e}")
+        return []
+    flags = []
+    if "--backend" in help_out:
+        flags.append("--backend=Manifold")
+    if "--export-format" in help_out:
+        flags.append("--export-format=binstl")
+    print(f"OpenSCAD binary: {SCAD_BIN}  extra flags: {flags or 'none'}")
+    return flags
+
+
+SCAD_EXTRA_FLAGS = _detect_scad_flags()
+
+PARAM_NAME_RE = re.compile(r'^[A-Za-z_][A-Za-z0-9_]*$')
+GENERATOR_NAME_RE = re.compile(r'^[A-Za-z0-9_\-]+\.scad$')
 
 class RenderRequest(BaseModel):
     generator: str
@@ -46,16 +82,10 @@ class KitRequest(BaseModel):
     kit_name: str = "Hardware_Kit"
 
 class MoonrakerRequest(BaseModel):
-    printer_ip: str = "192.168.86.134"
+    printer_ip: str = os.environ.get("HF_PRINTER_IP", "")
     mode: str = "single" # "single" or "kit"
     filename: str = "Hardware_Forge_Part.stl"
 
-class PresetSaveRequest(BaseModel):
-    name: str
-    preset_type: str # "part" or "kit"
-    generator: str = ""
-    params: Dict[str, Any] = {}
-    items: List[Dict[str, Any]] = []
 
 def parse_scad_parameters(filepath: Path):
     params = []
@@ -180,32 +210,96 @@ def parse_scad_parameters(filepath: Path):
                 pending_comments = []
     return params
 
-def run_openscad_to_file(generator_name: str, params: Dict[str, Any], out_stl: Path):
+def resolve_generator(generator_name: str) -> Path:
+    """Only allow plain *.scad file names that live directly in GENERATORS_DIR."""
+    if not GENERATOR_NAME_RE.match(generator_name or ""):
+        raise HTTPException(status_code=400, detail=f"Invalid generator name: {generator_name!r}")
     scad_path = GENERATORS_DIR / generator_name
-    if not scad_path.exists():
+    if not scad_path.is_file():
         raise HTTPException(status_code=404, detail=f"Generator {generator_name} not found")
-    if out_stl.exists():
-        out_stl.unlink()
+    return scad_path
 
-    cmd = [SCAD_BIN, "-o", str(out_stl)]
-    help_out = subprocess.run([SCAD_BIN, "--help"], capture_output=True, text=True, env=SCAD_ENV).stdout
-    if "Manifold" in help_out or "--backend" in help_out:
-        cmd.extend(["--backend=Manifold", "--export-format=binstl"])
 
+def scad_string_literal(value: str) -> str:
+    # Escape backslashes first, then quotes, so text like  C:\  or  6" ruler  can't break the -D expression
+    return '"' + str(value).replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
+def build_openscad_cmd(scad_path: Path, params: Dict[str, Any], out_stl: Path) -> List[str]:
+    cmd = [SCAD_BIN, "-o", str(out_stl), *SCAD_EXTRA_FLAGS]
     for k, v in params.items():
+        if not PARAM_NAME_RE.match(str(k)):
+            raise HTTPException(status_code=400, detail=f"Invalid parameter name: {k!r}")
         if isinstance(v, bool):
             cmd.extend(["-D", f"{k}={'true' if v else 'false'}"])
         elif isinstance(v, (int, float)):
+            if isinstance(v, float) and not math.isfinite(v):
+                raise HTTPException(status_code=400, detail=f"Parameter {k} must be a finite number")
             cmd.extend(["-D", f"{k}={v}"])
+        elif isinstance(v, str):
+            cmd.extend(["-D", f"{k}={scad_string_literal(v)}"])
         else:
-            escaped = str(v).replace('"', '\\"')
-            cmd.extend(["-D", f'{k}="{escaped}"'])
-
+            raise HTTPException(status_code=400, detail=f"Parameter {k} has unsupported type {type(v).__name__}")
     cmd.append(str(scad_path))
-    proc = subprocess.run(cmd, capture_output=True, text=True, env=SCAD_ENV)
-    if proc.returncode != 0 or not out_stl.exists():
-        raise HTTPException(status_code=500, detail=f"OpenSCAD Error:\n{proc.stderr}")
-    return proc
+    return cmd
+
+
+# Tracks the in-flight single-part preview render so a newer request can cancel an older, slower one
+_render_lock = threading.Lock()
+_render_seq = 0
+_committed_seq = 0
+_active_render_proc = None
+
+
+class RenderSuperseded(Exception):
+    pass
+
+
+def run_openscad_to_file(generator_name: str, params: Dict[str, Any], out_stl: Path, track_as_preview: bool = False):
+    """Renders to a private temp file, then moves it into place, so concurrent renders never share a file."""
+    global _active_render_proc, _render_seq, _committed_seq
+    scad_path = resolve_generator(generator_name)
+    cmd_tmp = out_stl.with_name(f".tmp_{os.getpid()}_{threading.get_ident()}_{time.time_ns()}.stl")
+    cmd = build_openscad_cmd(scad_path, params, cmd_tmp)
+
+    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=SCAD_ENV)
+    my_seq = 0
+    if track_as_preview:
+        with _render_lock:
+            _render_seq += 1
+            my_seq = _render_seq
+            older = _active_render_proc
+            _active_render_proc = proc
+        if older is not None and older.poll() is None:
+            older.kill()  # the user has moved on; stop burning CPU on the old preview
+    try:
+        try:
+            stdout, stderr = proc.communicate(timeout=RENDER_TIMEOUT)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            proc.communicate()
+            raise HTTPException(status_code=504, detail=f"OpenSCAD render timed out after {RENDER_TIMEOUT}s. Try smaller or simpler settings.")
+        if track_as_preview and proc.returncode < 0:
+            raise RenderSuperseded()
+        if proc.returncode != 0 or not cmd_tmp.exists():
+            raise HTTPException(status_code=500, detail=f"OpenSCAD Error:\n{stderr}")
+        if track_as_preview:
+            with _render_lock:
+                if my_seq < _committed_seq:
+                    raise RenderSuperseded()  # a newer preview already landed; don't overwrite it
+                os.replace(cmd_tmp, out_stl)
+                _committed_seq = my_seq
+        else:
+            os.replace(cmd_tmp, out_stl)
+        return subprocess.CompletedProcess(cmd, proc.returncode, stdout, stderr)
+    finally:
+        if track_as_preview:
+            with _render_lock:
+                if _active_render_proc is proc:
+                    _active_render_proc = None
+        if cmd_tmp.exists():
+            cmd_tmp.unlink()
+
 
 def read_stl_triangles(stl_path: Path):
     data = stl_path.read_bytes()
@@ -335,87 +429,108 @@ def write_multi_object_3mf(out_3mf_path: Path, placed_objects):
         zf.writestr("_rels/.rels", rels)
         zf.writestr("3D/3dmodel.model", model_xml)
 
+_kit_lock = threading.Lock()
+_last_kit_signature = None
+KIT_STL_PATH = OUTPUT_DIR / "kit_preview.stl"
+KIT_3MF_PATH = OUTPUT_DIR / "kit_multi_object.3mf"
+KIT_ZIP_PATH = OUTPUT_DIR / "kit_bundle.zip"
+
+
+def kit_signature(items: List[KitItem], spacing: float) -> str:
+    return json.dumps({"items": [i.model_dump() if hasattr(i, "model_dump") else i.dict() for i in items],
+                       "spacing": spacing}, sort_keys=True)
+
+
 def pack_kit_meshes(items: List[KitItem], spacing: float):
-    instances = []
-    individual_files = []
+    global _last_kit_signature
+    # One kit build at a time, with every intermediate file in a private temp folder
+    with _kit_lock, tempfile.TemporaryDirectory(dir=OUTPUT_DIR, prefix=".kit_") as tmp:
+        tmp_dir = Path(tmp)
+        instances = []
+        individual_files = []
 
-    for idx, item in enumerate(items):
-        tmp_stl = OUTPUT_DIR / f"kit_item_{idx}.stl"
-        run_openscad_to_file(item.generator, item.params, tmp_stl)
-        raw_tris = read_stl_triangles(tmp_stl)
-        norm_tris, sx, sy, sz = get_bounds_and_normalize(raw_tris)
+        for idx, item in enumerate(items):
+            tmp_stl = tmp_dir / f"kit_item_{idx}.stl"
+            run_openscad_to_file(item.generator, item.params, tmp_stl)
+            raw_tris = read_stl_triangles(tmp_stl)
+            norm_tris, sx, sy, sz = get_bounds_and_normalize(raw_tris)
 
-        clean_fname = build_filename(item.generator, item.params, item.label)
-        individual_files.append((clean_fname, tmp_stl, max(1, item.qty)))
+            clean_fname = build_filename(item.generator, item.params, item.label)
+            individual_files.append((clean_fname, tmp_stl, max(1, item.qty)))
 
-        for q_i in range(max(1, item.qty)):
-            instances.append({
-                "name": f"{Path(clean_fname).stem}_{q_i+1}",
-                "tris": norm_tris,
-                "w": sx,
-                "d": sy,
-                "h": sz
+            for q_i in range(max(1, item.qty)):
+                instances.append({
+                    "name": f"{Path(clean_fname).stem}_{q_i+1}",
+                    "tris": norm_tris,
+                    "w": sx,
+                    "d": sy,
+                    "h": sz
+                })
+
+        instances.sort(key=lambda x: max(x["w"], x["d"]), reverse=True)
+        total_area = sum((inst["w"] + spacing) * (inst["d"] + spacing) for inst in instances)
+        target_row_width = max(
+            max((inst["w"] for inst in instances), default=40.0),
+            math.sqrt(total_area) * 1.15
+        )
+
+        placed_tris = []
+        placed_objects_3mf = []
+        curr_x = 0.0
+        curr_y = 0.0
+        row_depth = 0.0
+
+        for inst in instances:
+            w, d = inst["w"], inst["d"]
+            if curr_x > 0 and (curr_x + w) > target_row_width:
+                curr_x = 0.0
+                curr_y += row_depth + spacing
+                row_depth = 0.0
+
+            px = curr_x + (w / 2.0)
+            py = curr_y + (d / 2.0)
+
+            for n, verts in inst["tris"]:
+                shifted = [[vx + px, vy + py, vz] for vx, vy, vz in verts]
+                placed_tris.append((n, shifted))
+
+            placed_objects_3mf.append({
+                "name": inst["name"],
+                "tris": inst["tris"],
+                "tx": px,
+                "ty": py
             })
 
-    instances.sort(key=lambda x: max(x["w"], x["d"]), reverse=True)
-    total_area = sum((inst["w"] + spacing) * (inst["d"] + spacing) for inst in instances)
-    target_row_width = max(
-        max((inst["w"] for inst in instances), default=40.0),
-        math.sqrt(total_area) * 1.15
-    )
+            curr_x += w + spacing
+            if d > row_depth:
+                row_depth = d
 
-    placed_tris = []
-    placed_objects_3mf = []
-    curr_x = 0.0
-    curr_y = 0.0
-    row_depth = 0.0
+        final_tris, plate_x, plate_y, plate_z = get_bounds_and_normalize(placed_tris)
+        tmp_kit_stl = tmp_dir / "kit_preview.stl"
+        write_binary_stl(tmp_kit_stl, final_tris)
 
-    for inst in instances:
-        w, d = inst["w"], inst["d"]
-        if curr_x > 0 and (curr_x + w) > target_row_width:
-            curr_x = 0.0
-            curr_y += row_depth + spacing
-            row_depth = 0.0
+        tmp_kit_3mf = tmp_dir / "kit_multi_object.3mf"
+        write_multi_object_3mf(tmp_kit_3mf, placed_objects_3mf)
 
-        px = curr_x + (w / 2.0)
-        py = curr_y + (d / 2.0)
+        tmp_zip = tmp_dir / "kit_bundle.zip"
+        with zipfile.ZipFile(tmp_zip, "w", zipfile.ZIP_DEFLATED) as zf:
+            zf.write(tmp_kit_3mf, arcname="00_Multi_Object_Build_Plate_Kit.3mf")
+            zf.write(tmp_kit_stl, arcname="00_Combined_Build_Plate_Kit.stl")
+            for fname, fpath, qty in individual_files:
+                stem = Path(fname).stem
+                arc = f"{stem}_x{qty}.stl" if qty > 1 else fname
+                zf.write(fpath, arcname=arc)
 
-        for n, verts in inst["tris"]:
-            shifted = [[vx + px, vy + py, vz] for vx, vy, vz in verts]
-            placed_tris.append((n, shifted))
+        os.replace(tmp_kit_stl, KIT_STL_PATH)
+        os.replace(tmp_kit_3mf, KIT_3MF_PATH)
+        os.replace(tmp_zip, KIT_ZIP_PATH)
+        _last_kit_signature = kit_signature(items, spacing)
 
-        placed_objects_3mf.append({
-            "name": inst["name"],
-            "tris": inst["tris"],
-            "tx": px,
-            "ty": py
-        })
-
-        curr_x += w + spacing
-        if d > row_depth:
-            row_depth = d
-
-    final_tris, plate_x, plate_y, plate_z = get_bounds_and_normalize(placed_tris)
-    kit_stl_path = OUTPUT_DIR / "kit_preview.stl"
-    write_binary_stl(kit_stl_path, final_tris)
-
-    kit_3mf_path = OUTPUT_DIR / "kit_multi_object.3mf"
-    write_multi_object_3mf(kit_3mf_path, placed_objects_3mf)
-
-    zip_path = OUTPUT_DIR / "kit_bundle.zip"
-    with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as zf:
-        zf.write(kit_3mf_path, arcname="00_Multi_Object_Build_Plate_Kit.3mf")
-        zf.write(kit_stl_path, arcname="00_Combined_Build_Plate_Kit.stl")
-        for fname, fpath, qty in individual_files:
-            stem = Path(fname).stem
-            arc = f"{stem}_x{qty}.stl" if qty > 1 else fname
-            zf.write(fpath, arcname=arc)
-
-    return kit_stl_path, kit_3mf_path, zip_path, len(instances), (plate_x, plate_y, plate_z)
+    return KIT_STL_PATH, KIT_3MF_PATH, KIT_ZIP_PATH, len(instances), (plate_x, plate_y, plate_z)
 
 @app.get("/", response_class=HTMLResponse)
 def index():
-    with open("/app/templates/index.html", "r", encoding="utf-8") as f:
+    with open(APP_DIR / "templates" / "index.html", "r", encoding="utf-8") as f:
         return f.read()
 
 @app.get("/api/generators")
@@ -451,7 +566,11 @@ def build_filename(gen_name: str, params: Dict[str, Any], custom_name: str = "")
 @app.post("/api/render")
 def render_model(req: RenderRequest):
     out_stl = OUTPUT_DIR / "preview.stl"
-    proc = run_openscad_to_file(req.generator, req.params, out_stl)
+    try:
+        proc = run_openscad_to_file(req.generator, req.params, out_stl, track_as_preview=True)
+    except RenderSuperseded:
+        # 409 tells the browser a newer render replaced this one; it ignores the response
+        raise HTTPException(status_code=409, detail="Superseded by a newer render")
 
     specs = []
     for line in (proc.stderr + "\n" + proc.stdout).splitlines():
@@ -482,7 +601,7 @@ def save_to_library(req: RenderRequest):
     out_stl = OUTPUT_DIR / "preview.stl"
     if not out_stl.exists():
         raise HTTPException(status_code=400, detail="Render a model first before saving.")
-    
+
     filename = build_filename(req.generator, req.params, req.custom_name)
     try:
         category = re.sub(r'^\d+_', '', Path(req.generator).stem).replace("_", " ").title()
@@ -490,7 +609,7 @@ def save_to_library(req: RenderRequest):
         target_dir.mkdir(parents=True, exist_ok=True)
         dest = target_dir / filename
         shutil.copy2(out_stl, dest)
-        return {"status": "saved", "path": f"/media/lucas/NewPlex/3d Prints/Hardware_Forge/{category}/{filename}"}
+        return {"status": "saved", "path": f"{LIBRARY_DISPLAY_PATH}/{category}/{filename}"}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -533,7 +652,17 @@ def get_kit_zip(download_name: str = "Hardware_Kit_Pack.zip"):
 
 @app.post("/api/save_kit_to_library")
 def save_kit_to_library(req: KitRequest):
-    kit_stl, kit_3mf, zip_path, total_parts, _ = pack_kit_meshes(req.items, req.spacing)
+    if not req.items:
+        raise HTTPException(status_code=400, detail="Kit cart is empty")
+    # Reuse the last kit render when the cart hasn't changed, instead of rendering every part again
+    with _kit_lock:
+        reuse = (_last_kit_signature == kit_signature(req.items, req.spacing)
+                 and KIT_STL_PATH.exists() and KIT_3MF_PATH.exists() and KIT_ZIP_PATH.exists())
+    if reuse:
+        kit_stl, kit_3mf, zip_path = KIT_STL_PATH, KIT_3MF_PATH, KIT_ZIP_PATH
+        total_parts = sum(max(1, i.qty) for i in req.items)
+    else:
+        kit_stl, kit_3mf, zip_path, total_parts, _ = pack_kit_meshes(req.items, req.spacing)
     base_name = re.sub(r'[^a-zA-Z0-9_\-]', '_', req.kit_name.strip() or "Hardware_Kit")
     try:
         target_dir = LIBRARY_DIR / "Kits"
@@ -546,12 +675,12 @@ def save_kit_to_library(req: KitRequest):
         shutil.copy2(zip_path, zip_dest)
         return {
             "status": "saved",
-            "path": f"/media/lucas/NewPlex/3d Prints/Hardware_Forge/Kits/{threemf_dest.name} (+ .STL & .ZIP)"
+            "path": f"{LIBRARY_DISPLAY_PATH}/Kits/{threemf_dest.name} (+ .STL & .ZIP)"
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-# Saved Part & Kit Presets API
+# Not currently wired to any button in the UI. Kept for future use.
 @app.post("/api/send_to_moonraker")
 def send_to_moonraker(req: MoonrakerRequest):
     src_file = (OUTPUT_DIR / "kit_multi_object.3mf") if req.mode == "kit" else (OUTPUT_DIR / "preview.stl")
@@ -618,105 +747,84 @@ def export_kit_clean(filename: str):
     )
 
 
-import struct, zipfile, xml.etree.ElementTree as ET
-
 def parse_binary_or_ascii_stl(stl_path):
     """Returns (vertices_list, triangles_list) from an OpenSCAD STL file."""
-    with open(stl_path, "rb") as f:
-        data = f.read()
+    v_map = {}
     verts = []
     tris = []
-    v_map = {}
-    def get_vid(pt):
-        key = (round(pt[0], 4), round(pt[1], 4), round(pt[2], 4))
-        if key not in v_map:
-            v_map[key] = len(verts)
-            verts.append(key)
-        return v_map[key]
-
-    # Check if ASCII STL
-    if data[:5] == b"solid" and b"facet" in data[:500]:
-        text = data.decode("utf-8", errors="ignore")
-        cur_tri = []
-        for line in text.splitlines():
-            line = line.strip()
-            if line.startswith("vertex "):
-                parts = line.split()
-                pt = (float(parts[1]), float(parts[2]), float(parts[3]))
-                cur_tri.append(get_vid(pt))
-                if len(cur_tri) == 3:
-                    tris.append((cur_tri[0], cur_tri[1], cur_tri[2]))
-                    cur_tri = []
-    else:
-        num_tris = struct.unpack("<I", data[80:84])[0]
-        offset = 84
-        for _ in range(num_tris):
-            if offset + 50 > len(data):
-                break
-            vals = struct.unpack("<12fH", data[offset:offset+50])
-            v1 = get_vid((vals[3], vals[4], vals[5]))
-            v2 = get_vid((vals[6], vals[7], vals[8]))
-            v3 = get_vid((vals[9], vals[10], vals[11]))
-            tris.append((v1, v2, v3))
-            offset += 50
+    for _, tri in read_stl_triangles(Path(stl_path)):
+        ids = []
+        for pt in tri:
+            key = (round(pt[0], 4), round(pt[1], 4), round(pt[2], 4))
+            if key not in v_map:
+                v_map[key] = len(verts)
+                verts.append(key)
+            ids.append(v_map[key])
+        tris.append(tuple(ids))
     return verts, tris
 
+
+MULTICOLOR_NAME_RE = re.compile(r'^hardware_forge_multicolor_\d+\.3mf$')
+
+# Not currently wired to any button in the UI. Kept for future use.
 @app.post("/api/export_multicolor_3mf")
-async def export_multicolor_3mf(req: dict):
+def export_multicolor_3mf(req: dict):
     """Compiles 1_Box_Body, 2_Lid_Frame, and 3_Lid_Text into a single grouped 3-Object .3MF file for OrcaSlicer!"""
     gen_name = req.get("generator", "06_boxes_organizers.scad")
     params = dict(req.get("params", {}))
     colors = req.get("colors", {"box": "#1e293b", "frame": "#f59e0b", "text": "#38bdf8"})
-    open_in_orca = req.get("open_in_orca", False)
 
-    scad_path = os.path.join(GENERATORS_DIR, gen_name)
+    resolve_generator(gen_name)
     ts = int(time.time() * 1000)
     r_main = params.get("render_part", "both")
     if r_main in ("inlay_text_only", "inlay_frame_only"):
         r_main = "both"
     parts_to_build = [
-        ("1_Box_And_Lid_Body", r_main, colors.get("box", "#1e293b")),
+        ("1_Box_And_Lid_Body", r_main, colors.get("box", "#1e293b"), 1),
     ]
     if params.get("lid_label_mode") == "multicolor_inlay" and params.get("render_part") != "base":
         if params.get("lid_frame_style", "rounded_box") != "none":
-            parts_to_build.append(("2_Lid_Border_Frame", "inlay_frame_only", colors.get("frame", "#f59e0b")))
+            parts_to_build.append(("2_Lid_Border_Frame", "inlay_frame_only", colors.get("frame", "#f59e0b"), 2))
         if str(params.get("lid_text_line1", "")).strip() or str(params.get("lid_text_line2", "")).strip():
-            parts_to_build.append(("3_Lid_Wording_Text", "inlay_text_only", colors.get("text", "#38bdf8")))
+            parts_to_build.append(("3_Lid_Wording_Text", "inlay_text_only", colors.get("text", "#38bdf8"), 3))
 
     mesh_objects = []
-    for idx, (obj_label, r_mode, hex_col) in enumerate(parts_to_build, start=1):
+    for idx, (obj_label, r_mode, hex_col, extruder) in enumerate(parts_to_build, start=1):
         sub_p = dict(params)
         sub_p["render_part"] = r_mode
         if idx == 1 and sub_p.get("lid_label_mode") == "multicolor_inlay":
             sub_p["lid_label_mode"] = "debossed"
-        stl_tmp = os.path.join(OUTPUT_DIR, f"tmp_{ts}_{idx}.stl")
-        cmd = ["openscad", "-o", stl_tmp]
-        for k, v in sub_p.items():
-            if isinstance(v, bool):
-                cmd += ["-D", f"{k}={'true' if v else 'false'}"]
-            elif isinstance(v, (int, float)):
-                cmd += ["-D", f"{k}={v}"]
-            else:
-                esc = str(v).replace('"', '\"')
-                cmd += ["-D", f'{k}="{esc}"']
-        cmd.append(scad_path)
-        subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-        if os.path.exists(stl_tmp):
+        stl_tmp = OUTPUT_DIR / f"tmp_{ts}_{idx}.stl"
+        try:
+            try:
+                run_openscad_to_file(gen_name, sub_p, stl_tmp)
+            except HTTPException as e:
+                if "object is empty" in str(e.detail):
+                    continue  # this part has no geometry for these settings; leave it out
+                raise
             v_list, t_list = parse_binary_or_ascii_stl(stl_tmp)
-            os.remove(stl_tmp)
-            if v_list and t_list:
-                mesh_objects.append((idx, obj_label, hex_col, v_list, t_list))
+        finally:
+            if stl_tmp.exists():
+                stl_tmp.unlink()
+        if v_list and t_list:
+            mesh_objects.append((idx, obj_label, hex_col, extruder, v_list, t_list))
 
+    if not mesh_objects:
+        raise HTTPException(status_code=500, detail="No geometry was produced for the multicolor export")
+
+    # Only keep the newest multicolor export so these don't pile up in /output
+    for old in OUTPUT_DIR.glob("hardware_forge_multicolor_*.3mf"):
+        old.unlink(missing_ok=True)
     out_3mf_name = f"hardware_forge_multicolor_{ts}.3mf"
-    out_3mf_path = os.path.join(OUTPUT_DIR, out_3mf_name)
+    out_3mf_path = OUTPUT_DIR / out_3mf_name
 
-    # Build 3MF XML model with a single Assembly Object containing 3 pre-aligned sub-objects (so OrcaSlicer keeps them locked in place AND grouped by color!)
+    # Build 3MF XML model with a single Assembly Object containing the pre-aligned sub-objects
     model_xml = ['<?xml version="1.0" encoding="UTF-8"?>']
     model_xml.append('<model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02" xmlns:BambuStudio="http://schemas.bambulab.com/package/2021">')
     model_xml.append('  <resources>')
 
     comp_refs = []
-    for oid, olabel, hcol, v_list, t_list in mesh_objects:
+    for oid, olabel, hcol, extruder, v_list, t_list in mesh_objects:
         model_xml.append(f'    <object id="{oid}" name="{olabel}" type="model">')
         model_xml.append('      <mesh>')
         model_xml.append('        <vertices>')
@@ -729,12 +837,11 @@ async def export_multicolor_3mf(req: dict):
         model_xml.append('        </triangles>')
         model_xml.append('      </mesh>')
         model_xml.append('    </object>')
-        comp_refs.append((oid, olabel))
+        comp_refs.append((oid, olabel, extruder))
 
-    # Parent assembly object (ID 99) so OrcaSlicer loads all 3 parts as a single aligned multi-part object!
     model_xml.append('    <object id="99" name="Hardware_Forge_MultiColor_Box" type="model">')
     model_xml.append('      <components>')
-    for oid, _ in comp_refs:
+    for oid, _, _ in comp_refs:
         model_xml.append(f'        <component objectid="{oid}" transform="1 0 0 0 1 0 0 0 1 0 0 0" />')
     model_xml.append('      </components>')
     model_xml.append('    </object>')
@@ -755,13 +862,12 @@ async def export_multicolor_3mf(req: dict):
   <Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml" />
 </Types>"""
 
-    # Also include Bambu/OrcaSlicer model_settings.config so each part's name & extruder slot (1, 2, 3) is pre-assigned in Orca's Objects list!
+    # Bambu/OrcaSlicer model_settings.config: body -> filament 1, frame -> 2, text -> 3
     settings_xml = ['<?xml version="1.0" encoding="UTF-8"?>', '<config>', '  <object id="99">', '    <metadata key="name" value="Hardware_Forge_MultiColor_Box"/>']
-    for oid, olabel in comp_refs:
-        ext_num = 1 if oid == 1 else 2
+    for oid, olabel, extruder in comp_refs:
         settings_xml.append(f'    <part id="{oid}" subtype="normal_part">')
         settings_xml.append(f'      <metadata key="name" value="{olabel}"/>')
-        settings_xml.append(f'      <metadata key="extruder" value="{ext_num}"/>')
+        settings_xml.append(f'      <metadata key="extruder" value="{extruder}"/>')
         settings_xml.append('    </part>')
     settings_xml.append('  </object>')
     settings_xml.append('</config>')
@@ -772,61 +878,113 @@ async def export_multicolor_3mf(req: dict):
         zf.writestr("3D/3dmodel.model", "\n".join(model_xml))
         zf.writestr("Metadata/model_settings.config", "\n".join(settings_xml))
 
-    return {"url": f"/output/{out_3mf_name}", "filename": out_3mf_name}
+    return {"url": f"/api/multicolor/{out_3mf_name}", "filename": out_3mf_name}
 
 
-from fastapi import Request
+@app.get("/api/multicolor/{filename}")
+def get_multicolor_3mf(filename: str):
+    if not MULTICOLOR_NAME_RE.match(filename):
+        raise HTTPException(status_code=400, detail="Invalid file name")
+    path = OUTPUT_DIR / filename
+    if not path.exists():
+        raise HTTPException(status_code=404, detail="Export not found. Run the multicolor export again.")
+    return FileResponse(path, media_type="application/vnd.ms-package.3dmanufacturing-3dmodel+xml", filename=filename)
 
 
-from fastapi import Request
-import json
+# ---------------------------------------------------------------------------
+# Saved Part & Kit Presets
+#   Stored as {name: preset} in /output/presets.json.
+#   preset_type is "part" (generator + params + UI state) or "kit" (cart items + spacing).
+# ---------------------------------------------------------------------------
+_presets_lock = threading.Lock()
 
-PRESETS_FILE_PATH = "/app/presets/presets.json"
 
-def _read_presets_disk():
-    os.makedirs(os.path.dirname(PRESETS_FILE_PATH), exist_ok=True)
-    if not os.path.exists(PRESETS_FILE_PATH):
-        return {}
+def _normalize_preset(p: Dict[str, Any]) -> Dict[str, Any]:
+    ptype = "kit" if p.get("preset_type") == "kit" else "part"
+    return {
+        "name": str(p.get("name", "")).strip(),
+        "preset_type": ptype,
+        "generator": p.get("generator", "") if ptype == "part" else "",
+        "generator_idx": p.get("generator_idx", ""),
+        "params": p.get("params", {}) if ptype == "part" else {},
+        "dom_snapshot": p.get("dom_snapshot", {}),
+        "ui_state": p.get("ui_state", {}),
+        "items": p.get("items", []) if ptype == "kit" else [],
+        "spacing": p.get("spacing", 4.0),
+    }
+
+
+def _migrate_legacy_presets() -> Dict[str, Any]:
+    """First run only: pull presets from the old locations so nothing saved earlier is lost."""
+    merged: Dict[str, Any] = {}
+    for legacy in LEGACY_PRESET_FILES:
+        if not legacy.exists():
+            continue
+        try:
+            data = json.loads(legacy.read_text(encoding="utf-8"))
+        except Exception as e:
+            print(f"Skipping unreadable legacy presets file {legacy}: {e}")
+            continue
+        entries = data.values() if isinstance(data, dict) else (data if isinstance(data, list) else [])
+        for p in entries:
+            if isinstance(p, dict) and str(p.get("name", "")).strip():
+                norm = _normalize_preset(p)
+                merged.setdefault(norm["name"], norm)  # earlier files win on name clashes
+    if merged:
+        print(f"Migrated {len(merged)} preset(s) into {PRESETS_FILE}")
+    return merged
+
+
+def _read_presets_disk() -> Dict[str, Any]:
+    if not PRESETS_FILE.exists():
+        migrated = _migrate_legacy_presets()
+        _write_presets_disk(migrated)
+        return migrated
     try:
-        with open(PRESETS_FILE_PATH, "r", encoding="utf-8") as f:
-            data = json.load(f)
-            return data if isinstance(data, dict) else {}
+        data = json.loads(PRESETS_FILE.read_text(encoding="utf-8"))
+        if not isinstance(data, dict):
+            return {}
+        return {k: _normalize_preset(v) for k, v in data.items() if isinstance(v, dict)}
     except Exception as e:
-        print("Error reading presets.json:", e)
+        print("Error reading presets file:", e)
         return {}
+
 
 def _write_presets_disk(data):
-    os.makedirs(os.path.dirname(PRESETS_FILE_PATH), exist_ok=True)
-    with open(PRESETS_FILE_PATH, "w", encoding="utf-8") as f:
-        json.dump(data, f, indent=2, ensure_ascii=False)
+    # Write to a temp file and swap it in, so a crash mid-write can't corrupt the presets
+    tmp = PRESETS_FILE.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
+    os.replace(tmp, PRESETS_FILE)
+
 
 @app.get("/api/presets")
-async def get_presets_clean():
-    return _read_presets_disk()
+def get_presets_clean():
+    with _presets_lock:
+        return _read_presets_disk()
+
 
 @app.post("/api/presets")
 async def save_preset_clean(request: Request):
     body = await request.json()
-    name = str(body.get("name", "")).strip()
-    if not name:
-        return {"status": "error", "message": "Missing preset name"}
-    existing = _read_presets_disk()
-    existing[name] = {
-        "name": name,
-        "generator": body.get("generator", ""),
-        "generator_idx": body.get("generator_idx", ""),
-        "params": body.get("params", {}),
-        "dom_snapshot": body.get("dom_snapshot", {}),
-        "ui_state": body.get("ui_state", {})
-    }
-    _write_presets_disk(existing)
-    return {"status": "ok", "name": name, "presets": existing}
-
-@app.delete("/api/presets/{preset_name}")
-async def delete_preset_clean(preset_name: str):
-    existing = _read_presets_disk()
-    if preset_name in existing:
-        del existing[preset_name]
+    if not isinstance(body, dict):
+        raise HTTPException(status_code=400, detail="Preset must be a JSON object")
+    preset = _normalize_preset(body)
+    if not preset["name"]:
+        raise HTTPException(status_code=400, detail="Missing preset name")
+    if preset["preset_type"] == "kit" and not preset["items"]:
+        raise HTTPException(status_code=400, detail="Kit cart is empty")
+    with _presets_lock:
+        existing = _read_presets_disk()
+        existing[preset["name"]] = preset
         _write_presets_disk(existing)
-    return {"status": "ok", "presets": existing}
+    return {"status": "ok", "name": preset["name"], "presets": existing}
 
+
+@app.delete("/api/presets/{preset_name:path}")
+def delete_preset_clean(preset_name: str):
+    with _presets_lock:
+        existing = _read_presets_disk()
+        if preset_name in existing:
+            del existing[preset_name]
+            _write_presets_disk(existing)
+    return {"status": "ok", "presets": existing}

@@ -4,7 +4,7 @@ A 100% offline, self-hosted Docker web application for generating parametric 3D-
 
 ## 🚀 Key Platform Features
 - **Zero Cloud Dependencies:** Bundles headless `openscad-nightly` (with multi-core `Manifold` engine), the **BOSL2** library, FastAPI, and local `Three.js` WebGL preview.
-- **12 Parametric Hardware Categories:**
+- **20 Parametric Hardware Categories:**
   1. `01_fasteners.scad` — Metric & Imperial bolts, hex/jam/thick nuts, washers, threaded rods, positive-stop flush-nut shoulder bolts, and horizontal D-cut high-strength mode.
   2. `02_gears.scad` — Spur, helical, herringbone, internal ring gears, and linear racks.
   3. `03_bearings.scad` — Print-in-place captive ball bearings, roller bearings, and flanged sleeve bushings.
@@ -17,9 +17,43 @@ A 100% offline, self-hosted Docker web application for generating parametric 3D-
   10. `10_enclosures_plates.scad` — Vented electronics project boxes (with PCB standoffs & cable glands) and 35mm DIN-rail snap clips.
   11. `11_gauges_jigs.scad` — 5-slot printer tolerance calibration matrix, Metric/SAE bolt & nut gauge card, and 90° V-block center-drilling jig.
   12. `12_gaskets_seals.scad` — Bolt-circle flange gaskets, rectangular enclosure seals, O-rings, NEMA electrical box gaskets, and panel knockout grommets.
+  13. `13_fan_louver_grill.scad` — Louvered fan grills and vent hoods for 40–140 mm fans or custom sizes.
+  14. `14_desk_cable_grommet.scad` — Desk cable grommet ring, cap and press-fit retainer.
+  15. `15_slotted_cable_duct.scad` — Slotted finger wiring duct with snap lid and splice keys.
+  16. `16_plant_pot_grid.scad` — Plant pot soil guard / cat-proof grid in several patterns.
+  17. `17_cabinet_shelf_pin.scad` — Crush-ribbed cabinet shelf support pins.
+  18. `18_bottle_syringe_clip.scad` — Grip-nub bottle and syringe clip holders.
+  19. `19_gusset_l_bracket.scad` — Rounded L-brackets with gusset.
+  20. `20_dowels.scad` — Flat-printed split-half dowels.
 - **Interactive 2D Visual Schematic Designers:** Drag-and-slide 2D layout canvases for variable box/drawer cubbies, structural brackets, and electronics enclosures.
 - **Build Plate Kit Cart & Multi-Object `.3MF` Export:** Queue multiple parts and quantities onto an auto-arranged build plate and export as a **Multi-Object `.3MF`** (keeping every part individually selectable in OrcaSlicer), combined `.STL`, or `.ZIP` bundle.
 - **One-Click Slicer Launch & 3D Cutaway X-Ray:** Launch kits or single parts straight into OrcaSlicer via native `orcaslicer://` links, save reusable part/kit presets, and inspect internal thread clearances with the live 3D cross-section slider.
+
+## Setup
+
+```bash
+git clone https://github.com/SocialSparky/hardware-forge.git
+cd hardware-forge
+cp .env.example .env     # then edit .env for your machine
+docker compose up -d --build
+```
+
+Open `http://localhost:8095` (or the port you set in `.env`).
+
+## Configuration
+
+Settings live in `.env` (see `.env.example`). `.env` is git-ignored, so your paths stay private.
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `HF_PORT` | `8095` | Port the web UI is served on |
+| `HF_LIBRARY_PATH` | `./library` | Host folder that "Save to Library" writes into (under `Hardware_Forge/`) |
+| `HF_RENDER_TIMEOUT` | `300` | Seconds before a single OpenSCAD render is stopped |
+| `HF_PRINTER_IP` | *(empty)* | Klipper/Moonraker printer IP (not used by the UI yet) |
+
+Saved part presets and kit recipes are stored in `output/presets.json`, so they survive image rebuilds and app updates.
+
+**Portainer:** paste `docker-compose.yml` into a stack and add the same variables under *Environment variables* (or use *Load variables from .env file*).
 
 ## Troubleshooting
 

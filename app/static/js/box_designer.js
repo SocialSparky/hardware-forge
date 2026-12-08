@@ -1317,7 +1317,7 @@ function refreshPresetDropdownForCurrentCategory(selectedName) {
 
   var matchingKeys = Object.keys(allPresetsCache).filter(function(name) {
     var p = allPresetsCache[name];
-    if (!p) return false;
+    if (!p || p.preset_type === "kit") return false; // kit recipes live in the Kit Cart panel
     return (p.generator === curGen) ||
            (curIdx !== "" && String(p.generator) === curIdx) ||
            (curIdx !== "" && String(p.generator_idx) === curIdx);
@@ -1362,6 +1362,7 @@ window.savePreset = async function() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         name: cleanName,
+        preset_type: "part",
         generator: curGen,
         generator_idx: genIdx,
         params: fullParams,

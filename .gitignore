@@ -4,3 +4,8 @@ output/*.zip
 __pycache__/
 *.pyc
 .DS_Store
+
+# Local settings and personal data
+.env
+output/presets.json
+output/presets.json.tmp

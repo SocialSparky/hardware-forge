@@ -155,11 +155,11 @@
     <label for="generator-select">1. Select Hardware Category</label>
     <select id="generator-select" onchange="onGeneratorChange()"></select>
     <div id="presets-bar" style="display:flex; gap:6px; margin-top:8px; align-items:center;">
-      <select id="preset-select" onchange="loadSelectedPreset()" style="flex:1; font-size:0.76rem; padding:5px 7px;">
-        <option value="">💾 Saved Part / Kit Presets...</option>
+      <select id="preset-select" onchange="applyPreset(this.value)" style="flex:1; font-size:0.76rem; padding:5px 7px;">
+        <option value="">💾 Saved Part Presets...</option>
       </select>
-      <button class="btn-secondary" style="width:auto; padding:5px 9px; font-size:0.74rem;" onclick="promptSavePreset('part')" title="Save current part configuration">💾 Save Part</button>
-      <button class="btn-secondary" style="width:auto; padding:5px 9px; font-size:0.74rem;" onclick="deleteCurrentPreset()" title="Delete selected preset">🗑️</button>
+      <button class="btn-secondary" style="width:auto; padding:5px 9px; font-size:0.74rem;" onclick="savePreset()" title="Save current part configuration">💾 Save Part</button>
+      <button class="btn-secondary" id="delete-preset-btn" style="width:auto; padding:5px 9px; font-size:0.74rem;" onclick="deleteSelectedPreset()" title="Delete selected preset">🗑️</button>
     </div>
   </div>
 
@@ -212,8 +212,14 @@
         <button class="btn-secondary" onclick="downloadKitSTL()" title="Download all kit items merged into a single STL">⬇️ .STL</button>
         <button class="btn-secondary" onclick="downloadKitZIP()" title="Download ZIP pack">📦 .ZIP</button>
       </div>
+      <div style="display:flex; gap:6px; align-items:center;">
+        <select id="kit-recipe-select" onchange="loadKitRecipe(this.value)" style="flex:1; font-size:0.75rem; padding:4px 6px;">
+          <option value="">📋 Saved Kit Recipes...</option>
+        </select>
+        <button class="btn-del" style="width:auto; padding:4px 8px;" onclick="deleteKitRecipe()" title="Delete selected kit recipe">🗑️</button>
+      </div>
       <div class="btn-row">
-        <button class="btn-secondary" onclick="promptSavePreset('kit')" style="font-size:0.75rem; padding:6px;">💾 Save Kit Recipe</button>
+        <button class="btn-secondary" onclick="saveKitRecipe()" style="font-size:0.75rem; padding:6px;">💾 Save Kit Recipe</button>
         <button class="btn-primary" onclick="openInOrcaSlicer()" style="font-size:0.75rem; padding:6px; background:#059669;" title="Open Kit .3MF (or current Single Part .STL) directly in OrcaSlicer!">🚀 Slice in OrcaSlicer</button>
       </div>
       <div class="btn-row">
@@ -429,7 +435,7 @@ function renderKitCartList() {
 
   listEl.innerHTML = kitCart.map((item, idx) => `
     <div class="kit-item-row">
-      <div class="kit-item-title" title="${item.label}">${item.label}</div>
+      <div class="kit-item-title" title="${escapeHtml(item.label)}">${escapeHtml(item.label)}</div>
       <input type="number" class="kit-qty-input" min="1" max="100" value="${item.qty}"
         onchange="updateKitItemQty(${idx}, this.value)">
       <button class="btn-del" onclick="removeKitItem(${idx})" title="Remove item">✕</button>
@@ -471,6 +477,7 @@ async function renderKitPlate() {
     setStatus("⚠️ Add at least one part to the Kit Cart first!", "#f59e0b");
     return;
   }
+  const mySeq = ++renderSeq; // also cancels any single-part preview still in flight
   setStatus("⏳ Rendering & packing all Kit items onto build plate...", "#f59e0b");
 
   const payload = {
@@ -486,6 +493,7 @@ async function renderKitPlate() {
       body: JSON.stringify(payload)
     });
     const data = await res.json();
+    if (mySeq !== renderSeq) return;
     if (!res.ok) throw new Error(data.detail || "Kit render failed");
 
     lastKitFilename = data.suggested_filename;
@@ -780,8 +788,16 @@ function setStatus(msg, color = "#e5e7eb") {
   sb.style.color = color;
 }
 
+// Every preview request gets a number; only the newest one may update the viewer.
+let renderSeq = 0;
+
+function escapeHtml(str) {
+  return String(str ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
 async function renderPart() {
   if (!currentGenerator) return;
+  const mySeq = ++renderSeq;
   if (typeof syncLayoutSpecToInput === 'function' && currentGenerator.filename === '06_boxes_organizers.scad') syncLayoutSpecToInput(false);
   setStatus("⏳ Rendering 3D geometry...", "#f59e0b");
 
@@ -797,7 +813,9 @@ async function renderPart() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload)
     });
+    if (mySeq !== renderSeq || res.status === 409) return; // a newer render took over
     const data = await res.json();
+    if (mySeq !== renderSeq) return;
     if (!res.ok) throw new Error(data.detail || "Render failed");
 
     lastFilename = data.suggested_filename;
@@ -812,7 +830,7 @@ async function renderPart() {
       specBanner.style.display = "none";
     }
   } catch (err) {
-    setStatus(`❌ ${err.message}`, "#ef4444");
+    if (mySeq === renderSeq) setStatus(`❌ ${err.message}`, "#ef4444");
   }
 }
 
@@ -928,76 +946,85 @@ async function openInOrcaSlicer() {
   setStatus(`🚀 Sent ${kName} to OrcaSlicer!`, "#10b981");
 }
 
-let savedPresets = [];
-async function refreshPresetsDropdown() {
-  const res = await fetch("/api/presets");
-  savedPresets = await res.json();
-  const sel = document.getElementById("preset-select");
+// Saved Kit Recipes (part presets are handled in box_designer.js)
+let kitRecipes = {};
+
+async function refreshKitRecipes(selectName = "") {
+  try {
+    const res = await fetch("/api/presets?t=" + Date.now());
+    const all = await res.json();
+    kitRecipes = {};
+    for (const [name, p] of Object.entries(all || {})) {
+      if (p && p.preset_type === "kit") kitRecipes[name] = p;
+    }
+  } catch (e) {
+    console.error("Failed to load kit recipes:", e);
+    return;
+  }
+  const sel = document.getElementById("kit-recipe-select");
   if (!sel) return;
-  sel.innerHTML = `<option value="">💾 Saved Part / Kit Presets (${savedPresets.length})...</option>` +
-    savedPresets.map((p, i) => `<option value="${i}">[${p.preset_type.toUpperCase()}] ${p.name}</option>`).join("");
+  const names = Object.keys(kitRecipes).sort();
+  sel.innerHTML = `<option value="">📋 Saved Kit Recipes (${names.length})...</option>`;
+  names.forEach(name => {
+    const opt = document.createElement("option");
+    opt.value = name;
+    opt.textContent = name;
+    if (name === selectName) opt.selected = true;
+    sel.appendChild(opt);
+  });
 }
 
-async function promptSavePreset(type) {
-  const name = prompt(`Enter a name to save this ${type === 'kit' ? 'Kit Recipe' : 'Part Preset'}:`);
+async function saveKitRecipe() {
+  if (kitCart.length === 0) {
+    setStatus("⚠️ Add at least one part to the Kit Cart first!", "#f59e0b");
+    return;
+  }
+  const suggested = document.getElementById("kit-name").value.trim();
+  const name = prompt("Enter a name to save this Kit Recipe:", suggested);
   if (!name || !name.trim()) return;
-  const payload = {
-    name: name.trim(),
-    preset_type: type,
-    generator: currentGenerator ? currentGenerator.filename : "",
-    params: collectParams(),
-    items: type === "kit" ? kitCart : []
-  };
-  await fetch("/api/presets", {
+  const res = await fetch("/api/presets", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload)
+    body: JSON.stringify({
+      name: name.trim(),
+      preset_type: "kit",
+      items: kitCart,
+      spacing: parseFloat(document.getElementById("kit-spacing").value) || 4.0
+    })
   });
-  await refreshPresetsDropdown();
-  setStatus(`💾 Saved ${type} preset: "${name.trim()}"`, "#10b981");
-}
-
-function loadSelectedPreset() {
-  const sel = document.getElementById("preset-select");
-  if (!sel || sel.value === "") return;
-  const preset = savedPresets[parseInt(sel.value)];
-  if (!preset) return;
-
-  if (preset.preset_type === "kit") {
-    kitCart = JSON.parse(JSON.stringify(preset.items || []));
-    document.getElementById("kit-name").value = preset.name;
-    renderKitCartList();
-    renderKitPlate();
-  } else {
-    const genIdx = generators.findIndex(g => g.filename === preset.generator);
-    if (genIdx >= 0) {
-      document.getElementById("generator-select").value = genIdx;
-      onGeneratorChange();
-      setTimeout(() => {
-        for (const [k, v] of Object.entries(preset.params || {})) {
-          const el = document.querySelector(`[data-param="${k}"]`);
-          if (el) el.value = String(v);
-        }
-        onControlUpdated();
-      }, 60);
-    }
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    setStatus(`❌ Could not save kit: ${data.detail || res.status}`, "#ef4444");
+    return;
   }
+  await refreshKitRecipes(name.trim());
+  setStatus(`💾 Saved kit recipe: "${name.trim()}"`, "#10b981");
 }
 
-async function deleteCurrentPreset() {
-  const sel = document.getElementById("preset-select");
-  if (!sel || sel.value === "") return;
-  const preset = savedPresets[parseInt(sel.value)];
-  if (!preset) return;
-  await fetch(`/api/presets/${encodeURIComponent(preset.name)}`, { method: "DELETE" });
-  await refreshPresetsDropdown();
-  setStatus(`🗑️ Deleted preset "${preset.name}"`, "#f59e0b");
+function loadKitRecipe(name) {
+  const recipe = kitRecipes[name];
+  if (!recipe) return;
+  kitCart = JSON.parse(JSON.stringify(recipe.items || []));
+  document.getElementById("kit-name").value = recipe.name;
+  if (recipe.spacing) document.getElementById("kit-spacing").value = recipe.spacing;
+  renderKitCartList();
+  renderKitPlate();
+}
+
+async function deleteKitRecipe() {
+  const sel = document.getElementById("kit-recipe-select");
+  if (!sel || !sel.value) return;
+  const name = sel.value;
+  if (!confirm(`Delete saved kit recipe "${name}"?`)) return;
+  await fetch(`/api/presets/${encodeURIComponent(name)}`, { method: "DELETE" });
+  await refreshKitRecipes();
+  setStatus(`🗑️ Deleted kit recipe "${name}"`, "#f59e0b");
 }
 
 loadGenerators();
-refreshPresetsDropdown();
+refreshKitRecipes();
 try { initThree(); } catch(e) { console.error(e); }
 </script>
-  <script src="/static/js/box_designer.js?v=1794669795"></script>
+  <script src="/static/js/box_designer.js?v=1.3.2"></script>
 </body>
 </html>

@@ -12,10 +12,19 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 # Install BOSL2 into OpenSCAD's global library path
-RUN mkdir -p /usr/share/openscad/libraries && \
-    git clone --depth 1 https://github.com/BelfrySCAD/BOSL2.git /usr/share/openscad/libraries/BOSL2
+# Pinned to a known-good commit so rebuilds don't silently change part geometry.
+# To update: docker build --build-arg BOSL2_REF=<new commit sha> .
+ARG BOSL2_REF=8158a70535ac09fd6d84235a168610f941e10217
+RUN mkdir -p /usr/share/openscad/libraries/BOSL2 && \
+    cd /usr/share/openscad/libraries/BOSL2 && \
+    git init -q && \
+    git remote add origin https://github.com/BelfrySCAD/BOSL2.git && \
+    git fetch -q --depth 1 origin "$BOSL2_REF" && \
+    git checkout -q FETCH_HEAD
 
 RUN pip3 install --no-cache-dir --break-system-packages fastapi uvicorn pydantic
+
+ENV PYTHONUNBUFFERED=1
 
 WORKDIR /app
 COPY ./app /app

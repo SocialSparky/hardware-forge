@@ -51,10 +51,10 @@ $fn = 64;
 eps = 0.01;
 
 D_nom = (custom_dia > 0) ? custom_dia : ((unit_system == "metric") ? metric_dia : imperial_dia);
-L     = max(10, dowel_length);
+L     = max(1.0, dowel_length);
 D_core = max(2.0, D_nom - fit_clearance * 2);
 R_core = D_core / 2;
-bevel_h = bevel_tips ? min(2.2, max(0.8, D_nom * 0.18)) : 0;
+bevel_h = bevel_tips ? min(L * 0.30, min(2.2, max(0.3, D_nom * 0.18))) : 0;
 
 rib_w     = max(0.7, min(1.4, D_nom * 0.13));
 rib_r_out = (D_nom + rib_interference) / 2;
@@ -63,7 +63,7 @@ flute_r   = max(0.4, min(1.0, D_nom * 0.08));
 echo(str("[SPEC] Dowel: Ø", round(D_nom * 100) / 100, " mm × ", L, " mm | Style: ", dowel_style, " | Surface: ", surface_style, " | Qty: ", quantity));
 
 module dowel_3d_along_x() {
-    taper_end = max(bevel_h + 1.2, 2.5);
+    taper_end = min(L * 0.45, max(bevel_h + 0.4, min(2.5, L * 0.40)));
 
     rotate([0, 90, 0])
     difference() {
