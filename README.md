@@ -29,6 +29,7 @@ A 100% offline, self-hosted Docker web application for generating parametric 3D-
   22. `22_hinges.scad` — Butt hinges: print-in-place (45° cone pivots), or separate leaves joined by scrap filament, a bolt with captive nut, or an axle pin.
 - **Interactive 2D Visual Schematic Designers:** Drag-and-slide 2D layout canvases for variable box/drawer cubbies, structural brackets, and electronics enclosures.
 - **Build Plate Kit Cart & Multi-Object `.3MF` Export:** Queue multiple parts and quantities onto an auto-arranged build plate and export as a **Multi-Object `.3MF`** (keeping every part individually selectable in OrcaSlicer), combined `.STL`, or `.ZIP` bundle.
+- **Printer Profiles (Fit Calibration):** Click 📏 Calibrate Printer at the top of the left panel, print the calibration test print (a plate with numbered holes and a peg), try the peg in each hole, and save which hole is snug and which is free as a named printer profile. Every clearance setting across the generators (threads, bores, hinge gaps, nut traps, bearing pockets, dowels, lids, tools) then fills in from the active profile, marked with a 🖨️ badge, and you can still override any of them per part.
 - **One-Click Slicer Launch & 3D Cutaway X-Ray:** Launch kits or single parts straight into OrcaSlicer via native `orcaslicer://` links, save reusable part/kit presets, and inspect internal thread clearances with the live 3D cross-section slider.
 
 ## Setup
@@ -52,7 +53,7 @@ Settings live in `.env` (see `.env.example`). `.env` is git-ignored, so your pat
 | `HF_LIBRARY_PATH` | `./library` | Host folder that "Save to Library" writes into (under `Hardware_Forge/`) |
 | `HF_RENDER_TIMEOUT` | `300` | Seconds before a single OpenSCAD render is stopped |
 
-Saved part presets and kit recipes are stored in `output/presets.json`, so they survive image rebuilds and app updates.
+Saved part presets and kit recipes are stored in `output/presets.json`, and printer profiles in `output/printer_profiles.json`, so they survive image rebuilds and app updates.
 
 **Portainer:** paste `docker-compose.yml` into a stack and add the same variables under *Environment variables* (or use *Load variables from .env file*).
 

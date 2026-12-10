@@ -22,7 +22,10 @@
     width: 440px; background: var(--panel); border-right: 1px solid var(--border);
     display: flex; flex-direction: column; height: 100vh; z-index: 10;
   }
-  header { padding: 12px 18px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+  header { padding: 12px 18px; border-bottom: 1px solid var(--border); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; row-gap: 8px; }
+  #printer-profile-bar { flex-basis: 100%; display: flex; gap: 6px; align-items: center; }
+  #printer-profile-bar select { flex: 1; min-width: 0; font-size: 0.76rem; padding: 5px 7px; }
+  #printer-profile-bar button { width: auto; padding: 5px 9px; font-size: 0.74rem; white-space: nowrap; }
   header h1 { font-size: 1.15rem; font-weight: 700; color: #fff; }
   header p { font-size: 0.73rem; color: var(--muted); margin-top: 2px; }
   
@@ -46,6 +49,11 @@
   .select-row select { flex: 1; min-width: 0; }
   .custom-pencil { width: auto; padding: 4px 8px; font-size: 0.8rem; line-height: 1; background: #1e293b; border: 1px solid #334155; border-radius: 6px; cursor: pointer; }
   .custom-pencil:hover { background: #334155; }
+  .fit-badge { margin-left: 6px; padding: 1px 6px; font-size: 0.66rem; font-weight: 600; color: #a7f3d0; background: rgba(16,185,129,0.15); border: 1px solid #10b981; border-radius: 9px; white-space: nowrap; cursor: help; }
+  #fit-cal-panel { margin: 0 18px 8px 18px; padding: 10px 12px; background: rgba(15, 23, 42, 0.75); border: 1px solid #10b981; border-radius: 6px; font-size: 0.76rem; color: #d1fae5; }
+  #fit-cal-panel select, #fit-cal-panel input { font-size: 0.76rem; padding: 5px 7px; }
+  #fit-cal-panel .cal-row { display: flex; gap: 6px; align-items: center; margin: 5px 0; }
+  #fit-cal-panel .cal-row > span:first-child { width: 40px; flex: none; color: #a7f3d0; }
   .custom-num-wrap span { font-size: 0.74rem; color: #93c5fd; white-space: nowrap; font-weight: 600; }
   .custom-num-input {
     flex: 1; padding: 5px 7px !important; font-variant-numeric: tabular-nums;
@@ -156,7 +164,16 @@
       <input type="checkbox" id="auto-render" checked>
       <span>Auto-Preview</span>
     </label>
+    <div id="printer-profile-bar">
+      <select id="printer-profile-select" onchange="setActivePrinterProfile(this.value)" title="Printer profile: sets every fit / clearance setting from your calibration test print">
+        <option value="">🖨️ No printer profile</option>
+      </select>
+      <button class="btn-secondary" onclick="openFitCalibration(false)" title="Print a calibration test and save the result as a printer profile">📏 Calibrate Printer</button>
+      <button class="btn-secondary" onclick="openFitCalibration(true)" title="Edit the selected printer profile">✏️</button>
+      <button class="btn-secondary" onclick="deletePrinterProfile()" title="Delete the selected printer profile">🗑️</button>
+    </div>
   </header>
+  <div id="fit-cal-panel" style="display:none;"></div>
 
   <div class="section">
     <label for="generator-select">1. Select Hardware Category</label>
@@ -420,22 +437,33 @@ function summarizeCurrentItem(genFilename, params) {
   return genFilename.replace(".scad", "");
 }
 
+// Kit file name: your kit name (or Hardware_Kit) plus the active printer profile, so the same kit
+// printed for several printers gives separate, recognizable files
+function kitBaseName() {
+  let base = document.getElementById("kit-name").value.trim() || "Hardware_Kit";
+  const prof = (typeof activePrinterProfile === "function") ? activePrinterProfile() : null;
+  if (prof && !base.toLowerCase().includes(prof.name.toLowerCase())) base += "_" + prof.name;
+  return base.replace(/[^a-zA-Z0-9_\-]/g, "_");
+}
+
 function addCurrentToKit() {
   if (!currentGenerator) return;
   const params = collectParams();
   const qty = Math.max(1, parseInt(document.getElementById("add-qty").value) || 1);
   const label = summarizeCurrentItem(currentGenerator.filename, params);
-  pushToKitCart(currentGenerator.filename, params, qty, label);
+  // Remember which fit settings came from the printer profile, so they follow later profile switches
+  const fitAuto = (typeof profileDrivenFitParams === "function") ? profileDrivenFitParams(currentGenerator, params) : [];
+  pushToKitCart(currentGenerator.filename, params, qty, label, fitAuto);
   setStatus(`🛒 Added ${qty}× ${label} to Kit Cart`, "#f59e0b");
 }
 
-function pushToKitCart(generator, params, qty, label) {
+function pushToKitCart(generator, params, qty, label, fitAuto) {
   const paramKey = JSON.stringify({ generator, params });
   const existing = kitCart.find(i => i.key === paramKey);
   if (existing) {
     existing.qty += qty;
   } else {
-    kitCart.push({ key: paramKey, generator, params, qty, label });
+    kitCart.push({ key: paramKey, generator, params, qty, label, fitAuto: fitAuto || [] });
   }
   renderKitCartList();
 }
@@ -451,7 +479,9 @@ function renderKitCartList() {
     return;
   }
 
-  listEl.innerHTML = kitCart.map((item, idx) => `
+  const prof = (typeof activePrinterProfile === "function") ? activePrinterProfile() : null;
+  const profLine = prof ? `<div style="font-size:0.7rem; color:#6ee7b7; margin:0 0 6px;" title="Fit settings you didn't change by hand follow the printer profile picked at the top left. Switch profiles to print the same kit on another printer.">🖨️ Fit settings follow: <strong>${escapeHtml(prof.name)}</strong></div>` : "";
+  listEl.innerHTML = profLine + kitCart.map((item, idx) => `
     <div class="kit-item-row">
       <div class="kit-item-title" title="${escapeHtml(item.label)}">${escapeHtml(item.label)}</div>
       <input type="number" class="kit-qty-input" min="1" max="100" value="${item.qty}"
@@ -501,7 +531,7 @@ async function renderKitPlate() {
   const payload = {
     items: kitCart,
     spacing: parseFloat(document.getElementById("kit-spacing").value) || 4.0,
-    kit_name: document.getElementById("kit-name").value || "Hardware_Kit"
+    kit_name: kitBaseName()
   };
 
   try {
@@ -529,14 +559,14 @@ async function renderKitPlate() {
 async function downloadKitSTL() {
   if (kitCart.length === 0) return;
   await renderKitPlate();
-  const kName = (document.getElementById("kit-name").value.trim() || "Hardware_Kit").replace(/[^a-zA-Z0-9_\-]/g, "_") + ".stl";
+  const kName = kitBaseName() + ".stl";
   window.location.href = `/api/kit_preview.stl?download_name=${encodeURIComponent(kName)}`;
 }
 
 async function downloadKitZIP() {
   if (kitCart.length === 0) return;
   await renderKitPlate();
-  const kName = (document.getElementById("kit-name").value.trim() || "Hardware_Kit").replace(/[^a-zA-Z0-9_\-]/g, "_") + "_Pack.zip";
+  const kName = kitBaseName() + "_Pack.zip";
   window.location.href = `/api/kit_bundle.zip?download_name=${encodeURIComponent(kName)}`;
 }
 
@@ -549,7 +579,7 @@ async function saveKitToLibrary() {
   const payload = {
     items: kitCart,
     spacing: parseFloat(document.getElementById("kit-spacing").value) || 4.0,
-    kit_name: document.getElementById("kit-name").value || "Hardware_Kit"
+    kit_name: kitBaseName()
   };
   const res = await fetch("/api/save_kit_to_library", {
     method: "POST",
@@ -620,7 +650,14 @@ async function loadGenerators() {
     opt.textContent = g.title;
     sel.appendChild(opt);
   });
-  if (generators.length > 0) onGeneratorChange();
+  if (generators.length === 0) return;
+  // Land on the printer calibration test print (Gauges & Jigs); if no printer profile exists yet,
+  // also open the Calibrate Printer steps so a new setup starts there.
+  const calIdx = generators.findIndex(g => String(g.filename || "").startsWith("11_"));
+  if (calIdx >= 0) sel.value = String(calIdx);
+  onGeneratorChange();
+  if (calIdx >= 0 && typeof printerProfiles !== "undefined" && Object.keys(printerProfiles.profiles || {}).length === 0
+      && typeof openFitCalibration === "function") openFitCalibration(false);
 }
 
 // ✏️ button: switch a numeric dropdown to its exact-value box, pre-filled with the current value
@@ -736,6 +773,7 @@ function onGeneratorChange() {
     container.appendChild(wrap);
   });
 
+  if (typeof applyPrinterProfileToControls === 'function') applyPrinterProfileToControls(false);
   updateVisibility();
   updateAutoLabelsAndCard();
   if (typeof initOrSyncVisualHelpers === 'function') initOrSyncVisualHelpers();
@@ -952,7 +990,7 @@ async function downloadKit3MF() {
     return;
   }
   await renderKitPlate();
-  const kName = (document.getElementById("kit-name").value.trim() || "Hardware_Kit").replace(/[^a-zA-Z0-9_\-]/g, "_") + ".3mf";
+  const kName = kitBaseName() + ".3mf";
   window.location.href = `/api/kit_multi_object.3mf?download_name=${encodeURIComponent(kName)}`;
 }
 
@@ -992,7 +1030,7 @@ async function openInOrcaSlicer() {
   }
   setStatus("⏳ Packing Multi-Object .3MF Kit for OrcaSlicer...", "#f59e0b");
   await renderKitPlate();
-  const kName = (document.getElementById("kit-name").value.trim() || "Hardware_Kit").replace(/[^a-zA-Z0-9_\-]/g, "_") + ".3mf";
+  const kName = kitBaseName() + ".3mf";
   const fileUrl = `${window.location.origin}/api/kit_multi_object.3mf?download_name=${encodeURIComponent(kName)}`;
   sendToOrca(fileUrl, kName);
 }
@@ -1056,6 +1094,7 @@ function loadKitRecipe(name) {
   const recipe = kitRecipes[name];
   if (!recipe) return;
   kitCart = JSON.parse(JSON.stringify(recipe.items || []));
+  if (typeof syncKitCartToProfile === "function") syncKitCartToProfile();
   document.getElementById("kit-name").value = recipe.name;
   if (recipe.spacing) document.getElementById("kit-spacing").value = recipe.spacing;
   renderKitCartList();
@@ -1072,10 +1111,13 @@ async function deleteKitRecipe() {
   setStatus(`🗑️ Deleted kit recipe "${name}"`, "#f59e0b");
 }
 
-loadGenerators();
+// box_designer.js (printer profiles) loads after this script, so start once the page is ready
+window.addEventListener("DOMContentLoaded", () => {
+  (typeof loadPrinterProfiles === "function" ? loadPrinterProfiles() : Promise.resolve()).finally(() => loadGenerators());
+});
 refreshKitRecipes();
 try { initThree(); } catch(e) { console.error(e); }
 </script>
-  <script src="/static/js/box_designer.js?v=1.4.7"></script>
+  <script src="/static/js/box_designer.js?v=1.6.3"></script>
 </body>
 </html>

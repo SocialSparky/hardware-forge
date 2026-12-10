@@ -36,7 +36,7 @@ rib_count = 8;
 // Crush Rib Interference (How Far Ribs Stand Proud of Hole Diameter, mm) [0.15:0.15 mm (Light Snug), 0.25:0.25 mm (Standard Press-Fit), 0.35:0.35 mm (Firm Hammer-In), 0.45:0.45 mm (Extra Tight)] @show_if(surface_style=crush_ribs)
 rib_interference = 0.25;
 
-// Base Shaft Clearance (Shrinks Core Below Hole Diameter for Easy Start, mm) [0.05:0.05 mm (Tight), 0.15:0.15 mm (Standard), 0.25:0.25 mm (Loose)]
+// Base Shaft Clearance (Shrinks Core Below Hole Diameter for Easy Start, mm) [0.05:0.05 mm (Tight), 0.15:0.15 mm (Standard), 0.25:0.25 mm (Loose)] @fit(snug)
 fit_clearance = 0.15;
 
 /* [4. Split-Half & Batch Layout] */

@@ -114,7 +114,7 @@ drawer_slot_spec = "";
 gift_texture = "fluted";
 
 /* [9. 3D Print Clearance] */
-// Hinge / Track / Drawer Clearance [0.15:0.15 mm (Snug), 0.20:0.20 mm (Standard PLA/PETG), 0.25:0.25 mm (Easy Fit), 0.30:0.30 mm (Loose)]
+// Hinge / Track / Drawer Clearance [0.15:0.15 mm (Snug), 0.20:0.20 mm (Standard PLA/PETG), 0.25:0.25 mm (Easy Fit), 0.30:0.30 mm (Loose)] @fit(free)
 printer_slop = 0.20;
 
 /* [Hidden] */

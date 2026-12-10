@@ -64,7 +64,7 @@ throat_depth = 35;
 c_frame_thick = 12;
 
 /* [6. 3D Print Clearance] */
-// Printer Clearance / Fit Slop [0.12:0.12 mm (Snug), 0.16:0.16 mm (Standard PLA/PETG), 0.22:0.22 mm (Easy Fit)]
+// Printer Clearance / Fit Slop [0.12:0.12 mm (Snug), 0.16:0.16 mm (Standard PLA/PETG), 0.22:0.22 mm (Easy Fit)] @fit(free)
 printer_slop = 0.16;
 
 /* [Hidden] */

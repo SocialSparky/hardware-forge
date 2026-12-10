@@ -19,10 +19,10 @@ hole_d = 60;
 // Desk Thickness at Hole (mm) [12:12 mm (~1/2"), 16:16 mm (~5/8"), 19:19 mm (3/4" Plywood/MDF), 25:25 mm (1" Standard Desktop), 30:30 mm (1-1/4"), 38:38 mm (1-1/2" Butcher Block)]
 desk_t = 25;
 
-// Outer Hole Fit Clearance (mm) [0.2:0.2 mm (Snug), 0.5:0.5 mm (Standard Smooth Drop-In), 1.0:1.0 mm (Loose)]
+// Outer Hole Fit Clearance (mm) [0.2:0.2 mm (Snug), 0.5:0.5 mm (Standard Smooth Drop-In), 1.0:1.0 mm (Loose)] @fit(free,2)
 clearance = 0.5;
 
-// Cap-to-Ring Radial Clearance (mm) [0.15:0.15 mm (Snug), 0.3:0.30 mm (Standard), 0.45:0.45 mm (Easy Lift-Out)]
+// Cap-to-Ring Radial Clearance (mm) [0.15:0.15 mm (Snug), 0.3:0.30 mm (Standard), 0.45:0.45 mm (Easy Lift-Out)] @fit(free)
 cap_clearance = 0.3;
 
 /* [3. Cap Opening Settings] */

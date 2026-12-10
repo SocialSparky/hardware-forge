@@ -159,6 +159,28 @@ function updateMaster2DDesigner(forceReset) {
       renderFastener2D(card, vals);
     } else if (fname === "03_wheels_pulleys.scad") {
       renderWheel2D(card, vals);
+    } else if (fname === "22_hinges.scad") {
+      renderHinge2D(card, vals);
+    } else if (fname === "02_gears.scad") {
+      renderGear2D(card, vals);
+    } else if (fname === "20_dowels.scad") {
+      renderDowel2D(card, vals);
+    } else if (fname === "21_shims_wedges.scad") {
+      renderShim2D(card, vals);
+    } else if (fname === "13_fan_louver_grill.scad") {
+      renderFanGrill2D(card, vals);
+    } else if (fname === "14_desk_cable_grommet.scad") {
+      renderGrommet2D(card, vals);
+    } else if (fname === "15_slotted_cable_duct.scad") {
+      renderDuct2D(card, vals);
+    } else if (fname === "16_plant_pot_grid.scad") {
+      renderPotGrid2D(card, vals);
+    } else if (fname === "17_cabinet_shelf_pin.scad") {
+      renderShelfPin2D(card, vals);
+    } else if (fname === "18_bottle_syringe_clip.scad") {
+      renderBottleClip2D(card, vals);
+    } else if (fname === "19_gusset_l_bracket.scad") {
+      renderGusset2D(card, vals);
     } else if (fname === "04_spacers_standoffs.scad") {
       renderSpacer2D(card, vals);
     } else if (fname === "07_clamps_mounts.scad") {
@@ -209,6 +231,642 @@ function addExactBoxesToVisualSliders(card) {
   });
 }
 
+
+// ============================================================================
+// Shared helpers for the visual panels below
+// ============================================================================
+var VIS = {
+  bg: "#0b1220", body: "#64748b", body2: "#94a3b8", hole: "#0b1220",
+  num: function(vals, k, d) { var v = parseFloat(vals[k]); return isNaN(v) ? d : v; },
+  f1: function(x) { return (Math.round(x * 10 + 1e-9) / 10).toString(); },
+  svgOpen: function(w, h, width) { return '<svg viewBox="0 0 ' + w + ' ' + h + '" style="width:' + (width || "100%") + '; height:auto; background:#0b1220; border-radius:4px;">'; },
+  text: function(x, y, txt, color, anchor, size) {
+    return '<text x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" fill="' + (color || "#cbd5e1") + '" font-size="' + (size || 10) + '" text-anchor="' + (anchor || "middle") +
+           '" font-family="sans-serif" stroke="#0b1220" stroke-width="3" paint-order="stroke">' + txt + '</text>';
+  },
+  dimH: function(x0, x1, y, label, color) {
+    return '<line x1="' + x0.toFixed(1) + '" y1="' + y.toFixed(1) + '" x2="' + x1.toFixed(1) + '" y2="' + y.toFixed(1) + '" stroke="' + color + '"/>' +
+      '<line x1="' + x0.toFixed(1) + '" y1="' + (y - 4).toFixed(1) + '" x2="' + x0.toFixed(1) + '" y2="' + (y + 4).toFixed(1) + '" stroke="' + color + '"/>' +
+      '<line x1="' + x1.toFixed(1) + '" y1="' + (y - 4).toFixed(1) + '" x2="' + x1.toFixed(1) + '" y2="' + (y + 4).toFixed(1) + '" stroke="' + color + '"/>' +
+      VIS.text((x0 + x1) / 2, y - 5, label, color);
+  },
+  dimV: function(x, y0, y1, label, color, side) {
+    var tx = x + (side === "left" ? -5 : 5);
+    return '<line x1="' + x.toFixed(1) + '" y1="' + y0.toFixed(1) + '" x2="' + x.toFixed(1) + '" y2="' + y1.toFixed(1) + '" stroke="' + color + '"/>' +
+      '<line x1="' + (x - 4).toFixed(1) + '" y1="' + y0.toFixed(1) + '" x2="' + (x + 4).toFixed(1) + '" y2="' + y0.toFixed(1) + '" stroke="' + color + '"/>' +
+      '<line x1="' + (x - 4).toFixed(1) + '" y1="' + y1.toFixed(1) + '" x2="' + (x + 4).toFixed(1) + '" y2="' + y1.toFixed(1) + '" stroke="' + color + '"/>' +
+      VIS.text(tx, (y0 + y1) / 2 + 3, label, color, side === "left" ? "end" : "start");
+  },
+  bed: function(x0, x1, y) { return '<line x1="' + x0.toFixed(1) + '" y1="' + y.toFixed(1) + '" x2="' + x1.toFixed(1) + '" y2="' + y.toFixed(1) + '" stroke="#16a34a" stroke-width="1.5"/>'; },
+  poly: function(pts, fill, extra) { return '<polygon points="' + pts.map(function(p) { return p[0].toFixed(2) + "," + p[1].toFixed(2); }).join(" ") + '" fill="' + fill + '"' + (extra || "") + '/>'; },
+  slider: function(label, key, min, max, step, val, color) {
+    return '<div style="display:flex; align-items:center; gap:6px; margin-bottom:3px;"><span style="font-size:0.72rem; color:' + color + '; width:125px;">' + label + ': <strong>' + val + '</strong></span><input type="range" min="' + min + '" max="' + max + '" step="' + step + '" value="' + val + '" style="flex:1; accent-color:' + color + ';" oninput="setParamFromVisual(\'' + key + '\', this.value)"></div>';
+  },
+  title: function(t) { return '<div style="margin-bottom:5px; color:#60a5fa;"><strong>📐 ' + t + '</strong></div>'; },
+  info: function(t) { return '<div style="font-size:0.7rem; color:#cbd5e1; margin:4px 0;">' + t + '</div>'; },
+  warn: function(list) { return list.length ? '<div style="font-size:0.72rem; color:#f87171; margin-bottom:4px;">⚠️ ' + list.join("<br>⚠️ ") + '</div>' : ""; }
+};
+
+// ============================================================================
+// FAN GRILL: front view (plate, screw holes, louver openings) — mirrors the auto louver sizing
+// ============================================================================
+function renderFanGrill2D(card, vals) {
+  card.style.display = "block";
+  var n = function(k, d) { return VIS.num(vals, k, d); };
+  var stdSp = { 40: 32, 50: 40, 60: 50, 70: 60, 80: 71.5, 92: 82.5, 120: 105, 140: 124.5 };
+  var size = n("custom_size", 0) > 0 ? n("custom_size", 0) : n("fan_size", 120);
+  var sp = n("custom_hole_spacing", 0) > 0 ? n("custom_hole_spacing", 0) : (stdSp[size] || size * 0.875);
+  var holes = String(vals.screw_holes) !== "false", hd = n("screw_hole_d", 0) > 0 ? n("screw_hole_d", 0) : (size <= 70 ? 3.4 : 4.4);
+  var edge = (size - sp) / 2, cr = Math.min(n("corner_radius", 4), edge);
+  var fo = Math.max(n("fillet_size", 2), 0.5), gapL = n("louver_gap", 5);
+  var margin = Math.max(n("vent_margin", 0) > 0 ? n("vent_margin", 0) : (holes ? edge + hd / 2 + 3 : 4), 2), vent = size - 2 * margin;
+  var depthOf = function(r) { return Math.sqrt(Math.pow(r + fo, 2) - fo * fo); }, rOf = function(d) { return Math.sqrt(d * d + fo * fo) - fo; };
+  var fitR = function(k) { var d = Math.min((vent - (k - 1) * gapL) / k, vent / 2); return d <= 0 ? -1 : rOf(d); };
+  var want = Math.round(n("louver_count", 4)), k = want;
+  while (k > 1 && fitR(k) < 4) k--;
+  var auto = String(vals.auto_size) !== "false", R = auto ? Math.min(fitR(k), n("max_hood_r", 30)) : Math.min(n("hood_r", 15), fitR(k));
+  var D = depthOf(R), total = k * D + (k - 1) * gapL, rot = n("louver_rotation", 0), ll = n("louver_length", 0);
+  var SW = 220, sc = (SW - 24) / size, c = SW / 2;
+  var svg = VIS.svgOpen(SW, SW, "60%");
+  svg += '<rect x="' + (c - size / 2 * sc) + '" y="' + (c - size / 2 * sc) + '" width="' + size * sc + '" height="' + size * sc + '" rx="' + cr * sc + '" fill="' + VIS.body + '"/>';
+  svg += '<clipPath id="fgclip"><rect x="' + (c - vent / 2 * sc) + '" y="' + (c - vent / 2 * sc) + '" width="' + vent * sc + '" height="' + vent * sc + '"/></clipPath>';
+  svg += '<rect x="' + (c - vent / 2 * sc) + '" y="' + (c - vent / 2 * sc) + '" width="' + vent * sc + '" height="' + vent * sc + '" fill="none" stroke="#475569" stroke-dasharray="3,3"/>';
+  svg += '<g clip-path="url(#fgclip)"><g transform="rotate(' + rot + ' ' + c + ' ' + c + ')">';
+  for (var i = 0; i < k; i++) {
+    var y0 = -total / 2 + i * (D + gapL), len = ll > 0 ? ll : size * 1.5;
+    svg += '<rect x="' + (c - len / 2 * sc) + '" y="' + (c + y0 * sc) + '" width="' + len * sc + '" height="' + D * sc + '" fill="' + VIS.bg + '"/>';
+    svg += '<line x1="' + (c - len / 2 * sc) + '" y1="' + (c + (y0 + (String(vals.hood_direction) === "1" ? D : 0)) * sc) + '" x2="' + (c + len / 2 * sc) + '" y2="' + (c + (y0 + (String(vals.hood_direction) === "1" ? D : 0)) * sc) + '" stroke="#38bdf8" stroke-width="2"/>';
+  }
+  svg += '</g></g>';
+  if (holes) [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function(q) { svg += '<circle cx="' + (c + q[0] * sp / 2 * sc) + '" cy="' + (c + q[1] * sp / 2 * sc) + '" r="' + hd / 2 * sc + '" fill="' + VIS.bg + '"/>'; });
+  svg += '</svg>';
+  var html = VIS.title("Fan Grill — front view (to scale)") + '<div style="display:flex; gap:8px; align-items:center;">' + svg +
+    '<div style="flex:1; font-size:0.72rem; color:#cbd5e1;">' + size + ' mm plate' + (holes ? ', holes ' + sp + ' mm apart (Ø' + hd + ')' : '') + '.<br>' +
+    '<strong>' + k + ' louver' + (k > 1 ? 's' : '') + '</strong>, each opening ' + VIS.f1(D) + ' mm wide with a ' + VIS.f1(R) + ' mm hood (blue edge = hood side), ' + gapL + ' mm solid strip between.<br>Dashed square = vent area.</div></div>';
+  if (k < want) html += VIS.warn(["Only " + k + " of " + want + " louvers fit at a usable hood size; use a smaller gap between louvers or a bigger fan size."]);
+  html += VIS.slider("Louvers", "louver_count", 1, 12, 1, want, "#38bdf8") + VIS.slider("Gap between (mm)", "louver_gap", 1, 12, 0.5, gapL, "#cbd5e1") +
+          VIS.slider("Rotation (°)", "louver_rotation", 0, 180, 15, rot, "#cbd5e1") + VIS.slider("Corner radius (mm)", "corner_radius", 0, 12, 0.5, n("corner_radius", 4), "#cbd5e1");
+  card.innerHTML = html;
+}
+
+// ============================================================================
+// DESK GROMMET: cross-section installed in the desk + top view of the cap
+// ============================================================================
+function renderGrommet2D(card, vals) {
+  card.style.display = "block";
+  var n = function(k, d) { return VIS.num(vals, k, d); };
+  var hole = n("hole_d", 60), desk = n("desk_t", 25), cl = n("clearance", 0.5), wall = n("wall_t", 2.4), fw = n("flange_w", 8), ft = n("flange_t", 3), ct = n("cap_disc_t", 3);
+  var OD = hole - cl, ID = OD - 2 * wall, tube = desk + 3, flOD = hole + 2 * fw, cc = n("cap_clearance", 0.3), pe = Math.min(1.6, wall - 0.8), disc = ID + 2 * pe - 2 * cc;
+  var ret = vals.retainer_style === "press", rt = n("retainer_t", 3);
+  var SW = 250, SH = 170, sc = Math.min((SW - 20) / (flOD + 16), (SH - 40) / (tube + ft + (ret ? rt + 3 : 0) + 6)), cx = SW / 2, top = 26;
+  var X = function(x) { return cx + x * sc; }, Y = function(z) { return top + z * sc; };    // z downward from the flange top
+  var svg = VIS.svgOpen(SW, SH, "60%");
+  // desk (cut through), hole
+  svg += '<rect x="4" y="' + Y(ft) + '" width="' + (X(-hole / 2) - 4) + '" height="' + desk * sc + '" fill="#92400e"/><rect x="' + X(hole / 2) + '" y="' + Y(ft) + '" width="' + (SW - 4 - X(hole / 2)) + '" height="' + desk * sc + '" fill="#92400e"/>';
+  // ring: flange + tube walls
+  [-1, 1].forEach(function(sd) {
+    svg += '<rect x="' + Math.min(X(sd * ID / 2), X(sd * flOD / 2)) + '" y="' + Y(0) + '" width="' + Math.abs(flOD - ID) / 2 * sc + '" height="' + ft * sc + '" fill="' + VIS.body + '"/>';
+    svg += '<rect x="' + Math.min(X(sd * ID / 2), X(sd * OD / 2)) + '" y="' + Y(0) + '" width="' + wall * sc + '" height="' + (tube + ft) * sc + '" fill="' + VIS.body + '"/>';
+  });
+  // cap
+  svg += '<rect x="' + X(-disc / 2) + '" y="' + Y(0) + '" width="' + disc * sc + '" height="' + ct * sc + '" fill="#cbd5e1"/>';
+  if (ret) svg += '<rect x="' + X(-flOD / 2) + '" y="' + Y(ft + desk) + '" width="' + (flOD - OD) / 2 * sc + '" height="' + rt * sc + '" fill="#475569"/><rect x="' + X(OD / 2) + '" y="' + Y(ft + desk) + '" width="' + (flOD - OD) / 2 * sc + '" height="' + rt * sc + '" fill="#475569"/>';
+  svg += VIS.dimH(X(-hole / 2), X(hole / 2), Y(ft + desk) + (ret ? rt * sc + 14 : 14), "Ø" + hole + " desk hole", "#fcd34d");
+  svg += VIS.dimH(X(-flOD / 2), X(flOD / 2), 14, "Ø" + VIS.f1(flOD) + " flange", "#93c5fd");
+  svg += VIS.text(8, Y(ft + desk / 2) + 3, desk + " mm desk", "#fde68a", "start", 9) + '</svg>';
+  // cap top view
+  var TW = 140, ts = (TW - 20) / flOD, tc = TW / 2, cs = vals.cap_style || "hole";
+  var tv = VIS.svgOpen(TW, SH, "38%");
+  tv += '<circle cx="' + tc + '" cy="' + SH / 2 + '" r="' + flOD / 2 * ts + '" fill="' + VIS.body + '"/><circle cx="' + tc + '" cy="' + SH / 2 + '" r="' + disc / 2 * ts + '" fill="#cbd5e1"/>';
+  var cut = Math.min(n("cable_d", 22), disc - 3);
+  if (cs === "hole") tv += '<circle cx="' + tc + '" cy="' + SH / 2 + '" r="' + cut / 2 * ts + '" fill="' + VIS.bg + '"/>';
+  else if (cs === "slot") { var sw2 = Math.min(n("slot_w", 20), disc - 3); tv += '<circle cx="' + tc + '" cy="' + SH / 2 + '" r="' + sw2 / 2 * ts + '" fill="' + VIS.bg + '"/><rect x="' + tc + '" y="' + (SH / 2 - sw2 / 2 * ts) + '" width="' + (disc / 2 + 1) * ts + '" height="' + sw2 * ts + '" fill="' + VIS.bg + '"/>'; }
+  else if (cs === "comb") { var cn = Math.round(n("comb_count", 8)), cw = n("comb_slot_w", 4); tv += '<circle cx="' + tc + '" cy="' + SH / 2 + '" r="' + 5 * ts + '" fill="' + VIS.bg + '"/>'; for (var i = 0; i < cn; i++) tv += '<rect x="' + tc + '" y="' + (SH / 2 - cw / 2 * ts) + '" width="' + (disc / 2 - 2.5) * ts + '" height="' + cw * ts + '" fill="' + VIS.bg + '" transform="rotate(' + (i * 360 / cn) + ' ' + tc + ' ' + SH / 2 + ')"/>'; }
+  tv += VIS.text(tc, 14, "cap, top view", "#94a3b8", "middle", 9) + '</svg>';
+  var html = VIS.title("Desk Grommet — cross-section in the desk + cap") + '<div style="display:flex; gap:6px;">' + svg + tv + '</div>' +
+    VIS.info('Ring Ø' + VIS.f1(OD) + ' drops into the Ø' + hole + ' hole (' + cl + ' mm play) and sticks out ' + 3 + ' mm below a ' + desk + ' mm desk' + (ret ? ', where the press-on retainer locks it' : '') + '. The cap (light) sits flush in the flange.');
+  html += VIS.slider("Desk hole Ø (mm)", "hole_d", 25, 120, 1, hole, "#fcd34d") + VIS.slider("Desk thickness (mm)", "desk_t", 10, 50, 1, desk, "#fde68a") + VIS.slider("Flange width (mm)", "flange_w", 3, 15, 1, fw, "#93c5fd");
+  card.innerHTML = html;
+}
+
+// ============================================================================
+// CABLE DUCT: end cross-section (tray + lid) + side view of the fingers
+// ============================================================================
+function renderDuct2D(card, vals) {
+  card.style.display = "block";
+  var n = function(k, d) { return VIS.num(vals, k, d); };
+  var Wi = n("inner_width", 30), Hi = n("inner_height", 30), wt = n("wall_thickness", 2), ft = n("floor_thickness", 3), lt = n("lid_thickness", 2);
+  var fw = n("finger_width", 8), gw = n("gap_width", 6), rail = n("base_rail_height", 6), Ld = n("duct_length", 200);
+  var Wo = Wi + 2 * wt, Ho = ft + Hi + lt;
+  var SH = 160, sc = (SH - 40) / Ho, EW = Math.max(110, Wo * sc + 40), ex = EW / 2, by = SH - 18;
+  var X = function(x) { return ex + x * sc; }, Y = function(z) { return by - z * sc; };
+  var end = VIS.svgOpen(EW, SH, "34%");
+  end += VIS.poly([[X(-Wo / 2), Y(0)], [X(Wo / 2), Y(0)], [X(Wo / 2), Y(ft + Hi)], [X(Wi / 2), Y(ft + Hi)], [X(Wi / 2), Y(ft)], [X(-Wi / 2), Y(ft)], [X(-Wi / 2), Y(ft + Hi)], [X(-Wo / 2), Y(ft + Hi)]], VIS.body);
+  end += '<rect x="' + X(-Wo / 2) + '" y="' + Y(ft + Hi + lt) + '" width="' + Wo * sc + '" height="' + lt * sc + '" fill="' + VIS.body2 + '"/>';
+  end += VIS.dimH(X(-Wi / 2), X(Wi / 2), Y(ft + Hi / 2), Wi + " in", "#fcd34d") + VIS.bed(X(-Wo / 2) - 4, X(Wo / 2) + 4, by) + VIS.text(ex, 12, "end view", "#94a3b8", "middle", 9) + '</svg>';
+  var SW = 260, show = Math.min(Ld, 80), ss = (SW - 20) / show, sy = SH - 18, sscale = Math.min(ss, (SH - 40) / Ho);
+  var side = VIS.svgOpen(SW, SH, "64%");
+  side += '<rect x="10" y="' + (sy - (ft + rail) * sscale) + '" width="' + show * ss + '" height="' + (ft + rail) * sscale + '" fill="' + VIS.body + '"/>';
+  for (var x = 0; x < show; x += fw + gw) side += '<rect x="' + (10 + x * ss) + '" y="' + (sy - (ft + Hi) * sscale) + '" width="' + Math.min(fw, show - x) * ss + '" height="' + (Hi - rail) * sscale + '" fill="' + VIS.body + '"/>';
+  side += '<rect x="10" y="' + (sy - (ft + Hi + lt) * sscale) + '" width="' + show * ss + '" height="' + lt * sscale + '" fill="' + VIS.body2 + '"/>';
+  side += VIS.dimH(10 + fw * ss, 10 + (fw + gw) * ss, sy - (ft + Hi) * sscale + 22, gw + " slot", "#38bdf8") + VIS.bed(6, SW - 6, sy);
+  side += VIS.text(SW / 2, 12, "side view (first " + show + " of " + Ld + " mm)", "#94a3b8", "middle", 9) + '</svg>';
+  var slots = Math.floor((Ld + gw) / (fw + gw));
+  var html = VIS.title("Cable Duct — end view + side view (to scale)") + '<div style="display:flex; gap:6px;">' + end + side + '</div>' +
+    VIS.info(Wi + ' × ' + Hi + ' mm inside, ' + VIS.f1(Wo) + ' × ' + VIS.f1(Ho) + ' mm outside with the lid (light). About ' + slots + ' cable slots per side, ' + gw + ' mm wide, above a ' + rail + ' mm solid rail.');
+  html += VIS.slider("Inner width (mm)", "inner_width", 15, 100, 1, Wi, "#fcd34d") + VIS.slider("Inner height (mm)", "inner_height", 15, 80, 1, Hi, "#cbd5e1") +
+          VIS.slider("Finger width (mm)", "finger_width", 3, 15, 1, fw, "#cbd5e1") + VIS.slider("Slot width (mm)", "gap_width", 2, 15, 1, gw, "#38bdf8") + VIS.slider("Length (mm)", "duct_length", 50, 300, 5, Ld, "#cbd5e1");
+  card.innerHTML = html;
+}
+
+// ============================================================================
+// PLANT POT GRID: top view (rims, center hole, pattern, split lines, spokes)
+// ============================================================================
+function renderPotGrid2D(card, vals) {
+  card.style.display = "block";
+  var n = function(k, d) { return VIS.num(vals, k, d); };
+  var Do = n("outer_d", 150), fc = n("fit_clear", 0.5), Dc = n("center_d", 30), rw = n("rim_w", 3), irw = n("inner_rim_w", 3), parts = Math.round(n("parts", 2));
+  var cell = n("cell_size", 10), gw = n("grid_wall", 1.6), pat = vals.pattern || "honeycomb", ang = n("pattern_angle", 0), spokes = Math.round(n("spokes_count", 0)), ratio = n("hole_ratio", 70) / 100;
+  var R = Do / 2 - fc, SW = 220, sc = (SW - 20) / (2 * R), c = SW / 2;
+  var svg = VIS.svgOpen(SW, SW, "60%");
+  svg += '<clipPath id="pgclip"><circle cx="' + c + '" cy="' + c + '" r="' + (R - rw) * sc + '"/></clipPath>';
+  svg += '<circle cx="' + c + '" cy="' + c + '" r="' + R * sc + '" fill="' + VIS.body + '"/>';
+  svg += '<g clip-path="url(#pgclip)"><g transform="rotate(' + ang + ' ' + c + ' ' + c + ')">';
+  var step = cell + gw, span = R + step;
+  if (pat === "slots" || pat === "slits") {
+    for (var y = -span; y <= span; y += step) svg += '<rect x="' + (c - span * sc) + '" y="' + (c + y * sc) + '" width="' + 2 * span * sc + '" height="' + (pat === "slits" ? Math.max(1, cell * 0.25) : cell * 0.7) * sc + '" fill="' + VIS.bg + '"/>';
+  } else {
+    var hx = step, hy = step * Math.sqrt(3) / 2;
+    for (var j = -Math.ceil(span / hy); j <= Math.ceil(span / hy); j++) for (var i = -Math.ceil(span / hx); i <= Math.ceil(span / hx); i++) {
+      var px = i * hx + (j % 2 ? hx / 2 : 0), py = j * hy, r = (pat === "honeycomb" || pat === "gyroid" ? cell / 2 : cell / 2 * ratio);
+      if (pat === "round") svg += '<circle cx="' + (c + px * sc) + '" cy="' + (c + py * sc) + '" r="' + r * sc + '" fill="' + VIS.bg + '"/>';
+      else { var pts = []; for (var a = 0; a < 6; a++) pts.push([c + (px + r * Math.cos(a * Math.PI / 3 + Math.PI / 6)) * sc, c + (py + r * Math.sin(a * Math.PI / 3 + Math.PI / 6)) * sc]); svg += VIS.poly(pts, VIS.bg); }
+    }
+  }
+  svg += '</g></g>';
+  for (var sp2 = 0; sp2 < spokes; sp2++) svg += '<rect x="' + c + '" y="' + (c - 1.5 * sc) + '" width="' + R * sc + '" height="' + 3 * sc + '" fill="' + VIS.body + '" transform="rotate(' + (sp2 * 360 / spokes) + ' ' + c + ' ' + c + ')"/>';
+  if (Dc > 0) svg += '<circle cx="' + c + '" cy="' + c + '" r="' + (Dc / 2 + irw) * sc + '" fill="' + VIS.body + '"/><circle cx="' + c + '" cy="' + c + '" r="' + Dc / 2 * sc + '" fill="' + VIS.bg + '"/>';
+  if (parts > 1) for (var pp = 0; pp < parts; pp++) { var a2 = pp * 2 * Math.PI / parts - Math.PI / 2; svg += '<line x1="' + (c + Dc / 2 * sc * Math.cos(a2)) + '" y1="' + (c + Dc / 2 * sc * Math.sin(a2)) + '" x2="' + (c + R * sc * Math.cos(a2)) + '" y2="' + (c + R * sc * Math.sin(a2)) + '" stroke="#f472b6" stroke-width="1.5" stroke-dasharray="4,2"/>'; }
+  svg += '</svg>';
+  var html = VIS.title("Plant Pot Grid — top view (to scale)") + '<div style="display:flex; gap:8px; align-items:center;">' + svg +
+    '<div style="flex:1; font-size:0.72rem; color:#cbd5e1;">Ø' + VIS.f1(2 * R) + ' grid for a Ø' + Do + ' pot (' + fc + ' mm play).<br>' + (Dc > 0 ? 'Ø' + Dc + ' center hole for the stem.<br>' : 'Solid center.<br>') +
+    (parts > 1 ? 'Splits into <strong>' + parts + ' parts</strong> along the pink lines, so it fits around an existing plant.' : 'One piece.') + '</div></div>';
+  html += VIS.slider("Pot Ø (mm)", "outer_d", 60, 260, 5, Do, "#cbd5e1") + VIS.slider("Center hole Ø (mm)", "center_d", 0, 100, 5, Dc, "#cbd5e1") + VIS.slider("Cell size (mm)", "cell_size", 4, 30, 1, cell, "#cbd5e1") + VIS.slider("Parts", "parts", 1, 4, 1, parts, "#f472b6");
+  card.innerHTML = html;
+}
+
+// ============================================================================
+// SHELF PIN: side view with the shank in the cabinet hole
+// ============================================================================
+function renderShelfPin2D(card, vals) {
+  card.style.display = "block";
+  var n = function(k, d) { return VIS.num(vals, k, d); };
+  var hd = n("hole_d", 5.5), sl = n("shank_length", 10), inter = n("interference", 0.35), ld = n("ledge_depth", 11);
+  var T = 2, PH = 20, SY = 10, TOP = SY + 5.3, BOT = TOP - 2, GT = Math.min(ld - 2, 9), TIP = T + ld;
+  var SW = 300, SH = 170, sc = Math.min((SW - 40) / (sl + TIP + 8), (SH - 30) / (PH + 4)), ox = 14 + (sl + 4) * sc, by = SH - 12;
+  var X = function(x) { return ox + x * sc; }, Y = function(y) { return by - y * sc; };
+  var svg = VIS.svgOpen(SW, SH);
+  svg += '<rect x="4" y="6" width="' + (X(0) - 4) + '" height="' + (SH - 12) + '" fill="#92400e"/>';
+  svg += '<rect x="' + X(-sl - 2) + '" y="' + Y(SY + hd / 2) + '" width="' + (sl + 2) * sc + '" height="' + hd * sc + '" fill="' + VIS.bg + '"/>';
+  svg += '<rect x="' + X(-sl) + '" y="' + Y(SY + (hd - 0.3) / 2) + '" width="' + sl * sc + '" height="' + (hd - 0.3) * sc + '" fill="' + VIS.body + '"/>';
+  svg += '<rect x="' + X(-sl + 0.5) + '" y="' + Y(SY + (hd + inter) / 2) + '" width="' + (sl - 3.5) * sc + '" height="' + (inter / 2 + 0.15) * sc + '" fill="#f59e0b"/><rect x="' + X(-sl + 0.5) + '" y="' + Y(SY - (hd - 0.3) / 2) + '" width="' + (sl - 3.5) * sc + '" height="' + (inter / 2 + 0.15) * sc + '" fill="#f59e0b"/>';
+  svg += VIS.poly([[X(0), Y(0)], [X(T), Y(0)], [X(T), Y(2)], [X(T + GT), Y(BOT)], [X(TIP), Y(BOT)], [X(TIP), Y(TOP)], [X(T), Y(TOP)], [X(T), Y(PH)], [X(0), Y(PH)]], VIS.body);
+  svg += '<rect x="' + X(T + 1) + '" y="' + (Y(TOP) - 10) + '" width="' + (ld - 1) * sc + '" height="10" fill="#d6a46b" opacity="0.6"/>' + VIS.text(X(T + ld / 2), Y(TOP) - 13, "shelf", "#fde68a", "middle", 9);
+  svg += VIS.dimH(X(-sl), X(0), Y(SY + hd / 2) - 8, sl + " mm in hole", "#fcd34d") + VIS.dimH(X(T), X(TIP), Y(BOT) + 14, ld + " mm ledge", "#93c5fd");
+  svg += VIS.text(10, 18, "cabinet side", "#fde68a", "start", 9) + '</svg>';
+  var html = VIS.title("Shelf Pin — side view in the cabinet (to scale)") + svg +
+    VIS.info('Ø' + hd + ' hole. The core is a little under the hole; the orange crush ribs stand ' + inter + ' mm proud and squeeze in for a snug, rattle-free fit. The shelf rests on a ' + ld + ' mm ledge.');
+  html += VIS.slider("Hole Ø (mm)", "hole_d", 4, 9, 0.05, hd, "#cbd5e1") + VIS.slider("Shank length (mm)", "shank_length", 6, 16, 1, sl, "#fcd34d") + VIS.slider("Ledge depth (mm)", "ledge_depth", 8, 20, 1, ld, "#93c5fd");
+  card.innerHTML = html;
+}
+
+// ============================================================================
+// BOTTLE CLIP: top view with 1–4 item clips. Mirrors the auto spacing in 18_bottle_syringe_clip.scad
+// ============================================================================
+function renderBottleClip2D(card, vals) {
+  card.style.display = "block";
+  var n = function(k, d) { return VIS.num(vals, k, d); };
+  var N = Math.max(1, Math.min(4, Math.round(n("item_count", 2))));
+  var dias = [n("item1_dia", 16), n("item2_dia", 13.5), n("item3_dia", 12), n("item4_dia", 10)].slice(0, N);
+  var nub = n("nub_protrusion", 0.8), WT = n("wall_thickness", 3.4), RB = n("bottle_neck_dia", 23) / 2 + nub;
+  var gap = n("item_gap", 3), armSet = n("arm_length", 0), bOpen = n("bottle_open_deg", 115), sOpen = n("syringe_open_deg", 110);
+  var rIn = dias.map(function(d) { return d / 2 + nub; }), rOut = rIn.map(function(r) { return r + WT; });
+  var thetaMax = 180 - bOpen / 2 - 30, D2R = Math.PI / 180;
+  var dist = function(i, a) { return RB + WT + a + rOut[i]; };
+  var sep = function(i, j, a) {
+    var di = dist(i, a), dj = dist(j, a), s2 = rOut[i] + rOut[j] + gap, c = (di * di + dj * dj - s2 * s2) / (2 * di * dj);
+    return c <= -1 ? 999 : c >= 1 ? 0 : Math.acos(c) / D2R;
+  };
+  var spread = function(a) { var t = 0; for (var i = 0; i < N - 1; i++) t += sep(i, i + 1, a); return t; };
+  var neck = n("bottle_neck_dia", 23), BODY = Math.max(n("bottle_body_dia", 0), neck), bclr = n("body_clearance", 2);
+  var armBody = BODY / 2 + bclr - neck / 2 - 2 * nub - 2 * WT;
+  var armAuto = Math.max(gap, 2, armBody); while (spread(armAuto) > 2 * thetaMax && armAuto < 80) armAuto += 0.5;
+  var ARM = armSet > 0 ? armSet : armAuto, SPREAD = spread(ARM), fits = SPREAD <= 2 * thetaMax, clears = ARM >= armBody - 0.01;
+  var bodyGap = function(i) { return dist(i, ARM) - BODY / 2 - dias[i] / 2; };
+  var angs = [], acc = -SPREAD / 2;
+  for (var i = 0; i < N; i++) { angs.push(acc); if (i < N - 1) acc += sep(i, i + 1, ARM); }
+  var pos = function(i) { var d = dist(i, ARM); return [d * Math.sin(angs[i] * D2R), d * Math.cos(angs[i] * D2R)]; };
+  var aw = function(i) { var w = n("arm_width", 0); return w > 0 ? w : Math.max(5, Math.min(10, 0.35 * 2 * rOut[i])); };
+
+  // bounds
+  var minX = -Math.max(RB + WT, BODY / 2), maxX = -minX, minY = minX, maxY = maxX;
+  for (var k = 0; k < N; k++) { var p = pos(k); minX = Math.min(minX, p[0] - rOut[k]); maxX = Math.max(maxX, p[0] + rOut[k]); minY = Math.min(minY, p[1] - rOut[k]); maxY = Math.max(maxY, p[1] + rOut[k]); }
+  var SW = 300, SH = 210, sc = Math.min((SW - 24) / (maxX - minX), (SH - 24) / (maxY - minY));
+  var X = function(x) { return 12 + (x - minX) * sc + ((SW - 24) - (maxX - minX) * sc) / 2; }, Y = function(y) { return SH - 12 - (y - minY) * sc; };
+  var svg = VIS.svgOpen(SW, SH, "70%");
+  for (var a = 0; a < N; a++) { var q = pos(a); svg += '<line x1="' + X(0) + '" y1="' + Y(0) + '" x2="' + X(q[0]) + '" y2="' + Y(q[1]) + '" stroke="' + VIS.body + '" stroke-width="' + (aw(a) * sc).toFixed(1) + '"/>'; }
+  var ring = function(cx, cy, ri, ro, dirDeg, open) {
+    var out = '<circle cx="' + cx + '" cy="' + cy + '" r="' + ro * sc + '" fill="' + VIS.body + '"/><circle cx="' + cx + '" cy="' + cy + '" r="' + ri * sc + '" fill="' + VIS.bg + '"/>';
+    var a0 = (dirDeg - open / 2) * D2R, a1 = (dirDeg + open / 2) * D2R, R2 = (ro + 3) * sc;
+    return out + VIS.poly([[cx, cy], [cx + R2 * Math.cos(a0), cy - R2 * Math.sin(a0)], [cx + R2 * Math.cos((a0 + a1) / 2), cy - R2 * Math.sin((a0 + a1) / 2)], [cx + R2 * Math.cos(a1), cy - R2 * Math.sin(a1)]], VIS.bg);
+  };
+  svg += ring(X(0), Y(0), RB, RB + WT, -90, bOpen) + VIS.text(X(0), Y(0) + 3, "Ø" + VIS.f1(n("bottle_neck_dia", 23)), "#fcd34d", "middle", 9);
+  for (var b = 0; b < N; b++) {
+    var c = pos(b);
+    svg += ring(X(c[0]), Y(c[1]), rIn[b], rOut[b], 90 - angs[b], sOpen);
+    svg += '<circle cx="' + X(c[0]) + '" cy="' + Y(c[1]) + '" r="' + dias[b] / 2 * sc + '" fill="none" stroke="#93c5fd" stroke-dasharray="2,2"/>';
+    svg += VIS.text(X(c[0]), Y(c[1]) + 3, (b + 1) + ": Ø" + VIS.f1(dias[b]), "#93c5fd", "middle", 9);
+    svg += '<line x1="' + X(0) + '" y1="' + Y(0) + '" x2="' + X(c[0]) + '" y2="' + Y(c[1]) + '" stroke="#f472b6" stroke-dasharray="2,2"/>';
+    svg += VIS.text((X(0) + X(c[0])) / 2 + 4, (Y(0) + Y(c[1])) / 2, VIS.f1(dist(b, ARM)), "#f472b6", "start", 9);
+  }
+  // bottle body outline on top (it's below the clip, so drawn as an outline)
+  if (BODY > neck) svg += '<circle cx="' + X(0) + '" cy="' + Y(0) + '" r="' + BODY / 2 * sc + '" fill="none" stroke="#fcd34d" stroke-dasharray="4,3"/>' + VIS.text(X(0), Y(-BODY / 2) + 12, "bottle body Ø" + VIS.f1(BODY), "#fcd34d", "middle", 9);
+  svg += '</svg>';
+  var rows = dias.map(function(d, m) {
+    return '<tr><td style="padding:1px 8px 1px 0;">Item ' + (m + 1) + '</td><td style="padding:1px 8px;">Ø' + d + '</td><td style="padding:1px 8px; color:#f472b6;"><strong>' + VIS.f1(dist(m, ARM)) + ' mm</strong></td>' +
+      (N > 1 ? '<td style="padding:1px 8px; color:#94a3b8;">' + (angs[m] >= 0 ? "+" : "") + VIS.f1(angs[m]) + '°</td>' : '') +
+      '<td style="padding:1px 8px; color:' + (bodyGap(m) < bclr - 0.01 ? '#f87171' : '#4ade80') + ';">' + VIS.f1(bodyGap(m)) + ' mm</td></tr>';
+  }).join("");
+  var html = VIS.title("Bottle Clip — top view (to scale)") + svg.replace('width:70%', 'width:100%') +
+    '<div style="font-size:0.72rem; color:#cbd5e1; margin:4px 0;"><table style="border-collapse:collapse;"><tr style="color:#94a3b8;"><td style="padding:1px 8px 1px 0;"></td><td style="padding:1px 8px;">size</td><td style="padding:1px 8px;">from bottle center</td>' + (N > 1 ? '<td style="padding:1px 8px;">angle</td>' : '') + '<td style="padding:1px 8px;">clear of ' + (BODY > neck ? 'body' : 'neck') + '</td></tr>' + rows + '</table>' +
+    'Arm ' + VIS.f1(ARM) + ' mm' + (armSet > 0 ? '' : ' (auto: shortest that keeps the items ' + bclr + ' mm off the bottle' + (BODY > neck ? ' body' : '') + ' and ' + gap + ' mm apart)') + '. Dashed blue = the items themselves. Mouths face away from the bottle.' +
+    (BODY > neck ? '' : ' <span style="color:#fcd34d;">Set Bottle Body Diameter if the bottle is wider below the neck.</span>') + '</div>';
+  if (!clears) html += VIS.warn(["With " + VIS.f1(ARM) + " mm arms the items press against the Ø" + VIS.f1(BODY) + " mm bottle body. Set Arm Length to Auto, or at least " + VIS.f1(armBody) + " mm."]);
+  if (!fits) html += VIS.warn(["With " + VIS.f1(ARM) + " mm arms the item clips overlap. Set Arm Length to Auto, or at least " + VIS.f1(armAuto) + " mm."]);
+  html += VIS.slider("Bottle neck Ø (mm)", "bottle_neck_dia", 12, 45, 0.5, neck, "#fcd34d") + VIS.slider("Bottle body Ø (mm)", "bottle_body_dia", 0, 120, 1, n("bottle_body_dia", 0), "#fcd34d") +
+          VIS.slider("Items", "item_count", 1, 4, 1, N, "#93c5fd");
+  for (var d2 = 0; d2 < N; d2++) html += VIS.slider("Item " + (d2 + 1) + " Ø (mm)", "item" + (d2 + 1) + "_dia", 5, 30, 0.5, dias[d2], "#93c5fd");
+  html += VIS.slider("Arm (mm, 0 = auto)", "arm_length", 0, 30, 0.5, armSet, "#f472b6") + VIS.slider("Gap between items", "item_gap", 1, 10, 0.5, gap, "#cbd5e1");
+  card.innerHTML = html;
+}
+
+// ============================================================================
+// GUSSET L-BRACKET: side view (arms, gusset, holes) incl. the size added by edge rounding
+// ============================================================================
+function renderGusset2D(card, vals) {
+  card.style.display = "block";
+  var n = function(k, d) { return VIS.num(vals, k, d); };
+  var t = n("thickness", 3), H = n("wall_height", 40), L = n("protrusion_length", 40), gh = n("gusset_height", 25), gl = n("gusset_length", 25);
+  var rnd = String(vals.round_corners) !== "false", r = rnd ? n("corner_radius", 1) : 0, holes = String(vals.include_holes) !== "false";
+  var sd = n("screw_diameter", 4.2), csd = String(vals.countersink) !== "false" ? n("countersink_diameter", 8.5) : sd, ho = n("hole_offset", 8);
+  var SW = 220, SH = 190, sc = Math.min((SW - 50) / (L + 2 * r), (SH - 40) / (H + 2 * r)), ox = 30, by = SH - 18;
+  var X = function(x) { return ox + (x + r) * sc; }, Y = function(z) { return by - (z + r) * sc; };
+  var svg = VIS.svgOpen(SW, SH, "58%");
+  var shape = [[X(0), Y(0)], [X(L), Y(0)], [X(L), Y(t)], [X(t + gl), Y(t)], [X(t), Y(t + gh)], [X(t), Y(H)], [X(0), Y(H)]];
+  if (r > 0) svg += VIS.poly(shape, VIS.body, ' stroke="' + VIS.body + '" stroke-width="' + (2 * r * sc).toFixed(2) + '" stroke-linejoin="round"');
+  else svg += VIS.poly(shape, VIS.body);
+  var warn = [];
+  if (holes) {
+    var hx = L - ho, hz = H - ho;
+    svg += '<rect x="' + X(hx - sd / 2) + '" y="' + Y(t + r) + '" width="' + sd * sc + '" height="' + (t + 2 * r) * sc + '" fill="' + VIS.bg + '"/>';
+    svg += '<rect x="' + X(-r) + '" y="' + Y(hz + sd / 2) + '" width="' + (t + 2 * r) * sc + '" height="' + sd * sc + '" fill="' + VIS.bg + '"/>';
+    // Height of the gusset slope over the nearest edge of each screw head
+    var gAtBase = gl > 0 ? gh * (1 - (hx - csd / 2 - t) / gl) : 0, gAtWall = gh > 0 ? gl * (1 - (hz - csd / 2 - t) / gh) : 0;
+    if (gAtBase > 1) warn.push("The base-arm hole sits under the gusset, so the screw head and driver can't reach it. Shorten the gusset, or make the base at least " + Math.ceil(t + gl + csd / 2 + ho) + " mm long.");
+    if (gAtWall > 1) warn.push("The wall-arm hole sits behind the gusset. Shorten the gusset, or make the wall at least " + Math.ceil(t + gh + csd / 2 + ho) + " mm tall.");
+  }
+  svg += VIS.dimH(X(-r), X(L + r), by + 12, VIS.f1(L + 2 * r) + " mm", "#fcd34d") + VIS.dimV(X(-r) - 10, Y(-r), Y(H + r), VIS.f1(H + 2 * r), "#93c5fd", "left") + '</svg>';
+  var html = VIS.title("Gusset L-Bracket — side view (to scale)") + '<div style="display:flex; gap:8px; align-items:center;">' + svg +
+    '<div style="flex:1; font-size:0.72rem; color:#cbd5e1;">' + t + ' mm plate, ' + n("width", 20) + ' mm wide. Gusset ' + gh + ' × ' + gl + ' mm.' +
+    (r > 0 ? '<br>Rounding adds ' + r + ' mm all round, so the outside is <strong>' + VIS.f1(L + 2 * r) + ' × ' + VIS.f1(H + 2 * r) + ' mm</strong> and the plate ' + VIS.f1(t + 2 * r) + ' mm thick.' : '') +
+    (holes ? '<br>Holes Ø' + sd + ', ' + ho + ' mm from the ends.' : '') + '</div></div>';
+  html += VIS.warn(warn);
+  html += VIS.slider("Wall height (mm)", "wall_height", 15, 100, 1, H, "#93c5fd") + VIS.slider("Base length (mm)", "protrusion_length", 15, 100, 1, L, "#fcd34d") +
+          VIS.slider("Gusset height (mm)", "gusset_height", 5, 60, 1, gh, "#cbd5e1") + VIS.slider("Gusset length (mm)", "gusset_length", 5, 60, 1, gl, "#cbd5e1") + VIS.slider("Hole offset (mm)", "hole_offset", 4, 20, 1, ho, "#cbd5e1");
+  card.innerHTML = html;
+}
+
+// ============================================================================
+// GEARS: front view to scale (schematic teeth) + a meshing partner gear
+// ============================================================================
+var gearPartnerTeeth = 12;
+function setGearPartner(v) { gearPartnerTeeth = Math.max(6, Math.round(v)); if (typeof updateMaster2DDesigner === "function") updateMaster2DDesigner(false); }
+function renderGear2D(card, vals) {
+  card.style.display = "block";
+  var n = function(k, d) { return VIS.num(vals, k, d); };
+  var m = n("mod", 1.5), z = Math.round(n("teeth", 24)), z2 = gearPartnerTeeth, bl = n("backlash", 0.15);
+  var shaft = n("shaft_diam", 5), bore = shaft + bl * 1.5, style = vals.bore_style || "d_flat";
+  var hub = String(vals.add_hub) === "true", hubD = n("hub_diam", 16);
+  var pd = m * z, od = m * (z + 2), rd = m * (z - 2.5), pd2 = m * z2, od2 = m * (z2 + 2), cd = (pd + pd2) / 2;
+  var SW = 380, SH = 190, totalW = od / 2 + cd + od2 / 2, sc = Math.min((SW - 30) / totalW, (SH - 40) / Math.max(od, od2));
+  var cx = 15 + od / 2 * sc, cy = SH / 2 + 6, cx2 = cx + cd * sc;
+  var gearPts = function(Z, ox, phase) {
+    var pts = [], ta = 2 * Math.PI / Z, rT = m * (Z + 2) / 2 * sc, rR = m * (Z - 2.5) / 2 * sc;
+    for (var i = 0; i < Z; i++) {
+      var a = i * ta + phase;
+      [[rR, -0.30], [rT, -0.12], [rT, 0.12], [rR, 0.30]].forEach(function(q) { pts.push([ox + q[0] * Math.cos(a + q[1] * ta), cy + q[0] * Math.sin(a + q[1] * ta)]); });
+    }
+    return pts;
+  };
+  var svg = VIS.svgOpen(SW, SH);
+  svg += VIS.poly(gearPts(z2, cx2, Math.PI + Math.PI / z2), "#334155");
+  svg += '<circle cx="' + cx2.toFixed(1) + '" cy="' + cy + '" r="' + (pd2 / 2 * sc).toFixed(1) + '" fill="none" stroke="#475569" stroke-dasharray="3,3"/>';
+  svg += VIS.poly(gearPts(z, cx, 0), VIS.body);
+  if (hub) svg += '<circle cx="' + cx.toFixed(1) + '" cy="' + cy + '" r="' + (hubD / 2 * sc).toFixed(1) + '" fill="#7c8ba1"/>';
+  svg += '<circle cx="' + cx.toFixed(1) + '" cy="' + cy + '" r="' + (pd / 2 * sc).toFixed(1) + '" fill="none" stroke="#fbbf24" stroke-dasharray="3,3"/>';
+  var br = bore / 2 * sc;
+  if (style === "d_flat") {
+    var fd = n("d_flat_depth", 0.5) * sc, yf = br - fd, xf = Math.sqrt(Math.max(0, br * br - yf * yf));
+    svg += '<path d="M' + (cx - xf).toFixed(2) + ',' + (cy - yf).toFixed(2) + ' A' + br.toFixed(2) + ',' + br.toFixed(2) + ' 0 1 0 ' + (cx + xf).toFixed(2) + ',' + (cy - yf).toFixed(2) + ' Z" fill="' + VIS.hole + '"/>';
+  } else {
+    svg += '<circle cx="' + cx.toFixed(1) + '" cy="' + cy + '" r="' + br.toFixed(2) + '" fill="' + VIS.hole + '"/>';
+    if (style === "keyway") svg += '<rect x="' + (cx - br * 0.35).toFixed(1) + '" y="' + (cy - br * 1.35).toFixed(1) + '" width="' + (br * 0.7).toFixed(1) + '" height="' + (br * 0.6).toFixed(1) + '" fill="' + VIS.hole + '"/>';
+  }
+  svg += VIS.dimH(cx - od / 2 * sc, cx + od / 2 * sc, 12, "Ø" + VIS.f1(od) + " outside", "#fcd34d");
+  svg += VIS.dimH(cx, cx2, SH - 8, VIS.f1(cd) + " mm center to center", "#93c5fd");
+  svg += VIS.text(cx2, cy + 3, z2 + "T", "#94a3b8");
+  svg += '</svg>';
+  var ratio = z / z2;
+  var html = VIS.title("Gear — front view (to scale) with a meshing partner") + svg +
+    VIS.info('Your gear: <strong>' + z + ' teeth</strong>, module ' + m + ' → pitch Ø ' + VIS.f1(pd) + ' (yellow dashes), outside Ø ' + VIS.f1(od) + ', root Ø ' + VIS.f1(rd) +
+      ' &nbsp;|&nbsp; Bore Ø' + VIS.f1(bore) + ' (' + shaft + ' shaft + fit) &nbsp;|&nbsp; Partner (gray): ' + z2 + ' teeth, same module → ratio <strong>' +
+      (ratio >= 1 ? VIS.f1(ratio) + ' : 1' : '1 : ' + VIS.f1(1 / ratio)) + '</strong>, mount the shafts <strong>' + VIS.f1(cd) + ' mm</strong> apart.');
+  html += VIS.slider("Teeth", "teeth", 8, 100, 1, z, "#cbd5e1");
+  html += VIS.slider("Module (tooth size)", "mod", 0.5, 3, 0.05, m, "#cbd5e1");
+  html += VIS.slider("Thickness (mm)", "thickness", 3, 25, 1, n("thickness", 8), "#cbd5e1");
+  html += VIS.slider("Shaft Ø (mm)", "shaft_diam", 2, 12, 0.5, shaft, "#cbd5e1");
+  html += '<div style="display:flex; align-items:center; gap:6px; margin-bottom:3px;"><span style="font-size:0.72rem; color:#94a3b8; width:125px;">Partner teeth: <strong>' + z2 + '</strong></span><input type="range" min="6" max="100" step="1" value="' + z2 + '" style="flex:1; accent-color:#94a3b8;" oninput="setGearPartner(this.value)"></div>';
+  if (z < 12) html += VIS.warn(["Under 12 teeth, printed spur gears undercut and wear quickly. 12+ teeth (or a bigger module) runs smoother."]);
+  card.innerHTML = html;
+}
+
+// ============================================================================
+// DOWELS: side view (length, bevels) + end view (core, ribs/flutes vs the hole)
+// ============================================================================
+function renderDowel2D(card, vals) {
+  card.style.display = "block";
+  var n = function(k, d) { return VIS.num(vals, k, d); };
+  var D = n("custom_dia", 0) > 0 ? n("custom_dia", 0) : (vals.unit_system === "imperial" ? n("imperial_dia", 6.35) : n("metric_dia", 8));
+  var L = Math.max(1, n("dowel_length", 35)), cl = n("fit_clearance", 0.15), Dc = Math.max(2, D - 2 * cl);
+  var bev = String(vals.bevel_tips) !== "false" ? Math.min(L * 0.3, Math.min(2.2, Math.max(0.3, D * 0.18))) : 0;
+  var surf = vals.surface_style || "crush_ribs", ribs = Math.round(n("rib_count", 8)), inter = n("rib_interference", 0.25);
+  var split = (vals.dowel_style || "split_loose") === "split_loose", cut = n("split_top_cut", 8);
+  // side view
+  var SW = 250, SH = 150, sc = Math.min((SW - 50) / L, (SH - 60) / D), x0 = (SW - L * sc) / 2, yc = SH / 2;
+  var r = Dc / 2 * sc, b = bev * sc, br = (Dc / 2 - bev * 0.75) * sc;
+  var side = VIS.svgOpen(SW, SH, "62%");
+  side += '<rect x="' + x0.toFixed(1) + '" y="' + (yc - D / 2 * sc).toFixed(1) + '" width="' + (L * sc).toFixed(1) + '" height="' + (D * sc).toFixed(1) + '" fill="none" stroke="#475569" stroke-dasharray="3,3"/>';
+  side += VIS.poly([[x0, yc - br], [x0 + b, yc - r], [x0 + L * sc - b, yc - r], [x0 + L * sc, yc - br], [x0 + L * sc, yc + br], [x0 + L * sc - b, yc + r], [x0 + b, yc + r], [x0, yc + br]], VIS.body);
+  if (surf === "crush_ribs") side += '<rect x="' + (x0 + b).toFixed(1) + '" y="' + (yc - (D + inter) / 2 * sc).toFixed(1) + '" width="' + (L * sc - 2 * b).toFixed(1) + '" height="' + ((D + inter) / 2 * sc - r).toFixed(1) + '" fill="#f59e0b" opacity="0.8"/>';
+  if (split) side += '<line x1="' + x0.toFixed(1) + '" y1="' + yc + '" x2="' + (x0 + L * sc).toFixed(1) + '" y2="' + yc + '" stroke="' + VIS.bg + '" stroke-width="1.2"/>';
+  side += VIS.dimH(x0, x0 + L * sc, 14, L + " mm long", "#fcd34d");
+  side += VIS.text(SW / 2, SH - 8, "dashed = Ø" + VIS.f1(D) + " hole", "#94a3b8");
+  side += '</svg>';
+  // end view
+  var EW = 140, esc = (EW - 36) / (D + inter + 0.6), ecx = EW / 2, ecy = SH / 2;
+  var end = VIS.svgOpen(EW, SH, "36%");
+  end += '<circle cx="' + ecx + '" cy="' + ecy + '" r="' + (Dc / 2 * esc).toFixed(2) + '" fill="' + VIS.body + '"/>';
+  if (surf !== "smooth") for (var i = 0; i < ribs; i++) {
+    var a = i * 2 * Math.PI / ribs, w = Math.max(0.7, Math.min(1.4, D * 0.13)) * esc;
+    if (surf === "crush_ribs") {
+      var ro = (D + inter) / 2 * esc;
+      end += '<rect x="' + (-w / 2).toFixed(2) + '" y="' + (-ro).toFixed(2) + '" width="' + w.toFixed(2) + '" height="' + (ro - Dc / 2 * esc + 1).toFixed(2) + '" fill="#f59e0b" transform="translate(' + ecx + ',' + ecy + ') rotate(' + (a * 180 / Math.PI) + ')"/>';
+    } else {
+      var fr = Math.max(0.4, Math.min(1.0, D * 0.08)) * esc;
+      end += '<circle cx="' + (ecx + Dc / 2 * esc * Math.cos(a)).toFixed(2) + '" cy="' + (ecy + Dc / 2 * esc * Math.sin(a)).toFixed(2) + '" r="' + fr.toFixed(2) + '" fill="' + VIS.bg + '"/>';
+    }
+  }
+  end += '<circle cx="' + ecx + '" cy="' + ecy + '" r="' + (D / 2 * esc).toFixed(2) + '" fill="none" stroke="#e2e8f0" stroke-dasharray="3,2"/>';
+  if (split) {
+    end += '<line x1="' + (ecx - D / 2 * esc - 4) + '" y1="' + ecy + '" x2="' + (ecx + D / 2 * esc + 4) + '" y2="' + ecy + '" stroke="#f472b6" stroke-width="1.2"/>';
+    if (cut > 0) { var cy = (D / 2 - D * cut / 100) * esc; end += '<line x1="' + (ecx - D / 2 * esc) + '" y1="' + (ecy - cy).toFixed(1) + '" x2="' + (ecx + D / 2 * esc) + '" y2="' + (ecy - cy).toFixed(1) + '" stroke="#f472b6" stroke-dasharray="2,2"/>'; }
+  }
+  end += VIS.text(ecx, 14, "end view", "#94a3b8", "middle", 9) + VIS.text(ecx, SH - 8, "core Ø" + VIS.f1(Dc), "#cbd5e1", "middle", 9) + '</svg>';
+  var how = surf === "crush_ribs" ? 'Orange ribs stand ' + inter + ' mm proud of the hole and crush in for a tight grip.' :
+            surf === "fluted" ? 'Glue flutes let glue and air escape.' : 'Smooth shaft.';
+  var html = VIS.title("Dowel — side view + end view (to scale)") + '<div style="display:flex; gap:6px;">' + side + end + '</div>' +
+    VIS.info('Core Ø' + VIS.f1(Dc) + ' (hole Ø' + VIS.f1(D) + ' minus ' + cl + ' mm per side for an easy start). ' + how +
+      (split ? ' Prints as two flat halves split along the pink line' + (cut > 0 ? ', tops flattened ' + cut + '% (pink dashes)' : '') + '; glue them together.' : ' Prints in one piece, lying flat.'));
+  html += VIS.slider("Length (mm)", "dowel_length", 5, 100, 1, L, "#fcd34d");
+  html += VIS.slider("Diameter (mm)", vals.unit_system === "imperial" ? "imperial_dia" : "metric_dia", 3, 20, 0.5, D, "#cbd5e1");
+  if (surf === "crush_ribs") html += VIS.slider("Rib interference", "rib_interference", 0.1, 0.6, 0.05, inter, "#f59e0b");
+  if (L < D * 2) html += VIS.warn(["A dowel shorter than twice its diameter has little grip in each hole."]);
+  card.innerHTML = html;
+}
+
+// ============================================================================
+// SHIMS & WEDGES: side profile (wedge, leveling pair, stepped), top view (U-shim), set lineup
+// ============================================================================
+function renderShim2D(card, vals) {
+  card.style.display = "block";
+  var n = function(k, d) { return VIS.num(vals, k, d); };
+  var type = vals.shim_type || "wedge";
+  var SW = 380, SH = 150, svg = VIS.svgOpen(SW, SH), html = "", info = "", sliders = "", warn = [];
+  if (type === "wedge" || type === "leveling_pair") {
+    var L = n("wedge_length", 75), t0 = n("thin_end", 1), t1 = Math.max(n("thick_end", 8), t0 + 0.5);
+    var ang = Math.atan((t1 - t0) / L) * 180 / Math.PI;
+    var pair = type === "leveling_pair";
+    if (pair) { t0 = Math.max(t0, 1.2); t1 = Math.max(n("thick_end", 8), t0 + 1); }
+    var Hs = pair ? t0 + t1 : t1, sc = Math.min((SW - 70) / L, (SH - 50) / Hs), x0 = 30, by = SH - 22;
+    var X = function(x) { return x0 + x * sc; }, Y = function(z) { return by - z * sc; };
+    if (!pair) {
+      svg += VIS.poly([[X(0), Y(0)], [X(L), Y(0)], [X(L), Y(t1)], [X(0), Y(t0)]], VIS.body);
+      if (String(vals.grip_ridges) !== "false") for (var x = 6; x <= L - 3; x += 4) { var zz = t0 + (t1 - t0) * x / L; if (zz >= 2) svg += VIS.poly([[X(x - 0.7), Y(zz)], [X(x + 0.7), Y(zz)], [X(x), Y(zz + 0.4)]], VIS.body2); }
+      if (String(vals.snap_scores) === "true") for (var xs = 10; xs <= L - 10; xs += 10) { var zs = t0 + (t1 - t0) * xs / L; svg += '<line x1="' + X(xs) + '" y1="' + Y(zs) + '" x2="' + X(xs) + '" y2="' + Y(zs * 0.65) + '" stroke="' + VIS.bg + '" stroke-width="1.5"/>'; }
+      info = 'Taper ' + VIS.f1(ang) + '°, rising ' + VIS.f1((t1 - t0) / L * 10) + ' mm every 10 mm. Slide it in until it’s snug.' + (String(vals.snap_scores) === "true" ? ' Score lines every 10 mm let you snap it shorter.' : '');
+    } else {
+      // bottom wedge (thick end right) and top wedge flipped (thick end left), teeth together, at mid travel
+      var tooth = 0.6;
+      svg += VIS.poly([[X(0), Y(0)], [X(L), Y(0)], [X(L), Y(t1)], [X(0), Y(t0)]], VIS.body);
+      svg += VIS.poly([[X(0), Y(t0 + t1)], [X(L), Y(t0 + t1)], [X(L), Y(t1)], [X(0), Y(t0)]], VIS.body2);
+      for (var xt = 0; xt <= L; xt += 2) { var zt = t0 + (t1 - t0) * xt / L; svg += '<line x1="' + X(xt) + '" y1="' + Y(zt) + '" x2="' + X(xt + 1) + '" y2="' + Y(zt - tooth) + '" stroke="' + VIS.bg + '"/>'; }
+      info = 'Stack the two wedges teeth-to-teeth. Sliding them apart or together sets the height anywhere from about <strong>' + VIS.f1(t0 + t1 - (t1 - t0) / 2) + '</strong> to <strong>' + VIS.f1(t0 + t1 + (t1 - t0) / 2) + ' mm</strong>; the teeth lock each 2 mm step.';
+    }
+    svg += VIS.dimH(X(0), X(L), 14, L + " mm long", "#fcd34d");
+    svg += VIS.dimV(X(0) - 8, Y(0), Y(t0), VIS.f1(t0), "#93c5fd", "left") + VIS.dimV(X(L) + 8, Y(0), Y(pair ? t0 + t1 : t1), VIS.f1(pair ? t0 + t1 : t1), "#93c5fd");
+    svg += VIS.bed(X(0) - 4, X(L) + 4, by);
+    sliders = VIS.slider("Length (mm)", "wedge_length", 30, 150, 5, L, "#fcd34d") + VIS.slider("Thin end (mm)", "thin_end", 0.6, 6, 0.2, n("thin_end", 1), "#93c5fd") +
+              VIS.slider("Thick end (mm)", "thick_end", 2, 25, 0.5, n("thick_end", 8), "#93c5fd") + VIS.slider("Width (mm)", "wedge_width", 10, 60, 1, n("wedge_width", 25), "#cbd5e1");
+    if (n("thick_end", 8) <= n("thin_end", 1)) warn.push("The thick end must be thicker than the thin end; using " + VIS.f1(t1) + " mm.");
+  } else if (type === "stepped") {
+    var c = Math.round(n("step_count", 5)), h = n("step_height", 1), sl = n("step_length", 12), Ls = c * sl, Hst = c * h;
+    var sc2 = Math.min((SW - 70) / Ls, (SH - 50) / Hst), bx = 30, bby = SH - 22;
+    var pts = [[bx, bby]];
+    for (var i = 0; i < c; i++) { pts.push([bx + i * sl * sc2, bby - (i + 1) * h * sc2]); pts.push([bx + (i + 1) * sl * sc2, bby - (i + 1) * h * sc2]); }
+    pts.push([bx + Ls * sc2, bby]);
+    svg += VIS.poly(pts, VIS.body);
+    for (var j = 0; j < c; j++) svg += VIS.text(bx + (j + 0.5) * sl * sc2, bby - (j + 1) * h * sc2 - 4, VIS.f1(h * (j + 1)), "#93c5fd", "middle", 9);
+    svg += VIS.dimH(bx, bx + Ls * sc2, 14, Ls + " mm long", "#fcd34d") + VIS.bed(bx - 4, bx + Ls * sc2 + 4, bby);
+    info = c + ' steps, ' + VIS.f1(h) + ' mm each: pick the step that fits the gap.';
+    sliders = VIS.slider("Steps", "step_count", 2, 12, 1, c, "#cbd5e1") + VIS.slider("Step height (mm)", "step_height", 0.2, 5, 0.1, h, "#93c5fd") + VIS.slider("Step length (mm)", "step_length", 6, 25, 1, sl, "#fcd34d");
+  } else if (type === "horseshoe") {
+    var d = n("bolt_size", 6), slot = d + 0.6, sz = vals.horseshoe_size || "standard";
+    var Wh = slot + (sz === "small" ? 8 : sz === "large" ? 20 : 12), Lh = Wh * 1.35 + 8, hy = Wh / 2;
+    var sc3 = (SH - 30) / Lh, ox = SW / 2 - Wh / 2 * sc3, oy = 15;
+    var Xh = function(x) { return ox + x * sc3; }, Yh = function(y) { return oy + (Lh - y) * sc3; };
+    svg += '<rect x="' + Xh(0) + '" y="' + Yh(Lh) + '" width="' + (Wh * sc3) + '" height="' + (Lh * sc3) + '" rx="' + (2 * sc3) + '" fill="' + VIS.body + '"/>';
+    svg += '<rect x="' + Xh(Wh / 2 - slot / 2) + '" y="' + Yh(Lh + 1) + '" width="' + (slot * sc3) + '" height="' + ((hy + 1) * sc3) + '" fill="' + VIS.bg + '"/>';
+    svg += '<circle cx="' + Xh(Wh / 2) + '" cy="' + Yh(Lh - hy) + '" r="' + (slot / 2 * sc3) + '" fill="' + VIS.bg + '"/>';
+    svg += '<circle cx="' + Xh(Wh / 2) + '" cy="' + Yh(Lh - hy) + '" r="' + (d / 2 * sc3) + '" fill="none" stroke="#fbbf24" stroke-dasharray="2,2"/>';
+    svg += VIS.text(Xh(Wh / 2), Yh((Lh - hy - slot / 2) / 2) + 3, VIS.f1(n("horseshoe_thickness", 1)) + " mm", "#e2e8f0");
+    svg += VIS.dimH(Xh(0), Xh(Wh), SH - 4, VIS.f1(Wh) + " wide", "#fcd34d");
+    info = 'Slides under a bolt head or nut without removing the bolt (yellow dashes = M' + d + ' bolt). Stack several for thicker gaps.';
+    sliders = VIS.slider("Thickness (mm)", "horseshoe_thickness", 0.2, 6, 0.1, n("horseshoe_thickness", 1), "#93c5fd");
+  } else {
+    var set = vals.shim_set || "half_mm";
+    var sv = set === "whole_mm" ? [1, 2, 3, 4, 5, 6] : set === "binary" ? [0.5, 1, 2, 4, 8] : set === "fine" ? [0.4, 0.6, 0.8, 1, 1.2, 1.5] :
+             set === "imperial" ? [25.4 / 64, 25.4 / 32, 25.4 / 16, 25.4 / 8, 25.4 * 3 / 16, 25.4 / 4] : [0.5, 1, 1.5, 2, 2.5, 3];
+    var lb = set === "imperial" ? ['1/64"', '1/32"', '1/16"', '1/8"', '3/16"', '1/4"'] : sv.map(function(v) { return VIS.f1(v); });
+    var maxT = Math.max.apply(null, sv), colW = (SW - 40) / sv.length, hsc = (SH - 50) / maxT, by2 = SH - 22;
+    sv.forEach(function(v, k) {
+      svg += '<rect x="' + (20 + k * colW + colW * 0.2).toFixed(1) + '" y="' + (by2 - v * hsc).toFixed(1) + '" width="' + (colW * 0.6).toFixed(1) + '" height="' + (v * hsc).toFixed(1) + '" fill="' + VIS.body + '"/>' +
+             VIS.text(20 + (k + 0.5) * colW, by2 - v * hsc - 5, lb[k], "#93c5fd", "middle", 9);
+    });
+    svg += VIS.bed(16, SW - 16, by2) + VIS.text(SW / 2, SH - 6, "thickness of each shim (side view, to scale against each other)", "#94a3b8", "middle", 9);
+    info = sv.length + ' shims' + (set === "binary" ? ' — stack them to make any half-millimetre step up to ' + VIS.f1(sv.reduce(function(a, b) { return a + b; }, 0)) + ' mm' : '') + '. Each has a hole for a key ring.';
+  }
+  svg += '</svg>';
+  var titles = { wedge: "Tapered Wedge — side view", leveling_pair: "Leveling Wedge Pair — side view (stacked)", stepped: "Stepped Shim — side view", horseshoe: "U-Shaped Shim — top view", flat_set: "Flat Shim Set" };
+  html = VIS.title(titles[type] || "Shim") + svg + VIS.info(info) + VIS.warn(warn) + sliders;
+  card.innerHTML = html;
+}
+
+// ============================================================================
+// HINGES: to-scale top view of the open hinge + end view of the knuckle
+// Mirrors the geometry in 22_hinges.scad (knuckle radius, cut-backs, corner cap, screw-hole placement).
+// ============================================================================
+function renderHinge2D(card, vals) {
+  card.style.display = "block";
+  var num = function(k, d) { var v = parseFloat(vals[k]); return isNaN(v) ? d : v; };
+  var style = vals.pin_style || "print_in_place", PIP = style === "print_in_place";
+  var L = num("hinge_length", 50), W = num("leaf_width", 20), t = num("leaf_thickness", 3);
+  var kn = Math.round(num("knuckles", 5)), n = Math.max(3, kn % 2 === 1 ? kn : kn + 1);
+  var g = num("clearance", 0.35), holes = Math.round(num("screw_holes", 2)), ss = num("screw_size", 3.5);
+  var fd = num("filament_d", 1.75), ps = num("pin_size", 4);
+  var boreLoose = style === "filament" ? fd + 0.35 : ps + 0.3;
+  var nutTab = { 3: [5.5, 2.4], 4: [7, 3.2], 5: [8, 4.7], 6: [10, 5.2], 8: [13, 6.8] };
+  var nut = nutTab[ps] || nutTab[8];
+  var nutR = style === "bolt" ? (nut[0] + 0.3) / Math.cos(Math.PI / 6) / 2 : 0;
+  var zc = PIP ? t : Math.max(t, boreLoose / 2 + 1.2, nutR + 0.8);
+  var R = PIP ? t + 0.5 : Math.max(t + 0.5, boreLoose / 2 + 1.6, nutR + 1.2, zc + 0.3);
+  var kl = (L - (n - 1) * g) / n;
+  var seg = function(i) { return i * (kl + g); };
+  var crSet = num("corner_radius", 0);
+  var CR = Math.min(crSet, Math.max(0, Math.min(L / 2 - 0.01, W - R - g - 1)));
+  if (CR < 0.01) CR = 0;
+  // screw holes (same rules as the generator)
+  var csM = (ss * 2 + 0.6) / 2 + 1;
+  var custom = vals.hole_layout === "custom" && holes > 0;
+  var hSpace = num("hole_spacing", 30), hOff = num("hole_offset", 0);
+  var yMin = R + g + csM - 0.5, yMax = W - csM + 0.5;
+  var holeY = (custom && hOff > 0) ? Math.max(yMin, Math.min(hOff, yMax)) : R + g + (W - R - g) / 2;
+  var dy = Math.max(0, holeY - (W - CR));
+  var xMin = CR <= 0.01 ? 0 : (CR - csM > dy ? Math.max(csM, CR - Math.sqrt(Math.pow(CR - csM, 2) - dy * dy)) : Math.max(csM, CR));
+  var hx0 = Math.max(L / (2 * Math.max(1, holes)), xMin);
+  var holeX = function(k) { return custom ? L / 2 + (k - (holes - 1) / 2) * hSpace : holes === 1 ? L / 2 : hx0 + k * (L - 2 * hx0) / (holes - 1); };
+  var pitch = holes > 1 ? (custom ? hSpace : (L - 2 * hx0) / (holes - 1)) : 0;
+  var endMin = Math.max(csM - 0.5, xMin);
+  var warn = [];
+  if (custom && hOff > 0 && Math.abs(holeY - hOff) > 0.01) warn.push("Holes " + hOff + " mm from the pin don't fit this leaf (" + yMin.toFixed(1) + "–" + yMax.toFixed(1) + " mm fits): using " + holeY.toFixed(1) + " mm.");
+  if (custom && holes > 1 && holeX(0) < endMin - 0.01) warn.push(holes + " holes " + hSpace + " mm apart don't fit: the end holes break out. Make the hinge at least " + Math.ceil((holes - 1) * hSpace + 2 * endMin) + " mm long" + (CR > 0 ? " or use smaller corners" : "") + ".");
+  if (holes > 1 && pitch < 2 * csM - 1) warn.push(holes + " screw holes are crowded with these corners. Use fewer holes, smaller corners or a longer hinge.");
+  if (crSet > CR + 1e-6 && crSet < 99) warn.push("Corner radius capped at " + CR.toFixed(1) + " mm so it stays clear of the knuckles.");
+  if (kl < 2.5) warn.push("Knuckles are only " + kl.toFixed(1) + " mm long. Use fewer knuckles or a longer hinge.");
+
+  // ---- top view ----
+  var SW = 300, SH = 200, pad = 28;
+  var sc = Math.min((SW - 2 * pad) / L, (SH - 2 * pad) / (2 * W));
+  var ox = (SW - L * sc) / 2, oy = SH / 2;
+  var X = function(x) { return (ox + x * sc).toFixed(2); }, Y = function(y) { return (oy - y * sc).toFixed(2); };
+  var bg = "#0b1220", colA = "#64748b", colB = "#94a3b8";
+  var leafPath = function(side) {   // side +1: y from 0 up to W ; -1: down to -W
+    var e = side * W, r = CR, d;
+    if (r <= 0) return "M" + X(0) + "," + Y(0) + " L" + X(L) + "," + Y(0) + " L" + X(L) + "," + Y(e) + " L" + X(0) + "," + Y(e) + " Z";
+    var er = side * (W - r), sweep = side > 0 ? 0 : 1, rs = (r * sc).toFixed(2);
+    d = "M" + X(0) + "," + Y(0) + " L" + X(L) + "," + Y(0) + " L" + X(L) + "," + Y(er) +
+        " A" + rs + "," + rs + " 0 0 " + sweep + " " + X(L - r) + "," + Y(e) + " L" + X(r) + "," + Y(e) +
+        " A" + rs + "," + rs + " 0 0 " + sweep + " " + X(0) + "," + Y(er) + " Z";
+    return d;
+  };
+  var rect = function(x0, y0, x1, y1, fill, extra) {
+    return '<rect x="' + X(Math.min(x0, x1)) + '" y="' + Y(Math.max(y0, y1)) + '" width="' + (Math.abs(x1 - x0) * sc).toFixed(2) + '" height="' + (Math.abs(y1 - y0) * sc).toFixed(2) + '" fill="' + fill + '"' + (extra || "") + '/>';
+  };
+  var svg = '<svg viewBox="0 0 ' + SW + ' ' + SH + '" style="width:72%; height:auto; background:' + bg + '; border-radius:4px;">';
+  svg += '<path d="' + leafPath(-1) + '" fill="' + colA + '"/><path d="' + leafPath(1) + '" fill="' + colB + '"/>';
+  for (var i = 0; i < n; i++) {
+    var ownerA = i % 2 === 0;
+    // cut-back in the other leaf around this knuckle, then the knuckle itself
+    if (ownerA) svg += rect(seg(i) - g, 0, seg(i) + kl + g, R + g, bg); else svg += rect(seg(i) - g, 0, seg(i) + kl + g, -(R + g), bg);
+  }
+  for (var j = 0; j < n; j++) svg += rect(seg(j), -R, seg(j) + kl, R, j % 2 === 0 ? colA : colB, ' stroke="' + bg + '" stroke-width="0.6"');
+  svg += '<line x1="' + X(-2) + '" y1="' + Y(0) + '" x2="' + X(L + 2) + '" y2="' + Y(0) + '" stroke="#fbbf24" stroke-dasharray="3,2" stroke-width="0.8"/>';
+  for (var k = 0; k < holes; k++) {
+    var hx = holeX(k);
+    [-1, 1].forEach(function(sd) {
+      svg += '<circle cx="' + X(hx) + '" cy="' + Y(sd * holeY) + '" r="' + ((ss * 2 + 0.6) / 2 * sc).toFixed(2) + '" fill="none" stroke="#1e293b" stroke-width="1"/>' +
+             '<circle cx="' + X(hx) + '" cy="' + Y(sd * holeY) + '" r="' + ((ss + 0.4) / 2 * sc).toFixed(2) + '" fill="' + bg + '"/>';
+    });
+  }
+  // dimensions
+  if (holes > 1) {
+    var dyy = Number(Y(-W)) + 12, x0h = holeX(0), x1h = holeX(1);
+    svg += '<line x1="' + X(x0h) + '" y1="' + dyy + '" x2="' + X(x1h) + '" y2="' + dyy + '" stroke="#f472b6"/>' +
+           '<line x1="' + X(x0h) + '" y1="' + (dyy - 4) + '" x2="' + X(x0h) + '" y2="' + (dyy + 4) + '" stroke="#f472b6"/>' +
+           '<line x1="' + X(x1h) + '" y1="' + (dyy - 4) + '" x2="' + X(x1h) + '" y2="' + (dyy + 4) + '" stroke="#f472b6"/>' +
+           '<text x="' + X((x0h + x1h) / 2) + '" y="' + (dyy + 11) + '" fill="#f472b6" font-size="9.5" text-anchor="middle" font-family="sans-serif">' + pitch.toFixed(1) + ' apart</text>';
+  }
+  if (holes > 0) {
+    var hxx = holeX(holes - 1);
+    svg += '<line x1="' + X(hxx) + '" y1="' + Y(0) + '" x2="' + X(hxx) + '" y2="' + Y(holeY) + '" stroke="#f472b6" stroke-dasharray="2,2"/>' +
+           '<text x="' + (Number(X(hxx)) + 4) + '" y="' + ((Number(Y(0)) + Number(Y(holeY))) / 2 + 3) + '" fill="#f472b6" font-size="9.5" font-family="sans-serif" stroke="' + bg + '" stroke-width="3" paint-order="stroke">' + holeY.toFixed(1) + '</text>';
+  }
+  svg += '<text x="' + X(L / 2) + '" y="' + (oy - W * sc - 8) + '" fill="#fcd34d" font-size="10" text-anchor="middle" font-family="sans-serif">' + L + ' mm long</text>';
+  svg += '<text x="' + (ox + L * sc + 6) + '" y="' + (oy + 3) + '" fill="#93c5fd" font-size="10" font-family="sans-serif" transform="rotate(90 ' + (ox + L * sc + 6) + ' ' + oy + ')" text-anchor="middle">' + (2 * W) + ' mm open</text>';
+  svg += '</svg>';
+
+  // ---- end view (looking along the pin) ----
+  var EV = Math.min(W, R * 2.6);                       // show the knuckle plus a stub of each leaf
+  var EW = 110, EH = 190, esc = Math.min((EW - 16) / (2 * EV), (EH - 60) / (zc + R)), ecx = EW / 2, eby = EH / 2 + (zc + R) * esc / 2;
+  var EX = function(y) { return (ecx + y * esc).toFixed(2); }, EY = function(z) { return (eby - z * esc).toFixed(2); };
+  var end = '<svg viewBox="0 0 ' + EW + ' ' + EH + '" style="width:27%; height:auto; background:' + bg + '; border-radius:4px;">';
+  end += '<rect x="' + EX(-EV) + '" y="' + EY(t) + '" width="' + (EV * esc).toFixed(2) + '" height="' + (t * esc).toFixed(2) + '" fill="' + colA + '"/>' +
+         '<rect x="' + EX(0) + '" y="' + EY(t) + '" width="' + (EV * esc).toFixed(2) + '" height="' + (t * esc).toFixed(2) + '" fill="' + colB + '"/>';
+  end += '<clipPath id="hgclip"><rect x="0" y="0" width="' + EW + '" height="' + EY(0) + '"/></clipPath>';
+  end += '<circle cx="' + EX(0) + '" cy="' + EY(zc) + '" r="' + (R * esc).toFixed(2) + '" fill="' + colB + '" clip-path="url(#hgclip)"/>';
+  if (!PIP) end += '<circle cx="' + EX(0) + '" cy="' + EY(zc) + '" r="' + (boreLoose / 2 * esc).toFixed(2) + '" fill="' + bg + '"/>';
+  else end += '<circle cx="' + EX(0) + '" cy="' + EY(zc) + '" r="' + (1.0 * esc).toFixed(2) + '" fill="#fbbf24"/>';
+  end += '<line x1="4" y1="' + EY(0) + '" x2="' + (EW - 4) + '" y2="' + EY(0) + '" stroke="#16a34a" stroke-width="1.5"/>';
+  end += '<text x="' + ecx + '" y="' + (Number(EY(zc + R)) - 6) + '" fill="#cbd5e1" font-size="9" text-anchor="middle" font-family="sans-serif">knuckle Ø' + (2 * R).toFixed(1) + '</text>';
+  end += '<text x="' + ecx + '" y="' + (Number(EY(0)) + 14) + '" fill="#cbd5e1" font-size="9" text-anchor="middle" font-family="sans-serif">leaf ' + t + ' mm</text>';
+  end += '<text x="' + ecx + '" y="14" fill="#94a3b8" font-size="9" text-anchor="middle" font-family="sans-serif">end view</text></svg>';
+
+  var prof = (typeof activePrinterProfile === "function") ? activePrinterProfile() : null;
+  var pinTxt = PIP ? "Print-in-place cone pivots" : style === "filament" ? (fd + " mm filament pin") : style === "bolt" ? ("M" + ps + " bolt + captive nut") : ("M" + ps + " axle pin + clip");
+  var slider = function(label, key, min, max, step, val, color) {
+    return '<div style="display:flex; align-items:center; gap:6px; margin-bottom:3px;"><span style="font-size:0.72rem; color:' + color + '; width:125px;">' + label + ': <strong>' + val + '</strong></span><input type="range" min="' + min + '" max="' + max + '" step="' + step + '" value="' + val + '" style="flex:1; accent-color:' + color + ';" oninput="setParamFromVisual(\'' + key + '\', this.value)"></div>';
+  };
+  var html = '<div style="margin-bottom:5px; color:#60a5fa;"><strong>📐 Hinge — top view (open, to scale) + end view</strong></div>' +
+    '<div style="display:flex; gap:6px; align-items:flex-start;">' + svg + end + '</div>' +
+    '<div style="font-size:0.7rem; color:#cbd5e1; margin:4px 0;">' + pinTxt + ' &nbsp;|&nbsp; ' + n + ' knuckles, ' + kl.toFixed(1) + ' mm each &nbsp;|&nbsp; gap ' + g + ' mm' +
+    (prof ? ' (🖨️ ' + escapeHtml(prof.name) + ')' : '') + ' &nbsp;|&nbsp; dashed line = pin</div>';
+  if (warn.length) html += '<div style="font-size:0.72rem; color:#f87171; margin-bottom:4px;">⚠️ ' + warn.join("<br>⚠️ ") + '</div>';
+  html += slider("Length (mm)", "hinge_length", 20, 150, 5, L, "#fcd34d");
+  html += slider("Leaf width (mm)", "leaf_width", 10, 50, 1, W, "#93c5fd");
+  html += slider("Thickness (mm)", "leaf_thickness", 1.5, 6, 0.5, t, "#cbd5e1");
+  html += slider("Corner radius (mm)", "corner_radius", 0, 20, 0.5, crSet, "#cbd5e1");
+  html += slider("Knuckles", "knuckles", 3, 11, 2, kn, "#cbd5e1");
+  html += slider("Screw holes / leaf", "screw_holes", 0, 6, 1, holes, "#cbd5e1");
+  if (holes > 0) {
+    html += '<div style="display:flex; align-items:center; gap:6px; margin:4px 0 3px;"><span style="font-size:0.72rem; color:#f472b6; width:125px;">Hole layout</span>' +
+      '<select style="flex:1; font-size:0.74rem; padding:3px 6px;" onchange="setParamFromVisual(\'hole_layout\', this.value)">' +
+      '<option value="auto"' + (custom ? '' : ' selected') + '>Auto (evenly spaced)</option><option value="custom"' + (custom ? ' selected' : '') + '>Custom (match existing holes)</option></select></div>';
+    if (custom) {
+      if (holes > 1) html += slider("Spacing (mm)", "hole_spacing", 5, 150, 0.5, hSpace, "#f472b6");
+      html += slider("From pin (mm, 0 = auto)", "hole_offset", 0, 40, 0.5, hOff, "#f472b6");
+    }
+  }
+  card.innerHTML = html;
+}
 
 // ============================================================================
 // WHEELS, TIRES & PULLEYS: to-scale cross-section (cut through the center)
@@ -1431,8 +2089,17 @@ function renderEnclosure2D(card, vals) {
 }
 
 function renderGauge2D(card, vals) {
-  card.style.display = "block";
-  card.innerHTML = '<div style="color:#60a5fa;"><strong>📏 Fit Slop Calibration Guide: .08 = Press Fit | .12 = Threads/Tools | .16+ = Free Slide</strong></div>';
+  var t = vals.gauge_type || "fit_calibration";
+  if (t === "fit_calibration") {
+    card.style.display = "block";
+    card.innerHTML = '<div style="color:#6ee7b7;"><strong>🖨️ Calibration test print:</strong> print the plate and peg, then click ' +
+      '<a href="#" style="color:#6ee7b7;" onclick="openFitCalibration(false); return false;">📏 Calibrate Printer</a> to enter what you find.</div>';
+  } else if (t === "tolerance_test") {
+    card.style.display = "block";
+    card.innerHTML = '<div style="color:#60a5fa;"><strong>📏 Quick Slop Gauge: .08 = Press Fit | .12 = Threads/Tools | .16+ = Free Slide</strong></div>';
+  } else {
+    card.style.display = "none";
+  }
 }
 
 function renderGasket2D(card, vals) {
@@ -1818,3 +2485,290 @@ setInterval(function() {
     }
   }
 }, 300);
+
+
+// ============================================================================
+// PRINTER PROFILES (fit calibration)
+// A profile stores two per-side gaps read off the calibration test print (Gauges & Jigs):
+//   snug = tightest hole the 10 mm peg goes into and stays put
+//   free = first hole the peg drops into and spins freely
+// Every generator setting tagged @fit(snug|free[,scale][,signed]) is then shifted from its
+// default by (measured − baseline) × scale. The defaults were tuned for a typical printer that
+// reads about 0.10 snug / 0.20 free on the test print.
+// ============================================================================
+var FIT_STEPS = [0.00, 0.05, 0.10, 0.15, 0.20, 0.25, 0.30, 0.40, 0.50];   // keep in sync with 11_gauges_jigs.scad
+var FIT_BASELINE = { snug: 0.10, free: 0.20 };
+var printerProfiles = { active: null, profiles: {} };
+
+function activePrinterProfile() {
+  return printerProfiles.active ? printerProfiles.profiles[printerProfiles.active] || null : null;
+}
+
+async function loadPrinterProfiles() {
+  try {
+    var res = await fetch("/api/printer_profiles");
+    if (res.ok) printerProfiles = await res.json();
+  } catch (e) { console.warn("Printer profiles unavailable", e); }
+  refreshPrinterProfileSelect();
+}
+
+function refreshPrinterProfileSelect() {
+  var sel = document.getElementById("printer-profile-select");
+  if (!sel) return;
+  var html = '<option value="">🖨️ No printer profile</option>';
+  Object.keys(printerProfiles.profiles).sort().forEach(function(n) {
+    var p = printerProfiles.profiles[n];
+    html += '<option value="' + escapeHtml(n) + '">🖨️ ' + escapeHtml(n) + ' — snug ' + p.snug.toFixed(2) + ' / free ' + p.free.toFixed(2) + '</option>';
+  });
+  sel.innerHTML = html;
+  sel.value = printerProfiles.active || "";
+}
+
+function fitValueFor(p) {
+  var prof = activePrinterProfile();
+  if (!prof || !p.fit || typeof p.default !== "number") return null;
+  var adj = (prof[p.fit.class] - FIT_BASELINE[p.fit.class]) * (p.fit.scale || 1);
+  var v = Math.round((p.default + adj) * 100) / 100;
+  if (!p.fit.signed) v = Math.max(0, v);
+  return v;
+}
+
+// Puts a value into a generator control: picks a matching dropdown choice, or switches to the exact-value box
+function setControlValue(name, val) {
+  var el = document.querySelector('[data-param="' + name + '"]');
+  if (!el) return;
+  if (el.tagName === "SELECT") {
+    var match = Array.prototype.find.call(el.options, function(o) { return o.value !== "__custom__" && !isNaN(Number(o.value)) && Math.abs(Number(o.value) - Number(val)) < 1e-6; });
+    var customWrap = document.getElementById("custom-wrap-" + name);
+    if (match) {
+      el.value = match.value;
+      if (customWrap) customWrap.style.display = "none";
+    } else if (Array.prototype.some.call(el.options, function(o) { return o.value === "__custom__"; })) {
+      el.value = "__custom__";
+      var inp = document.querySelector('[data-custom-for="' + name + '"]');
+      var unit = document.querySelector('[data-unit-for="' + name + '"]');
+      if (inp) inp.value = String(val);
+      if (unit) unit.value = "mm";
+      if (customWrap) customWrap.style.display = "flex";
+    }
+  } else {
+    el.value = String(val);
+    if (el.type === "range" && el.nextElementSibling) el.nextElementSibling.value = String(val);
+  }
+}
+
+// Fills every @fit setting from the active profile (or back to defaults) and marks it with a badge
+function applyPrinterProfileToControls(rerender) {
+  if (typeof currentGenerator === "undefined" || !currentGenerator) return;
+  var prof = activePrinterProfile();
+  var changed = false;
+  currentGenerator.parameters.forEach(function(p) {
+    if (!p.fit) return;
+    var wrap = document.getElementById("wrap-" + p.name);
+    if (!wrap) return;
+    var v = fitValueFor(p);
+    setControlValue(p.name, v === null ? p.default : v);
+    changed = true;
+    var label = wrap.querySelector("label");
+    var old = wrap.querySelector(".fit-badge");
+    if (old) old.remove();
+    if (prof && label) {
+      var b = document.createElement("span");
+      b.className = "fit-badge";
+      b.textContent = "🖨️ " + prof.name;
+      b.title = "Set by printer profile \"" + prof.name + "\": " + v + " mm (generator default " + p.default + " mm). " +
+                "This is a " + p.fit.class + "-fit setting. Change it here to override for this part.";
+      label.appendChild(b);
+    }
+  });
+  if (changed && rerender && typeof onControlUpdated === "function") onControlUpdated();
+}
+
+async function setActivePrinterProfile(name) {
+  try {
+    var res = await fetch("/api/printer_profiles/active", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: name || null }) });
+    if (res.ok) printerProfiles = await res.json();
+  } catch (e) { console.warn(e); }
+  refreshPrinterProfileSelect();
+  applyPrinterProfileToControls(true);
+  var nKit = syncKitCartToProfile();
+  var prof = activePrinterProfile();
+  if (typeof setStatus === "function") setStatus(prof ? "🖨️ Printer profile \"" + prof.name + "\" applied to fit settings" + (nKit ? " and the kit cart" : "") : "🖨️ Printer profile off: fit settings back to generator defaults", "#10b981");
+}
+
+async function deletePrinterProfile() {
+  var name = printerProfiles.active;
+  if (!name) { if (typeof setStatus === "function") setStatus("⚠️ Select a printer profile to delete first", "#f59e0b"); return; }
+  if (!confirm("Delete printer profile \"" + name + "\"?")) return;
+  var res = await fetch("/api/printer_profiles/" + encodeURIComponent(name), { method: "DELETE" });
+  if (res.ok) printerProfiles = await res.json();
+  refreshPrinterProfileSelect();
+  applyPrinterProfileToControls(true);
+  syncKitCartToProfile();
+  closeFitCalibration();
+}
+
+function openCalibrationTestPrint() {
+  var sel = document.getElementById("generator-select");
+  var idx = generators.findIndex(function(g) { return String(g.filename || "").indexOf("11_") === 0; });
+  if (idx < 0) return;
+  sel.value = String(idx);
+  onGeneratorChange();
+  setControlValue("gauge_type", "fit_calibration");
+  onControlUpdated();
+}
+
+function fitStepOptions(selected) {
+  return FIT_STEPS.map(function(v) {
+    return '<option value="' + v + '"' + (Math.abs(v - selected) < 1e-6 ? " selected" : "") + '>' + v.toFixed(2) + ' mm</option>';
+  }).join("");
+}
+
+function updateFitCalPreview() {
+  var snug = parseFloat(document.getElementById("fit-cal-snug").value);
+  var free = parseFloat(document.getElementById("fit-cal-free").value);
+  var out = document.getElementById("fit-cal-preview");
+  if (free <= snug) { out.innerHTML = '<span style="color:#f87171;">⚠️ The free hole has to be looser than the snug hole.</span>'; return; }
+  var say = function(x) { return Math.abs(x) < 1e-6 ? "same as the defaults" : (Math.abs(x).toFixed(2) + " mm " + (x < 0 ? "tighter" : "looser") + " than the defaults"); };
+  var ds = snug - FIT_BASELINE.snug, df = free - FIT_BASELINE.free;
+  out.innerHTML = (Math.abs(ds) < 1e-6 && Math.abs(df) < 1e-6) ? "Result: your printer matches the defaults." :
+    "Result: snug fits " + say(ds) + "; moving fits " + say(df) + ".";
+}
+
+function openFitCalibration(editing) {
+  var panel = document.getElementById("fit-cal-panel");
+  var prof = editing ? activePrinterProfile() : null;
+  if (editing && !prof) { if (typeof setStatus === "function") setStatus("⚠️ Select a printer profile to edit, or click 📏 Calibrate Printer to make one", "#f59e0b"); return; }
+  var snug = prof ? prof.snug : FIT_BASELINE.snug, free = prof ? prof.free : FIT_BASELINE.free;
+  var step = function(n, html) { return '<div style="display:flex; gap:8px; margin:6px 0;"><div style="flex:none; width:20px; height:20px; border-radius:50%; background:#10b981; color:#052e16; font-weight:700; text-align:center; line-height:20px;">' + n + '</div><div style="flex:1;">' + html + '</div></div>'; };
+  panel.innerHTML =
+    '<div style="font-weight:700; color:#6ee7b7;">📏 ' + (prof ? 'Edit printer profile' : 'Calibrate your printer') + '</div>' +
+    step(1, 'Print the calibration test: a plate with numbered holes and a peg. Type your printer and filament in its <em>Your Label</em> box so you can tell test prints apart later.<br>' +
+      '<button class="btn-secondary" style="width:auto; margin-top:4px; padding:4px 10px; font-size:0.74rem;" onclick="openCalibrationTestPrint()">🖨️ Open Calibration Test Print</button>') +
+    step(2, 'Try the peg in each hole and pick two numbers:' +
+      '<div class="cal-row"><span>Snug</span><select id="fit-cal-snug" style="flex:1;" onchange="updateFitCalPreview()">' + fitStepOptions(snug) + '</select></div>' +
+      '<div style="font-size:0.7rem; color:#94a3b8; margin:-2px 0 4px;">the tightest hole the peg stays in</div>' +
+      '<div class="cal-row"><span>Free</span><select id="fit-cal-free" style="flex:1;" onchange="updateFitCalPreview()">' + fitStepOptions(free) + '</select></div>' +
+      '<div style="font-size:0.7rem; color:#94a3b8; margin:-2px 0 0;">the first hole the peg spins freely in</div>') +
+    step(3, 'Name it and save.' +
+      '<div class="cal-row"><input id="fit-cal-name" type="text" style="flex:1;" maxlength="60" placeholder="e.g. P1S PLA" value="' + (prof ? escapeHtml(prof.name) : "") + '"></div>') +
+    step(4, 'Check it with real parts (optional): after saving, print the <strong>Fit-Check Kit</strong> — a knurled M8 bolt, nut and washer (tightened by hand, no tools) and a small print-in-place hinge, all made with this profile.') +
+    '<div id="fit-cal-preview" style="margin:4px 0 8px; font-size:0.72rem; color:#cbd5e1;"></div>' +
+    '<div style="display:flex; gap:6px;"><button class="btn-success" style="flex:1; padding:6px;" onclick="saveFitCalibration(' + (prof ? "'" + escapeHtml(prof.name).replace(/'/g, "\\'") + "'" : "''") + ')">💾 Save Printer Profile</button>' +
+    '<button class="btn-secondary" style="width:auto; padding:6px 10px;" onclick="closeFitCalibration()">Cancel</button></div>' +
+    '<div style="font-size:0.68rem; color:#94a3b8; margin-top:6px;">Every clearance setting then follows this profile automatically (marked 🖨️). You can still change any of them for one part.</div>';
+  panel.style.display = "block";
+  updateFitCalPreview();
+}
+
+function closeFitCalibration() {
+  var panel = document.getElementById("fit-cal-panel");
+  if (panel) { panel.style.display = "none"; panel.innerHTML = ""; }
+}
+
+async function saveFitCalibration(oldName) {
+  var name = document.getElementById("fit-cal-name").value.trim();
+  var snug = parseFloat(document.getElementById("fit-cal-snug").value);
+  var free = parseFloat(document.getElementById("fit-cal-free").value);
+  if (!name) { setStatus("⚠️ Give the profile a name (e.g. P1S PLA)", "#f59e0b"); document.getElementById("fit-cal-name").focus(); return; }
+  if (free <= snug) { setStatus("⚠️ The free hole has to be looser than the snug hole", "#f59e0b"); return; }
+  var res = await fetch("/api/printer_profiles", { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ name: name, snug: snug, free: free, old_name: oldName || "", make_active: true }) });
+  if (!res.ok) { var e = await res.json().catch(function() { return {}; }); setStatus("⚠️ " + (e.detail || "Couldn't save the profile"), "#f87171"); return; }
+  printerProfiles = await res.json();
+  refreshPrinterProfileSelect();
+  applyPrinterProfileToControls(true);
+  syncKitCartToProfile();
+  setStatus("🖨️ Saved printer profile \"" + name + "\" and applied it to fit settings", "#10b981");
+  var panel = document.getElementById("fit-cal-panel");
+  panel.innerHTML = '<div style="font-weight:700; color:#6ee7b7; margin-bottom:6px;">✅ Saved printer profile "' + escapeHtml(name) + '"</div>' +
+    '<div style="margin-bottom:8px;">Every fit setting now follows it. To check it with real parts, print the Fit-Check Kit: a knurled M8 bolt, nut and washer (no tools needed) and a small print-in-place hinge.</div>' +
+    '<div style="display:flex; gap:6px;"><button class="btn-success" style="flex:1; padding:6px;" onclick="addFitCheckKit()">🧪 Add Fit-Check Kit to Cart</button>' +
+    '<button class="btn-secondary" style="width:auto; padding:6px 10px;" onclick="closeFitCalibration()">Done</button></div>';
+}
+
+
+// ---- Kit cart follows the printer profile -----------------------------------
+// The fit value a setting gets right now: from the active profile, or the generator default
+function expectedFitValue(p) {
+  var v = fitValueFor(p);
+  return v === null ? p.default : v;
+}
+
+// Names of the @fit settings in params that currently match the profile (i.e. not changed by hand)
+function profileDrivenFitParams(gen, params) {
+  var out = [];
+  (gen.parameters || []).forEach(function(p) {
+    if (p.fit && Math.abs(Number(params[p.name]) - Number(expectedFitValue(p))) < 1e-6) out.push(p.name);
+  });
+  return out;
+}
+
+// After a profile switch (or loading a kit recipe), move every cart item's profile-driven fit settings
+// to the active profile. Settings changed by hand stay as they are.
+function syncKitCartToProfile() {
+  if (typeof kitCart === "undefined" || !kitCart.length || typeof generators === "undefined") return 0;
+  var profValues = Object.keys(printerProfiles.profiles || {}).map(function(n) { return printerProfiles.profiles[n]; });
+  var changed = 0;
+  kitCart.forEach(function(item) {
+    var gen = generators.find(function(g) { return g.filename === item.generator; });
+    if (!gen) return;
+    var fitPs = gen.parameters.filter(function(p) { return p.fit; });
+    if (!fitPs.length) return;
+    if (!Array.isArray(item.fitAuto)) {
+      // Items saved before profiles existed: a setting counts as profile-driven if it's at the default
+      // or at the value any saved profile would give it
+      item.fitAuto = fitPs.filter(function(p) {
+        var v = Number(item.params[p.name]);
+        if (isNaN(v) || Math.abs(v - p.default) < 1e-6) return true;
+        return profValues.some(function(pr) {
+          var adj = (pr[p.fit.class] - FIT_BASELINE[p.fit.class]) * (p.fit.scale || 1);
+          var pv = Math.round((p.default + adj) * 100) / 100;
+          if (!p.fit.signed) pv = Math.max(0, pv);
+          return Math.abs(v - pv) < 1e-6;
+        });
+      }).map(function(p) { return p.name; });
+    }
+    fitPs.forEach(function(p) {
+      if (item.fitAuto.indexOf(p.name) < 0 || !(p.name in item.params)) return;
+      var v = expectedFitValue(p);
+      if (Number(item.params[p.name]) !== Number(v)) { item.params[p.name] = v; changed++; }
+    });
+    item.key = JSON.stringify({ generator: item.generator, params: item.params });
+  });
+  if (typeof renderKitCartList === "function") renderKitCartList();
+  return changed;
+}
+
+
+// ---- Fit-Check Kit: real parts to confirm a printer profile ------------------
+// Every setting at the generator default, fit settings from the active profile, then the overrides
+function buildGeneratorParams(prefix, overrides) {
+  var gen = generators.find(function(g) { return String(g.filename || "").indexOf(prefix) === 0; });
+  if (!gen) return null;
+  var params = {};
+  gen.parameters.forEach(function(p) { params[p.name] = p.fit ? expectedFitValue(p) : p.default; });
+  Object.keys(overrides).forEach(function(k) { params[k] = overrides[k]; });
+  return { gen: gen, params: params };
+}
+
+function addFitCheckKit() {
+  var items = [
+    buildGeneratorParams("01_", { part: "both", size: "M8", head_type: "knurled", nut_style: "knurled", washers_per_bolt: 1,
+                                  unthreaded_length: 10, threaded_length: 20, quantity: 1, include_tool: false }),
+    buildGeneratorParams("22_", { pin_style: "print_in_place", hinge_length: 40, leaf_width: 20, leaf_thickness: 3, knuckles: 5,
+                                  screw_holes: 0, corner_radius: 3 })
+  ].filter(Boolean);
+  items.forEach(function(it) {
+    var label = (typeof summarizeCurrentItem === "function") ? summarizeCurrentItem(it.gen.filename, it.params) : it.gen.title;
+    pushToKitCart(it.gen.filename, it.params, 1, "Fit check: " + label, profileDrivenFitParams(it.gen, it.params));
+  });
+  var kn = document.getElementById("kit-name");
+  if (kn && !kn.value.trim()) kn.value = "Fit_Check";
+  var body = document.getElementById("kit-body");
+  if (body && body.style.display === "none" && typeof toggleKitBody === "function") toggleKitBody();
+  closeFitCalibration();
+  var prof = activePrinterProfile();
+  setStatus("🧪 Fit-Check Kit added" + (prof ? " for \"" + prof.name + "\"" : "") + ": preview it, then Slice in OrcaSlicer. Bolt should thread on by hand; hinge should swing after a few flexes.", "#10b981");
+  if (typeof renderKitPlate === "function") renderKitPlate();
+}

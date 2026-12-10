@@ -31,7 +31,7 @@ collar_h = 8;
 grip_h = 14;
 
 /* [3. 3D Print Clearance] */
-// Hex Trap / Thread Fit Clearance [0.08:0.08 mm (Tight Press Fit), 0.14:0.14 mm (Standard Snug Fit), 0.20:0.20 mm (Easy Drop-In Fit)]
+// Hex Trap / Thread Fit Clearance [0.08:0.08 mm (Tight Press Fit), 0.14:0.14 mm (Standard Snug Fit), 0.20:0.20 mm (Easy Drop-In Fit)] @fit(snug)
 printer_slop = 0.14;
 
 /* [Hidden] */

@@ -54,7 +54,7 @@ bearing = "608";
 // Bearings per Wheel [1:1 Bearing, 2:2 Bearings (One in Each Face — Steadier)] @show_if(hub_type=bearing)
 bearing_count = 2;
 
-// Bearing Pocket Fit (Added to Bearing OD) [0:0.00 mm (Tight Press), 0.1:0.10 mm (Standard Press), 0.2:0.20 mm (Light Press / Glue)] @show_if(hub_type=bearing)
+// Bearing Pocket Fit (Added to Bearing OD) [0:0.00 mm (Tight Press), 0.1:0.10 mm (Standard Press), 0.2:0.20 mm (Light Press / Glue)] @show_if(hub_type=bearing) @fit(snug,2)
 bearing_fit = 0.1;
 
 // Set Screw (Captive Nut, Loads From the Bottom) [3:M3, 4:M4] @show_if(hub_type=set_screw)

@@ -41,7 +41,7 @@ hub_diam = 16;
 hub_height = 6;
 
 /* [4. 3D Print Tuning] */
-// Tooth Backlash & Bore Clearance [0.08:Tight (0.08 mm), 0.12:Fine PLA (0.12 mm), 0.15:Standard (0.15 mm), 0.20:Loose / High Speed (0.20 mm)]
+// Tooth Backlash & Bore Clearance [0.08:Tight (0.08 mm), 0.12:Fine PLA (0.12 mm), 0.15:Standard (0.15 mm), 0.20:Loose / High Speed (0.20 mm)] @fit(free)
 backlash = 0.15;
 
 /* [Hidden] */

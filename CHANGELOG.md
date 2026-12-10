@@ -2,6 +2,33 @@
 
 All notable changes to **Hardware Forge** are documented in this file.
 
+## [v1.5.0] - Unreleased
+
+### Added
+- **Printer Profiles (fit calibration).** A new **Printer Calibration Test Print** in Gauges & Jigs (now the default there) is a plate with nine holes, labelled 0.00–0.50 mm gap per side, plus a 10 mm test peg. You note the tightest hole the peg stays in (snug) and the first one it spins freely in (free), and save them as a named profile from the new 🖨️ bar at the top of the left panel, next to Auto-Preview (📏 Calibrate Printer, ✏️ edit, 🗑️ delete). The active profile is stored on the server in `output/printer_profiles.json`, so it stays set across browsers and restarts.
+- Every fit and clearance setting is tagged as a snug fit (bearing pockets, knob hex traps, dowels) or a free fit (fastener threads and sockets, gear backlash, spacer bores, tool fits, box lids and hinges, clamp holes, grommets, cable duct lids, plant pot grids, hinge gaps). When a profile is active, these are shifted from their defaults by how far your printer differs from a typical one (0.10 snug / 0.20 free), and marked with a 🖨️ badge. Changing one by hand still overrides it for that part. Generators mark these settings with `@fit(snug|free[,scale][,signed])` in the parameter comment.
+- The calibration test print is engraved "HARDWARE FORGE FIT TEST (mm/side)", and the peg is marked "HF", so you can tell what they are later. An optional **Your Label** box engraves your printer and filament on the plate too; long labels are squeezed to fit.
+- The old 0.08–0.25 mm slop gauge stays available as "Quick Slop Gauge".
+- **The kit cart follows the printer profile.** Switching profiles updates the fit settings of everything in the cart, and of kit recipes when you load them, so one cart can be printed for each of your printers. Fit settings you changed by hand stay as you set them. The cart shows which profile it follows, and kit files get the profile name added (e.g. `Robot_Kit_P1S_PLA.3mf`).
+- **Hinges: rounded corners.** A new Rounded Outer Corners setting (square, 2, 3, 5 or 8 mm, or fully rounded ends) rounds the leaves' outer corners; the corners at the knuckles stay square so the leaves still turn. Screw holes move in from the ends when a corner would cut into a countersink, and a warning shows when they get crowded.
+- **Hinges: custom screw hole spacing.** Set Screw Hole Layout to Custom to match an existing hinge or existing holes, using the spacing between holes (center to center along the pin) and the distance from the pin center. Holes are centered on the hinge length. A distance that doesn't fit the leaf is capped with a warning, and holes that would break out of the ends give the hinge length needed. The SPEC line always states the hole spacing and distance.
+- **Visual panel for Hinges:** a to-scale top view of the open hinge (both leaves, knuckles, rounded corners, countersunk screw holes, pin line) and an end view showing the knuckle diameter, leaf thickness and pin hole. Sliders with exact-value boxes for length, leaf width, thickness, corner radius, knuckles and screw holes, plus the same warnings as the generator. It also shows the gap and which printer profile set it.
+- **Fit-Check Kit.** After you save a printer profile, one click adds a knurled M8 bolt, nut and washer (no tools needed) and a 40 mm print-in-place hinge to the kit cart, made with that profile, so you can confirm it with real parts.
+- **Visual panels for 11 more generators,** each to scale with sliders and exact-value boxes:
+  - **Gears:** front view with a meshing partner gear, gear ratio and shaft spacing.
+  - **Dowels:** side and end views showing the core, crush ribs or flutes against the hole, and the split line.
+  - **Shims & Wedges:** a side profile for wedges, leveling pairs and stepped shims, a top view of U-shims, and a lineup of the flat set.
+  - **Fan Grill:** front view with louvers, hood side and screw holes, matching the generator's automatic louver sizing.
+  - **Desk Grommet:** cross-section installed in the desk, plus a top view of the cap.
+  - **Cable Duct:** end view and side view of the fingers and slots.
+  - **Plant Pot Grid:** top view with the pattern, center hole, spokes and split lines.
+  - **Shelf Pin:** side view in the cabinet hole, with the crush ribs and shelf ledge.
+  - **Bottle & Syringe Clip:** top view.
+  - **Gusset L-Bracket:** side view, including the size that edge rounding adds.
+- **Bottle & Syringe Clip reworked: 1 to 4 items per bottle.** Choose how many items hang beside the bottle (for example one syringe with its plunger in, or a syringe and plunger separately), each with its own diameter. The spacing is worked out from the bottle and item sizes: a Bottle Body Diameter setting (the wider part below the neck that the items hang beside) and a Clearance to the Bottle setting make sure the items hang clear of the body, and Arm Length on Auto uses the shortest arms that clear the body and keep a set gap between neighboring clips, and fans the items out above the bottle with each mouth facing away from it. The SPEC line and the visual give each item's distance from the bottle center. A manual arm length that makes clips overlap, or pushes the items against the bottle body, gives a warning with the length that fits. Note: the old "syringe outer/inner" and per-arm settings are replaced, so saved presets for this generator need re-saving.
+- **Gusset L-Bracket now warns** when the gusset blocks a screw hole, giving the base length or wall height that clears it.
+- **The app now opens on the calibration test print** instead of Fasteners. If no printer profile exists yet, the Calibrate Printer steps open with it.
+
 ## [v1.4.0] - 2026-12-09
 ### Added
 - **Wheels & Pulleys (`03_wheels_pulleys.scad`):** V-groove wheels, tire wheels with a separate TPU tire (smooth, ribbed or knobby tread), GT2 timing pulleys with flanges, and round-belt / O-ring pulleys. Centers: plain axle hole, press-fit pocket for a printed bushing from Spacers & Standoffs, pockets for one or two metal bearings (608, 625, 623, 688, MR105, 6000, 6001), or a shaft hole with set screw and captive nut. The SPEC line lists matching bolts, axle pins, washers, spacers and bearings, and warns when a center is too big for the wheel.

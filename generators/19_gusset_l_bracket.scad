@@ -47,6 +47,15 @@ hole_offset = 8;
 /* [Hidden] */
 echo(str("[SPEC] Gusset L-Bracket: ", wall_height, "×", protrusion_length, "×", width, " mm | Gusset: ", gusset_height, "×", gusset_length, " mm | Hole Ø", screw_diameter, " mm"));
 
+// Warn when the gusset slope stands more than 1 mm over a countersunk screw head
+cs_d_eff = countersink ? countersink_diameter : screw_diameter;
+g_at_base = gusset_length > 0 ? gusset_height * (1 - (protrusion_length - hole_offset - cs_d_eff / 2 - thickness) / gusset_length) : 0;
+g_at_wall = gusset_height > 0 ? gusset_length * (1 - (wall_height - hole_offset - cs_d_eff / 2 - thickness) / gusset_height) : 0;
+if (include_holes && g_at_base > 1)
+    echo(str("[SPEC] WARNING: The base-arm hole sits under the gusset, so the screw head and driver can't reach it. Shorten the gusset, or make the base at least ", ceil(thickness + gusset_length + cs_d_eff / 2 + hole_offset), " mm long."));
+if (include_holes && g_at_wall > 1)
+    echo(str("[SPEC] WARNING: The wall-arm hole sits behind the gusset. Shorten the gusset, or make the wall at least ", ceil(thickness + gusset_height + cs_d_eff / 2 + hole_offset), " mm tall."));
+
 l_bracket();
 
 module l_bracket() {

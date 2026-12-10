@@ -51,7 +51,7 @@ imperial_wrench_af = 11.1125;
 adj_size_class = "standard";
 
 /* [5. 3D Print Clearance] */
-// Tool Fit Clearance [0.08:Tight Fit (0.08 mm), 0.12:Fine Fit (0.12 mm), 0.16:Standard PLA/PETG Fit (0.16 mm), 0.22:Loose / Easy Fit (0.22 mm)]
+// Tool Fit Clearance [0.08:Tight Fit (0.08 mm), 0.12:Fine Fit (0.12 mm), 0.16:Standard PLA/PETG Fit (0.16 mm), 0.22:Loose / Easy Fit (0.22 mm)] @fit(free)
 printer_slop = 0.16;
 
 /* [Hidden] */

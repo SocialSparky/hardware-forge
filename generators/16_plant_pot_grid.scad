@@ -53,7 +53,7 @@ stem_slot = false;
 // Stem Slot Width (mm) @show_if(stem_slot=true)
 stem_slot_w = 8;
 
-// Outer Fit Clearance (mm) [0.2:0.2 mm, 0.5:0.5 mm (Default), 1.0:1.0 mm]
+// Outer Fit Clearance (mm) [0.2:0.2 mm, 0.5:0.5 mm (Default), 1.0:1.0 mm] @fit(free)
 fit_clear = 0.5;
 
 /* [4. Soil Anchor Pegs] */

@@ -59,7 +59,7 @@ screw_diameter = 4;
 // Snap-On Lid Thickness (mm) [1.6:1.6 mm, 2.0:2.0 mm (Standard), 2.4:2.4 mm]
 lid_thickness = 2;
 
-// Snap Lid & Splice Key Clearance (mm) [0.08:0.08 mm (Tight), 0.10:0.10 mm (Standard), 0.15:0.15 mm (Easy Snap), 0.20:0.20 mm (Loose)]
+// Snap Lid & Splice Key Clearance (mm) [0.08:0.08 mm (Tight), 0.10:0.10 mm (Standard), 0.15:0.15 mm (Easy Snap), 0.20:0.20 mm (Loose)] @fit(free)
 fit_clearance = 0.1;
 
 /* [Hidden] */

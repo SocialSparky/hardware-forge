@@ -97,16 +97,16 @@ clips_per_pin = 1;
 // Clearance Mode [auto:Auto (Scaled to Thread Size — Recommended), manual:Manual Clearance]
 clearance_mode = "auto";
 
-// Auto Fine-Tune Clearance (+ Looser, - Tighter) [-0.15:-0.15 mm, -0.1:-0.10 mm, -0.05:-0.05 mm, 0:0.00 mm (Default), 0.05:+0.05 mm, 0.1:+0.10 mm, 0.2:+0.20 mm] @show_if(clearance_mode=auto)
+// Auto Fine-Tune Clearance (+ Looser, - Tighter) [-0.15:-0.15 mm, -0.1:-0.10 mm, -0.05:-0.05 mm, 0:0.00 mm (Default), 0.05:+0.05 mm, 0.1:+0.10 mm, 0.2:+0.20 mm] @show_if(clearance_mode=auto) @fit(free,2,signed)
 clearance_tweak = 0;
 
-// Manual Bolt Clearance (mm) @show_if(clearance_mode=manual)
+// Manual Bolt Clearance (mm) @show_if(clearance_mode=manual) @fit(free,2)
 bolt_clearance = 0.4;
 
-// Manual Nut Clearance (mm) @show_if(clearance_mode=manual)
+// Manual Nut Clearance (mm) @show_if(clearance_mode=manual) @fit(free,2)
 nut_clearance = 0.4;
 
-// Extra Clearance for Allen Key Socket (mm)
+// Extra Clearance for Allen Key Socket (mm) @fit(free,2)
 socket_clearance = 0.2;
 
 // Quantity of Sets to Print [1:1 Set, 2:2 Sets, 4:4 Sets, 6:6 Sets, 10:10 Sets]

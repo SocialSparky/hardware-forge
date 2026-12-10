@@ -41,7 +41,7 @@ flange_thickness = 2;
 set_screw = "M3";
 
 /* [4. 3D Print Clearance] */
-// Bore / Thread Clearance [0.12:Snug Fit (0.12 mm), 0.16:Standard Fit (0.16 mm), 0.22:Loose Clearance (0.22 mm), 0.30:Free Slip Fit (0.30 mm)]
+// Bore / Thread Clearance [0.12:Snug Fit (0.12 mm), 0.16:Standard Fit (0.16 mm), 0.22:Loose Clearance (0.22 mm), 0.30:Free Slip Fit (0.30 mm)] @fit(free)
 printer_slop = 0.16;
 
 /* [Hidden] */

@@ -29,6 +29,7 @@ RENDER_TIMEOUT = int(os.environ.get("HF_RENDER_TIMEOUT", "300"))  # seconds per 
 
 # Presets live in /output (a mounted volume) so they survive image rebuilds and app-code updates
 PRESETS_FILE = OUTPUT_DIR / "presets.json"
+PROFILES_FILE = OUTPUT_DIR / "printer_profiles.json"
 LEGACY_PRESET_FILES = [APP_DIR / "presets" / "presets.json", OUTPUT_DIR / "saved_presets.json"]
 
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -160,6 +161,20 @@ def parse_scad_parameters(filepath: Path):
                             show_if[k.strip()] = [x.strip() for x in v.split("|")]
                     full_comment = re.sub(r'@show_if\(.*?\)', '', full_comment).strip()
 
+                # @fit(free|snug[,scale][,signed]): a printer-fit setting that a Printer Profile adjusts
+                fit = None
+                fit_match = re.search(r'@fit\((.*?)\)', full_comment)
+                if fit_match:
+                    bits = [b.strip() for b in fit_match.group(1).split(",") if b.strip()]
+                    if bits and bits[0] in ("free", "snug"):
+                        fit = {"class": bits[0], "scale": 1.0, "signed": "signed" in bits[1:]}
+                        for b in bits[1:]:
+                            try:
+                                fit["scale"] = float(b)
+                            except ValueError:
+                                pass
+                    full_comment = re.sub(r'@fit\(.*?\)', '', full_comment).strip()
+
                 bracket_match = re.search(r'\[(.*?)\]', full_comment)
                 desc = re.sub(r'\[.*?\]', '', full_comment).strip(" -:")
                 label = desc if desc else name.replace("_", " ").title()
@@ -171,7 +186,8 @@ def parse_scad_parameters(filepath: Path):
                     "type": val_type,
                     "default": default,
                     "ui": "input",
-                    "show_if": show_if
+                    "show_if": show_if,
+                    "fit": fit
                 }
 
                 if val_type == "bool":
@@ -964,3 +980,98 @@ def delete_preset_clean(preset_name: str):
             del existing[preset_name]
             _write_presets_disk(existing)
     return {"status": "ok", "presets": existing}
+
+
+
+# ---------------------------------------------------------------------------
+# Printer Profiles (fit calibration)
+#   Stored in /output/printer_profiles.json as {"active": name, "profiles": {name: profile}}.
+#   A profile holds the per-side gaps (mm) read off the calibration test print in Gauges & Jigs:
+#   snug = tightest hole the peg stays in, free = first hole it spins freely in.
+#   The browser applies them to every setting tagged @fit(...) in the generators.
+# ---------------------------------------------------------------------------
+_profiles_lock = threading.Lock()
+
+
+def _read_profiles() -> Dict[str, Any]:
+    try:
+        data = json.loads(PROFILES_FILE.read_text(encoding="utf-8"))
+        if isinstance(data, dict) and isinstance(data.get("profiles"), dict):
+            if data.get("active") not in data["profiles"]:
+                data["active"] = None
+            return data
+    except FileNotFoundError:
+        pass
+    except Exception as e:
+        print("Error reading printer profiles:", e)
+    return {"active": None, "profiles": {}}
+
+
+def _write_profiles(data: Dict[str, Any]):
+    tmp = PROFILES_FILE.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
+    os.replace(tmp, PROFILES_FILE)
+
+
+@app.get("/api/printer_profiles")
+def get_printer_profiles():
+    with _profiles_lock:
+        return _read_profiles()
+
+
+@app.post("/api/printer_profiles")
+async def save_printer_profile(request: Request):
+    body = await request.json()
+    if not isinstance(body, dict):
+        raise HTTPException(status_code=400, detail="Profile must be a JSON object")
+    name = str(body.get("name", "")).strip()[:60]
+    if not name:
+        raise HTTPException(status_code=400, detail="Give the profile a name (e.g. P1S PLA)")
+    try:
+        snug = round(float(body.get("snug")), 3)
+        free = round(float(body.get("free")), 3)
+    except (TypeError, ValueError):
+        raise HTTPException(status_code=400, detail="Pick the snug and free holes")
+    if not (0 <= snug <= 1 and 0 <= free <= 1):
+        raise HTTPException(status_code=400, detail="Gaps must be between 0 and 1 mm")
+    if free <= snug:
+        raise HTTPException(status_code=400, detail="The free hole must be looser than the snug hole")
+    profile = {"name": name, "snug": snug, "free": free,
+               "notes": str(body.get("notes", "")).strip()[:200],
+               "updated": time.strftime("%Y-%m-%d")}
+    old_name = str(body.get("old_name", "")).strip()
+    with _profiles_lock:
+        data = _read_profiles()
+        if old_name and old_name != name and old_name in data["profiles"]:
+            del data["profiles"][old_name]
+            if data["active"] == old_name:
+                data["active"] = name
+        data["profiles"][name] = profile
+        if body.get("make_active", True):
+            data["active"] = name
+        _write_profiles(data)
+    return data
+
+
+@app.post("/api/printer_profiles/active")
+async def set_active_printer_profile(request: Request):
+    body = await request.json()
+    name = (body or {}).get("name") or None
+    with _profiles_lock:
+        data = _read_profiles()
+        if name is not None and name not in data["profiles"]:
+            raise HTTPException(status_code=404, detail="No such profile")
+        data["active"] = name
+        _write_profiles(data)
+    return data
+
+
+@app.delete("/api/printer_profiles/{name:path}")
+def delete_printer_profile(name: str):
+    with _profiles_lock:
+        data = _read_profiles()
+        data["profiles"].pop(name, None)
+        if data["active"] == name:
+            data["active"] = None
+        _write_profiles(data)
+    return data
