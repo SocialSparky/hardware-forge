@@ -133,6 +133,12 @@ function setParamFromVisual(paramName, val) {
   }
 }
 
+// Called by index.html whenever any setting changes: keep the visual panel in step right away
+// (previously it only refreshed after a render finished).
+function initOrSyncVisualHelpers() {
+  updateMaster2DDesigner(false);
+}
+
 function updateMaster2DDesigner(forceReset) {
   if (forceReset && typeof refreshPresetDropdownForCurrentCategory === "function") {
     refreshPresetDropdownForCurrentCategory();
@@ -151,6 +157,8 @@ function updateMaster2DDesigner(forceReset) {
 
     if (fname === "01_fasteners.scad") {
       renderFastener2D(card, vals);
+    } else if (fname === "03_wheels_pulleys.scad") {
+      renderWheel2D(card, vals);
     } else if (fname === "04_spacers_standoffs.scad") {
       renderSpacer2D(card, vals);
     } else if (fname === "07_clamps_mounts.scad") {
@@ -168,7 +176,168 @@ function updateMaster2DDesigner(forceReset) {
     } else {
       card.style.display = "none";
     }
+    addExactBoxesToVisualSliders(card);
   }
+}
+
+// Put a small number box beside every slider in a visual designer panel, so a value can be typed
+// exactly as well as dragged. The box applies on Enter / leaving the box (the panel redraws on change).
+function addExactBoxesToVisualSliders(card) {
+  if (!card) return;
+  card.querySelectorAll('input[type="range"]').forEach(function(rng) {
+    if (rng.dataset.exactBox === "1") return;
+    var handler = rng.getAttribute("oninput") || "";
+    if (handler.indexOf("this.value") < 0) return;
+    rng.dataset.exactBox = "1";
+    var box = document.createElement("input");
+    box.type = "number";
+    box.step = "any";
+    box.value = rng.value;
+    box.title = "Type an exact value (mm), then press Enter";
+    box.className = "visual-exact-box";
+    box.style.cssText = "width:58px; padding:2px 4px; font-size:0.73rem; text-align:right; margin-left:4px;";
+    var apply = new Function("value", handler.replace(/this\.value/g, "value"));
+    box.addEventListener("change", function() { if (box.value !== "" && !isNaN(Number(box.value))) apply(box.value); });
+    box.addEventListener("keydown", function(e) { if (e.key === "Enter") box.blur(); });
+    var row = document.createElement("div");
+    row.style.cssText = "display:flex; align-items:center;";
+    rng.parentNode.insertBefore(row, rng);
+    rng.style.flex = "1";
+    rng.style.width = "auto";
+    row.appendChild(rng);
+    row.appendChild(box);
+  });
+}
+
+
+// ============================================================================
+// WHEELS, TIRES & PULLEYS: to-scale cross-section (cut through the center)
+// Mirrors the sizing rules in 03_wheels_pulleys.scad, including the caps that keep a solid ring.
+// ============================================================================
+function renderWheel2D(card, vals) {
+  card.style.display = "block";
+  var type = vals.wheel_type || "tire_wheel";
+  var hub = vals.hub_type || "plain";
+  var f1 = function(x) { return (Math.round(x * 10 + 1e-9) / 10).toFixed(1); };
+  var num = function(k, d) { var v = parseFloat(vals[k]); return isNaN(v) ? d : v; };
+  var axle = num("axle_d", 8);
+  var bt = {"608": [8, 22, 7], "625": [5, 16, 5], "623": [3, 10, 4], "688": [8, 16, 5], "MR105": [5, 10, 4], "6000": [10, 26, 8], "6001": [12, 28, 8]};
+  var B = bt[vals.bearing] || bt["608"];
+  var teeth = num("gt2_teeth", 20);
+  var gt2OD = teeth * 2 / Math.PI - 0.508;
+  var OD = (type === "gt2") ? gt2OD : num("wheel_od", 50);
+  var W = (type === "gt2") ? num("gt2_belt_width", 6) + 1.5 : num("wheel_width", 15);
+  var bushOD = axle * 2 + 1.5;
+  var holeR = (hub === "bearing") ? (B[1] + num("bearing_fit", 0.1)) / 2 : (hub === "bushing") ? (bushOD - 0.1) / 2 : (axle + 0.3) / 2;
+  var WALL = (type === "gt2") ? 2.5 : num("min_wall", 3);
+  var hubMin = 2 * (holeR + WALL);
+  var nBear = (hub === "bearing") ? ((String(vals.bearing_count) === "2" && W >= 2 * B[2] + 1) ? 2 : 1) : 0;
+  var warn = [];
+  var tireSet = num("tire_thickness", 5), tireMax = OD / 2 - holeR - WALL;
+  var TT = Math.max(1.5, Math.min(tireSet, tireMax));
+  if (type === "tire_wheel" && tireSet > TT + 1e-6) warn.push("A " + tireSet + " mm tire is too thick for this wheel and center: using " + f1(TT) + " mm so a " + WALL + " mm solid wall stays around the center.");
+  var vSet = num("v_depth", 3);
+  var VD = Math.max(0.8, Math.min(vSet, W / 2 - 0.8, OD / 2 - holeR - WALL));
+  if (type === "v_groove" && vSet > VD + 1e-6) warn.push("A " + vSet + " mm groove doesn't fit: using " + f1(VD) + " mm.");
+  var belt = num("belt_d", 4), beltRoot = OD / 2 - belt * 0.7 - 0.2;
+  if (type === "round_belt" && (beltRoot - holeR < WALL || W < belt + 1.6)) warn.push("A " + belt + " mm belt is too big for this pulley and center.");
+  var floorR = (type === "gt2") ? gt2OD / 2 - 0.8 : (type === "v_groove") ? OD / 2 - VD : (type === "round_belt") ? beltRoot : OD / 2 - TT;
+  if (hubMin > 2 * floorR + 1e-6) warn.push("The center (needs Ø" + f1(hubMin) + " mm with a " + WALL + " mm wall) is too big for this wheel (room for Ø" + f1(2 * floorR) + " mm).");
+  var wallLeft = floorR - holeR;
+
+  var rimR = OD / 2 - TT, lipW = 1.5, lipH = Math.min(1.5, TT * 0.4);
+  var bossH = (hub === "set_screw") ? Math.max(6, (String(vals.set_screw) === "4" ? 7 : 5.5) + 2) : 0;
+  var bossD = axle + 2 * ((String(vals.set_screw) === "4" ? 3.2 : 2.4) + 0.6 + 2.2);
+  var flH = (type === "gt2") ? 1.2 : 0;                       // GT2 flanges
+  var Htot = bossH + (type === "gt2" ? 1.2 + W - 1.5 + 0.5 + 2.4 : W);
+
+  // drawing
+  var SW = 380, SH = 170, maxR = Math.max(OD / 2 + (type === "gt2" ? 1.6 : 0), bossD / 2);
+  var sc = Math.min((SW - 70) / (2 * maxR), (SH - 46) / Htot);
+  var cx = SW / 2 - 18, by = SH - 22;                         // axis x, bed y
+  var X = function(r) { return cx + r * sc; }, Y = function(z) { return by - z * sc; };
+  var rect = function(r0, r1, z0, z1, fill) { return '<rect x="' + X(r0) + '" y="' + Y(z1) + '" width="' + ((r1 - r0) * sc) + '" height="' + ((z1 - z0) * sc) + '" fill="' + fill + '"/>'; };
+  var both = function(r0, r1, z0, z1, fill) { return rect(r0, r1, z0, z1, fill) + rect(-r1, -r0, z0, z1, fill); };
+  var body = "#64748b", hole = "#0b1220", svg = '<svg viewBox="0 0 ' + SW + ' ' + SH + '" style="width:100%; height:auto; background:#0b1220; border-radius:4px;">';
+  var z0 = bossH;
+  if (bossH > 0) svg += rect(-bossD / 2, bossD / 2, 0, bossH, body);
+  if (type === "tire_wheel") {
+    svg += rect(-rimR, rimR, z0, z0 + W, body);
+    svg += both(rimR, rimR + lipH, z0, z0 + lipW, body) + both(rimR, rimR + lipH, z0 + W - lipW, z0 + W, body);
+    svg += both(rimR, OD / 2, z0 + lipW + 0.15, z0 + W - lipW - 0.15, "#f59e0b");
+  } else if (type === "gt2") {
+    var fo = OD / 2 + 1.6;
+    svg += rect(-fo, fo, z0, z0 + 1.2, body);
+    svg += rect(-OD / 2, OD / 2, z0 + 1.2, z0 + 1.2 + W - 1.5 + 0.5, body);
+    svg += '<polygon points="' + X(-OD / 2 + 0.8) + ',' + Y(z0 + 1.2 + W - 1) + ' ' + X(OD / 2 - 0.8) + ',' + Y(z0 + 1.2 + W - 1) + ' ' + X(fo) + ',' + Y(z0 + Htot - bossH) + ' ' + X(-fo) + ',' + Y(z0 + Htot - bossH) + '" fill="' + body + '"/>';
+    for (var t = -1; t <= 1; t += 2) svg += '<rect x="' + Math.min(X(t * OD / 2), X(t * (OD / 2 - 0.76))) + '" y="' + Y(z0 + 1.2 + W - 1) + '" width="' + (0.76 * sc) + '" height="' + ((W - 1) * sc) + '" fill="#94a3b8" opacity="0.6"/>';
+  } else {
+    svg += rect(-OD / 2, OD / 2, z0, z0 + W, body);
+    if (type === "v_groove") {
+      for (var sgn = -1; sgn <= 1; sgn += 2)
+        svg += '<polygon points="' + X(sgn * OD / 2) + ',' + Y(z0 + W / 2 - VD) + ' ' + X(sgn * (OD / 2 - VD)) + ',' + Y(z0 + W / 2) + ' ' + X(sgn * OD / 2) + ',' + Y(z0 + W / 2 + VD) + '" fill="' + hole + '"/>';
+    } else {
+      for (var sg = -1; sg <= 1; sg += 2) svg += '<circle cx="' + X(sg * (OD / 2 - belt * 0.2)) + '" cy="' + Y(z0 + W / 2) + '" r="' + ((belt / 2 + 0.2) * sc) + '" fill="' + hole + '"/>';
+    }
+  }
+  // center
+  var Hb = Htot;
+  var centerTxt;
+  if (hub === "bearing") {
+    var po = (B[1] + num("bearing_fit", 0.1)) / 2;
+    svg += rect(-po, po, z0, z0 + B[2], hole) + rect(-(B[0] + 1) / 2, (B[0] + 1) / 2, 0, Hb, hole);
+    svg += rect(-po + 0.4, po - 0.4, z0 + 0.2, z0 + B[2] - 0.2, "#38bdf8");
+    if (nBear === 2) svg += rect(-po, po, z0 + W - B[2], z0 + W, hole) + rect(-po + 0.4, po - 0.4, z0 + W - B[2] + 0.2, z0 + W - 0.2, "#38bdf8");
+    centerTxt = nBear + "× " + (vals.bearing || "608") + " bearing (blue)";
+  } else if (hub === "bushing") {
+    svg += rect(-(bushOD - 0.1) / 2, (bushOD - 0.1) / 2, 0, Hb, hole);
+    centerTxt = "Bushing pocket Ø" + (bushOD - 0.1).toFixed(1) + " mm";
+  } else {
+    svg += rect(-(axle + 0.3) / 2, (axle + 0.3) / 2, 0, Hb, hole);
+    centerTxt = "Ø" + (axle + 0.3).toFixed(1) + " mm axle hole" + (hub === "set_screw" ? " + set screw boss" : "");
+  }
+  // dimensions
+  var dimH = function(r0, r1, y, label, color) {
+    return '<line x1="' + X(r0) + '" y1="' + y + '" x2="' + X(r1) + '" y2="' + y + '" stroke="' + color + '"/>' +
+      '<line x1="' + X(r0) + '" y1="' + (y - 4) + '" x2="' + X(r0) + '" y2="' + (y + 4) + '" stroke="' + color + '"/>' +
+      '<line x1="' + X(r1) + '" y1="' + (y - 4) + '" x2="' + X(r1) + '" y2="' + (y + 4) + '" stroke="' + color + '"/>' +
+      '<text x="' + X((r0 + r1) / 2) + '" y="' + (y - 4) + '" fill="' + color + '" font-size="10" text-anchor="middle" font-family="sans-serif">' + label + '</text>';
+  };
+  svg += dimH(-OD / 2, OD / 2, Y(Htot) - 8, (type === "tire_wheel" ? "Outside of tire Ø" : "Outside Ø") + OD.toFixed(1) + " mm", "#fcd34d");
+  if (type === "tire_wheel") svg += dimH(-rimR, rimR, by + 16, "Rim Ø" + (2 * rimR).toFixed(1) + " mm  •  tire " + f1(TT) + " mm (orange)", "#fdba74");
+  if (wallLeft > 0) {
+    var wy = Y(z0 + W * 0.5);
+    var wc = (wallLeft < WALL - 1e-6) ? "#f87171" : "#4ade80";
+    svg += '<line x1="' + X(holeR) + '" y1="' + wy + '" x2="' + X(floorR) + '" y2="' + wy + '" stroke="' + wc + '" stroke-width="1.5"/>' +
+           '<line x1="' + X(holeR) + '" y1="' + (wy - 4) + '" x2="' + X(holeR) + '" y2="' + (wy + 4) + '" stroke="' + wc + '"/>' +
+           '<line x1="' + X(floorR) + '" y1="' + (wy - 4) + '" x2="' + X(floorR) + '" y2="' + (wy + 4) + '" stroke="' + wc + '"/>' +
+           '<text x="' + X((holeR + floorR) / 2) + '" y="' + (wy - 5) + '" fill="' + wc + '" font-size="10" font-weight="bold" text-anchor="middle" font-family="sans-serif" stroke="#0b1220" stroke-width="3" paint-order="stroke">wall ' + f1(wallLeft) + '</text>';
+  }
+  var xr = X(maxR) + 10;
+  svg += '<line x1="' + xr + '" y1="' + Y(z0) + '" x2="' + xr + '" y2="' + Y(z0 + W) + '" stroke="#93c5fd"/>' +
+         '<text x="' + (xr + 4) + '" y="' + (Y(z0 + W / 2) + 3) + '" fill="#93c5fd" font-size="10" font-family="sans-serif">' + W.toFixed(1) + ' mm</text>';
+  svg += '<line x1="' + X(-maxR) + '" y1="' + by + '" x2="' + X(maxR) + '" y2="' + by + '" stroke="#16a34a" stroke-width="1.5"/>';
+  svg += '</svg>';
+
+  var title = (type === "gt2") ? ("GT2 Pulley " + teeth + "T") : (type === "v_groove") ? "V-Groove Wheel" : (type === "round_belt") ? "Round-Belt Pulley" : "Tire Wheel";
+  var slider = function(label, key, min, max, step, val, color) {
+    return '<div style="display:flex; align-items:center; gap:6px; margin-bottom:3px;"><span style="font-size:0.72rem; color:' + color + '; width:125px;">' + label + ': <strong>' + val + '</strong></span><input type="range" min="' + min + '" max="' + max + '" step="' + step + '" value="' + val + '" style="flex:1; accent-color:' + color + ';" oninput="setParamFromVisual(\'' + key + '\', this.value)"></div>';
+  };
+  var html = '<div style="margin-bottom:5px; color:#60a5fa;"><strong>📐 ' + title + ' — cross-section through the center</strong></div>' + svg +
+    '<div style="font-size:0.7rem; color:#cbd5e1; margin:4px 0;">Center: ' + centerTxt + ' &nbsp;|&nbsp; <span style="color:#4ade80;">wall</span> = solid plastic from the hole to the ' + (type === "tire_wheel" ? "tire" : type === "gt2" ? "teeth" : "groove") + ' (minimum ' + WALL + ' mm' + (type === "gt2" ? "" : ", set under Center / Hub") + ') &nbsp;|&nbsp; green line = build plate' +
+    (type === "tire_wheel" ? ' &nbsp;|&nbsp; thickest tire that fits: <strong>' + f1(Math.max(1.5, tireMax)) + ' mm</strong>' : '') + '</div>';
+  if (warn.length) html += '<div style="font-size:0.72rem; color:#f87171; margin-bottom:4px;">⚠️ ' + warn.join("<br>⚠️ ") + '</div>';
+  if (type === "gt2") {
+    html += slider("Teeth", "gt2_teeth", 12, 80, 1, teeth, "#93c5fd");
+  } else {
+    html += slider("Outside Ø (mm)", "wheel_od", 15, 120, 1, num("wheel_od", 50), "#fcd34d");
+    html += slider("Width (mm)", "wheel_width", 4, 40, 1, num("wheel_width", 15), "#93c5fd");
+  }
+  if (type === "tire_wheel") html += slider("Tire thickness (mm)", "tire_thickness", 1.5, 12, 0.5, tireSet, "#fdba74");
+  if (type === "v_groove") html += slider("Groove depth (mm)", "v_depth", 0.8, 8, 0.1, vSet, "#cbd5e1");
+  if (type === "round_belt") html += slider("Belt Ø (mm)", "belt_d", 1.5, 8, 0.5, belt, "#cbd5e1");
+  if (hub !== "bearing") html += slider("Axle / shaft Ø (mm)", "axle_d", 2, 16, 0.5, axle, "#cbd5e1");
+  card.innerHTML = html;
 }
 
 // ============================================================================
@@ -1082,32 +1251,109 @@ window.addEventListener("mouseup", function() {
 // ============================================================================
 function renderFastener2D(card, vals) {
   card.style.display = "block";
-  var bStyle = vals.bolt_style || "split";
   var spec = vals.size || "M8";
   var hType = vals.head_type || "hex";
-  var totalL = parseFloat(vals.bolt_length) || 30;
+  var part = vals.part || "both";
   var tweak = parseFloat(vals.clearance_tweak) || 0;
   var incTool = Boolean(vals.include_tool === true || String(vals.include_tool) === "true");
   var toolName = (hType === "socket") ? ("Matching " + spec + " Allen Key") : ("Matching " + spec + " Hex Wrench");
+  var D = parseFloat(String(spec).replace("M", "")) || 8;
 
-  card.innerHTML = '<div style="margin-bottom:5px; color:#60a5fa;"><strong>📐 Split & Fold Fastener (' + spec + ' × ' + totalL + 'mm — ' + hType.toUpperCase() + ' Head)</strong></div>' +
-    '<div style="display:flex; align-items:center; gap:6px; margin-bottom:4px;"><span style="font-size:0.72rem; color:#93c5fd; width:125px;">Shank Length: <strong>' + totalL + 'mm</strong></span><input type="range" min="10" max="100" step="1" value="' + totalL + '" style="flex:1; accent-color:#3b82f6;" oninput="setParamFromVisual(\'bolt_length\', this.value)"></div>' +
-    '<div style="display:flex; align-items:center; gap:6px; margin-bottom:5px;"><span style="font-size:0.72rem; color:#6ee7b7; width:125px;">Fit Tweak: <strong>' + (tweak >= 0 ? "+" : "") + tweak + 'mm</strong></span><input type="range" min="-0.15" max="0.20" step="0.05" value="' + tweak + '" style="flex:1; accent-color:#10b981;" oninput="setParamFromVisual(\'clearance_tweak\', this.value)"></div>' +
+  var html = "";
+  if (part === "both" || part === "full_set" || part === "bolt") {
+    var ULset = Math.max(0, parseFloat(vals.unthreaded_length) || 0);
+    var TL = Math.max(1, parseFloat(vals.threaded_length) || 30);
+    // washer thickness per size, same table as 01_fasteners.scad (minimum 1 mm)
+    var wIdx = [3, 4, 5, 6, 8, 10, 12, 14, 16, 20, 24].indexOf(D);
+    var wTable = (vals.washer_size === "fender") ? [0.8, 1.0, 1.2, 1.6, 2.0, 2.5, 3.0, 3.0, 3.0, 4.0, 5.0]   // DIN 9021 fender
+                                                 : [0.5, 0.8, 1.0, 1.6, 1.6, 2.0, 2.5, 2.5, 3.0, 3.0, 4.0];  // ISO 7089 standard
+    var wT = Math.max(1.0, wTable[wIdx < 0 ? 4 : wIdx]);
+    var nW = (part === "full_set") ? 2 : (parseInt(vals.washers_per_bolt, 10) || 0);
+    var addW = Boolean(vals.add_washer_thickness === true || String(vals.add_washer_thickness) === "true");
+    var wAdd = addW ? Math.round(nW * wT * 100) / 100 : 0;
+    var UL = Math.round((ULset + wAdd) * 100) / 100;
+    var total = Math.round((UL + TL) * 100) / 100;
+    // head length, same as 01_fasteners.scad
+    var K = {3: 2, 4: 2.8, 5: 3.5, 6: 4, 8: 5.3, 10: 6.4, 12: 7.5, 14: 8.8, 16: 10, 20: 12.5, 24: 15}[D] || D * 0.66;
+    var headL = (hType === "none") ? 0 : (hType === "socket") ? D : (hType === "knurled") ? Math.max(5.5, K * 1.35) : K;
+    var pitch = (vals.thread_type === "iso") ? ({3: 0.5, 4: 0.7, 5: 0.8, 6: 1, 8: 1.25, 10: 1.5, 12: 1.75, 14: 2, 16: 2, 20: 2.5, 24: 3}[D] || 1)
+                                            : Math.max(1, Math.round(D * 0.25 * 4) / 4);
+    // side-view drawing, scaled to fit
+    var W = 380, H = 104, x0 = 14, cy = 52;
+    var sc = (W - 2 * x0) / (headL + UL + TL);
+    var sh = Math.min(30, D * sc * 0.5) || 12;          // half shank height in px
+    var hh = Math.min(42, sh * 1.75);                    // half head height in px
+    var xh = x0, xu = x0 + headL * sc, xw = xu + ULset * sc, xt = xu + UL * sc, xe = xt + TL * sc;
+    var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%; height:auto; background:#0b1220; border-radius:4px;">';
+    if (headL > 0) svg += '<rect x="' + xh + '" y="' + (cy - hh) + '" width="' + (xu - xh) + '" height="' + (2 * hh) + '" rx="2" fill="#64748b"/>';
+    if (ULset > 0) svg += '<rect x="' + xu + '" y="' + (cy - sh) + '" width="' + (xw - xu) + '" height="' + (2 * sh) + '" fill="#3b82f6"/>';
+    if (wAdd > 0) svg += '<rect x="' + xw + '" y="' + (cy - sh) + '" width="' + (xt - xw) + '" height="' + (2 * sh) + '" fill="#93c5fd"/>' +
+                         '<text x="' + ((xw + xt) / 2) + '" y="' + (cy + 4) + '" fill="#1e3a8a" font-size="9" text-anchor="middle" font-family="sans-serif">' + (xt - xw > 34 ? "+washers" : "+W") + '</text>';
+    svg += '<rect x="' + xt + '" y="' + (cy - sh) + '" width="' + (xe - xt) + '" height="' + (2 * sh) + '" fill="#059669"/>';
+    var step = Math.max(3, pitch * sc);
+    for (var x = xt + step / 2; x < xe - 1; x += step)
+      svg += '<line x1="' + x + '" y1="' + (cy - sh) + '" x2="' + (x + step * 0.6) + '" y2="' + (cy + sh) + '" stroke="#a7f3d0" stroke-width="1"/>';
+    function dim(xa, xb, y, label, color) {
+      if (xb - xa < 2) return "";
+      var mid = (xa + xb) / 2;
+      return '<line x1="' + xa + '" y1="' + y + '" x2="' + xb + '" y2="' + y + '" stroke="' + color + '" stroke-width="1"/>' +
+             '<line x1="' + xa + '" y1="' + (y - 4) + '" x2="' + xa + '" y2="' + (y + 4) + '" stroke="' + color + '"/>' +
+             '<line x1="' + xb + '" y1="' + (y - 4) + '" x2="' + xb + '" y2="' + (y + 4) + '" stroke="' + color + '"/>' +
+             '<text x="' + mid + '" y="' + (y - 4) + '" fill="' + color + '" font-size="10" text-anchor="middle" font-family="sans-serif">' + label + '</text>';
+    }
+    var topY = Math.max(12, cy - hh - 3);
+    svg += dim(xu, xt, topY, UL > 0 ? ("Unthreaded " + UL + " mm" + (wAdd > 0 ? " (" + ULset + " + " + wAdd + " washers)" : "")) : "", "#93c5fd");
+    svg += dim(xt, xe, topY, "Threaded " + TL + " mm", "#6ee7b7");
+    svg += dim(xu, xe, Math.min(H - 4, cy + hh + 12), "Total under head " + total + " mm", "#fcd34d");
+    svg += '</svg>';
+
+    var wOpts = [0, 1, 2].map(function(n) { return '<option value="' + n + '"' + (n === nW ? ' selected' : '') + '>' + n + (n === 1 ? ' washer' : ' washers') + '</option>'; }).join("");
+    html += '<div style="margin-bottom:5px; color:#60a5fa;"><strong>📐 ' + spec + ' Bolt — ' + UL + ' unthreaded + ' + TL + ' threaded = ' + total + ' mm (' + hType.toUpperCase() + ' head)</strong></div>' + svg +
+      '<div style="display:flex; align-items:center; gap:8px; margin:6px 0 2px; font-size:0.71rem; color:#93c5fd;">' +
+      '<select style="width:auto; padding:2px 4px; font-size:0.71rem;" title="' + (part === "full_set" ? 'This set always has 2 washers' : 'Washers per bolt') + '"' + (part === "full_set" ? ' disabled' : '') + ' onchange="setParamFromVisual(\'washers_per_bolt\', this.value)">' + wOpts + '</select>' +
+      '<label style="display:flex; align-items:center; gap:5px; cursor:pointer;"><input type="checkbox" ' + (addW ? 'checked' : '') + (nW === 0 ? ' disabled' : '') +
+      ' onchange="setParamFromVisual(\'add_washer_thickness\', this.checked ? \'true\' : \'false\')">Add washer thickness to the unthreaded length' + (nW > 0 ? ' (+' + (Math.round(nW * wT * 100) / 100) + ' mm)' : '') + '</label></div>' +
+      '<div style="display:flex; align-items:center; gap:6px; margin:6px 0 4px;"><span style="font-size:0.72rem; color:#93c5fd; width:125px;">Unthreaded: <strong>' + ULset + ' mm</strong>' + (wAdd > 0 ? ' <span style="color:#bfdbfe;">+' + wAdd + '</span>' : '') + '</span><input type="range" min="0" max="60" step="1" value="' + ULset + '" style="flex:1; accent-color:#3b82f6;" oninput="setParamFromVisual(\'unthreaded_length\', this.value)"></div>' +
+      '<div style="display:flex; align-items:center; gap:6px; margin-bottom:4px;"><span style="font-size:0.72rem; color:#6ee7b7; width:125px;">Threaded: <strong>' + TL + ' mm</strong></span><input type="range" min="4" max="100" step="1" value="' + TL + '" style="flex:1; accent-color:#10b981;" oninput="setParamFromVisual(\'threaded_length\', this.value)"></div>';
+  } else if (part === "pin_clip" || part === "pin") {
+    var G = parseFloat(vals.pin_grip_length) || 20;
+    html += '<div style="margin-bottom:5px; color:#60a5fa;"><strong>📐 ' + spec + ' Axle Pin — Grip Length ' + G + ' mm (head to retainer)</strong></div>' +
+      '<div style="display:flex; align-items:center; gap:6px; margin-bottom:4px;"><span style="font-size:0.72rem; color:#93c5fd; width:125px;">Grip Length: <strong>' + G + ' mm</strong></span><input type="range" min="3" max="100" step="1" value="' + G + '" style="flex:1; accent-color:#3b82f6;" oninput="setParamFromVisual(\'pin_grip_length\', this.value)"></div>';
+  } else {
+    html += '<div style="margin-bottom:5px; color:#60a5fa;"><strong>📐 ' + spec + ' Fastener Parts</strong></div>';
+  }
+  html += '<div style="display:flex; align-items:center; gap:6px; margin-bottom:5px;"><span style="font-size:0.72rem; color:#6ee7b7; width:125px;">Fit Tweak: <strong>' + (tweak >= 0 ? "+" : "") + tweak + 'mm</strong></span><input type="range" min="-0.15" max="0.20" step="0.05" value="' + tweak + '" style="flex:1; accent-color:#10b981;" oninput="setParamFromVisual(\'clearance_tweak\', this.value)"></div>' +
     '<label style="display:flex; align-items:center; gap:6px; padding:4px 8px; background:#0f172a; border:1px solid #3b82f6; border-radius:4px; cursor:pointer; font-size:0.71rem; color:#93c5fd;">' +
     '<input type="checkbox" ' + (incTool ? 'checked' : '') + ' onchange="var el=ensureParamInputExists(\'include_tool\', false); if(el.type===\'checkbox\'){el.checked=this.checked;}else{el.value=String(this.checked);} updateMaster2DDesigner(false); if(document.getElementById(\'auto-render\')&&document.getElementById(\'auto-render\').checked) renderPart();">' +
     '<span>🛠️ <strong>Print ' + toolName + ' on Plate</strong> (Optional Installation Tool)</span>' +
     '</label>';
+  card.innerHTML = html;
 }
 
 function renderSpacer2D(card, vals) {
   card.style.display = "block";
-  var L = parseFloat(vals.body_length) || 15;
-  var od = parseFloat(vals.outer_diam) || 10;
+  // Same sizing as 04_spacers_standoffs.scad (height, od_mode, custom_od)
+  var inch = {"#4-40": 2.84, "#6-32": 3.51, "#8-32": 4.17, "#10-24": 4.83, "#10-32": 4.83, "1/4-20": 6.35,
+              "5/16-18": 7.94, "3/8-16": 9.53, "1/2-13": 12.7, "5/8-11": 15.88, "3/4-10": 19.05};
+  var nom = (vals.unit_system === "imperial") ? (inch[vals.imperial_spec] || 6.35)
+                                              : (parseFloat(String(vals.metric_spec || "M6").replace("M", "")) || 6);
+  var mode = vals.od_mode || "auto_std";
+  var calc = (mode === "auto_thin") ? nom * 1.55 + 1.2 : (mode === "auto_std") ? nom * 2.0 + 1.5 :
+             (mode === "auto_heavy") ? nom * 2.8 + 2.0 : (parseFloat(vals.custom_od) || 15);
+  var L = parseFloat(vals.height) || 15;
+  var od = Math.round(Math.max(calc, nom + 0.4) * 10) / 10;
   card.innerHTML = '<div style="margin-bottom:5px; color:#60a5fa;"><strong>📐 2D Spacer / Standoff (' + L + 'mm Long × ' + od + 'mm OD)</strong></div>' +
     '<div style="display:flex; gap:8px;">' +
-    '<div style="flex:1;"><span style="font-size:0.7rem; color:#93c5fd;">Length: <strong>' + L + ' mm</strong></span><input type="range" min="2" max="60" step="0.5" value="' + L + '" style="width:100%; accent-color:#3b82f6;" oninput="setParamFromVisual(\'body_length\', this.value)"></div>' +
-    '<div style="flex:1;"><span style="font-size:0.7rem; color:#6ee7b7;">Outer OD: <strong>' + od + ' mm</strong></span><input type="range" min="4" max="30" step="0.5" value="' + od + '" style="width:100%; accent-color:#10b981;" oninput="setParamFromVisual(\'outer_diam\', this.value)"></div>' +
+    '<div style="flex:1;"><span style="font-size:0.7rem; color:#93c5fd;">Length: <strong>' + L + ' mm</strong></span><input type="range" min="2" max="100" step="0.5" value="' + L + '" style="width:100%; accent-color:#3b82f6;" oninput="setParamFromVisual(\'height\', this.value)"></div>' +
+    '<div style="flex:1;"><span style="font-size:0.7rem; color:#6ee7b7;">Outer OD: <strong>' + od + ' mm</strong></span><input type="range" min="4" max="60" step="0.5" value="' + od + '" style="width:100%; accent-color:#10b981;" oninput="setSpacerOuterDiameter(this.value)"></div>' +
     '</div>';
+}
+
+// Dragging or typing the OD switches the generator to a custom outer diameter
+function setSpacerOuterDiameter(val) {
+  var modeEl = ensureParamInputExists("od_mode", "custom");
+  if (modeEl) modeEl.value = "custom";
+  setParamFromVisual("custom_od", val);
 }
 
 function renderClamp2D(card, vals) {

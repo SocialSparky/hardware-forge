@@ -4,11 +4,11 @@ A 100% offline, self-hosted Docker web application for generating parametric 3D-
 
 ## 🚀 Key Platform Features
 - **Zero Cloud Dependencies:** Bundles headless `openscad-nightly` (with multi-core `Manifold` engine), the **BOSL2** library, FastAPI, and local `Three.js` WebGL preview.
-- **20 Parametric Hardware Categories:**
-  1. `01_fasteners.scad` — Metric & Imperial bolts, hex/jam/thick nuts, washers, threaded rods, positive-stop flush-nut shoulder bolts, and horizontal D-cut high-strength mode.
+- **22 Parametric Hardware Categories:**
+  1. `01_fasteners.scad` — Metric & Imperial bolts, hex/jam/thick nuts, washers, acorn (cap) nuts, threaded rods, positive-stop flush-nut shoulder bolts, horizontal D-cut high-strength mode, and axle pins with snap-on retaining clips or cross holes.
   2. `02_gears.scad` — Spur, helical, herringbone, internal ring gears, and linear racks.
-  3. `03_bearings.scad` — Print-in-place captive ball bearings, roller bearings, and flanged sleeve bushings.
-  4. `04_spacers_standoffs.scad` — Round/hex unthreaded spacers, female threaded standoffs, and male-female hex standoffs.
+  3. `03_wheels_pulleys.scad` — V-groove wheels, tire wheels with separate TPU tires, GT2 timing pulleys, and round-belt pulleys; centers for a plain axle, a printed bushing, metal bearings (608, 625, 623, 688, MR105, 6000, 6001), or a set screw. Lists matching bolts, pins, washers and spacers.
+  4. `04_spacers_standoffs.scad` — Round/hex unthreaded spacers, female threaded standoffs, male-female hex standoffs, plain and flanged bushings, and set-screw shaft collars.
   5. `05_install_tools.scad` — Stamped combination wrenches, adjustable spanners, 1/4" hex insert bits, fluted screwdrivers, T-handles, L-keys, and nut drivers.
   6. `06_boxes_organizers.scad` — Snap-hinge utility cases, modular multi-drawer cabinets, parts organizer trays, and fluted gift boxes.
   7. `07_clamps_mounts.scad` — Round & square/rectangular tube worm/band clamps, C-clamps, 2-hole saddle straps, split-ear P-clips, split pillow blocks, and snap-in conduit clips.
@@ -25,6 +25,8 @@ A 100% offline, self-hosted Docker web application for generating parametric 3D-
   18. `18_bottle_syringe_clip.scad` — Grip-nub bottle and syringe clip holders.
   19. `19_gusset_l_bracket.scad` — Rounded L-brackets with gusset.
   20. `20_dowels.scad` — Flat-printed split-half dowels.
+  21. `21_shims_wedges.scad` — Tapered wedges, U-shaped slotted shims, labeled flat shim sets, stepped shims, and interlocking leveling wedge pairs.
+  22. `22_hinges.scad` — Butt hinges: print-in-place (45° cone pivots), or separate leaves joined by scrap filament, a bolt with captive nut, or an axle pin.
 - **Interactive 2D Visual Schematic Designers:** Drag-and-slide 2D layout canvases for variable box/drawer cubbies, structural brackets, and electronics enclosures.
 - **Build Plate Kit Cart & Multi-Object `.3MF` Export:** Queue multiple parts and quantities onto an auto-arranged build plate and export as a **Multi-Object `.3MF`** (keeping every part individually selectable in OrcaSlicer), combined `.STL`, or `.ZIP` bundle.
 - **One-Click Slicer Launch & 3D Cutaway X-Ray:** Launch kits or single parts straight into OrcaSlicer via native `orcaslicer://` links, save reusable part/kit presets, and inspect internal thread clearances with the live 3D cross-section slider.

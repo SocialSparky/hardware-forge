@@ -7,7 +7,7 @@
 // Select Printing Style [split:Split & Fold Bolt (Two Halves Joined by Head Hinge — Strongest!), flat:Flat-Sided One-Piece Lying Bolt]
 bolt_style = "split";
 
-// Which Part(s) to Generate [both:Bolt + Nut (+ Washers), bolt:Bolt Only, nut:Nut Only, washer:Washer Only, tool_only:Matching Installation Tool Only]
+// Which Part(s) to Generate [both:Bolt + Nut (+ Washers per Setting Below), full_set:Bolt + Nut + 2 Washers (One Each Side), bolt:Bolt Only, nut:Nut Only, washer:Washer Only, tool_only:Matching Installation Tool Only, pin_clip:Axle Pin + Retaining Clip (No Threads), pin:Axle Pin Only, clip:Retaining Clip Only]
 part = "both";
 
 // Include Matching Installation Tool on Build Plate (Allen Key / Wrench — Optional!)
@@ -30,11 +30,14 @@ custom_pitch = 0;
 // Head Type [hex:Hex Head (Wrench Flats), socket:Socket Head (Allen Key), knurled:Knurled Thumb Wheel (Hand Grip), none:No Head (Threaded Stud / Rod)]
 head_type = "hex";
 
-// Bolt Length Under Head (mm) [10:10 mm, 16:16 mm, 20:20 mm, 25:25 mm, 30:30 mm, 35:35 mm, 40:40 mm, 50:50 mm, 60:60 mm, 75:75 mm, 100:100 mm]
-bolt_length = 30;
+// Unthreaded Shank Length (mm) — Smooth Section Next to the Head [0:0 mm (Fully Threaded), 2:2 mm, 5:5 mm, 8:8 mm, 10:10 mm, 15:15 mm, 20:20 mm, 25:25 mm, 30:30 mm, 40:40 mm, 50:50 mm] @show_if(part=both|full_set|bolt)
+unthreaded_length = 0;
 
-// Threaded Length in mm (0 = Fully Threaded Along Entire Shaft)
-thread_length = 0;
+// Threaded Length (mm) — Total Bolt Length = Unthreaded + Threaded [6:6 mm, 8:8 mm, 10:10 mm, 12:12 mm, 16:16 mm, 20:20 mm, 25:25 mm, 30:30 mm, 35:35 mm, 40:40 mm, 50:50 mm, 60:60 mm, 75:75 mm, 100:100 mm] @show_if(part=both|full_set|bolt)
+threaded_length = 30;
+
+// Add Washer Thickness to the Unthreaded Length (Each Washer Above Lengthens the Smooth Section, So Threads Still Start Where You Set Them) @show_if(part=both|full_set|bolt)
+add_washer_thickness = false;
 
 // Chamfer Bolt Tip (Makes Starting the Nut Easier)
 chamfer_tip = true;
@@ -46,26 +49,51 @@ hinge_thickness = 0.6;
 // Gap Between the Two Halves in mm (= Hinge Length) [1.5:1.5 mm, 2.0:2.0 mm (Default), 3.0:3.0 mm] @show_if(bolt_style=split)
 hinge_gap = 2.0;
 
-// Flatten Top of Each Split Half (% of Diameter — Removes Top Blobs) [8:8%, 12:12% (Default), 15:15%, 20:20%] @show_if(bolt_style=split)
+// Flatten Top of Each Split Half — Threaded Part Only; the Smooth Shank Stays Round (% of Diameter — Removes Top Blobs) [8:8%, 12:12% (Default), 15:15%, 20:20%] @show_if(bolt_style=split)
 split_top_cut = 12;
 
 // Flat Mode: Top & Bottom Cut (% of Diameter) [10:10%, 15:15% (Default), 20:20%, 25:25%] @show_if(bolt_style=flat)
 flat_cut = 15;
 
 /* [5. Nut & Washer Options] */
+// Nut Style [hex:Standard Hex Nut, acorn:Acorn / Cap Nut (Domed Closed End — Covers the Bolt Tip), knurled:Knurled Thumb Nut (Tighten by Hand — No Tools), knurled_acorn:Knurled Acorn Thumb Nut (Hand-Tighten + Domed Cap)]
+nut_style = "hex";
+
 // Nut Height in mm (0 = ISO Standard Height)
 nut_height = 0;
 
 // Countersink Thread Entry on Both Sides of Nut
 chamfer_nut = true;
 
-// Washers per Bolt [0:0 (No Washers), 1:1 Washer, 2:2 Washers]
+// Washers per Bolt [0:0 (No Washers), 1:1 Washer (Under the Head or the Nut), 2:2 Washers (One Under the Head, One Under the Nut)] @show_if(part=both|bolt|washer)
 washers_per_bolt = 1;
+
+// Washer Size [standard:Standard Flat Washer (ISO 7089), fender:Fender / Large Washer (DIN 9021 — About 3× the Bolt Size), custom:Custom Outer Diameter]
+washer_size = "standard";
+
+// Custom Washer Outer Diameter (mm) [10:10 mm, 12:12 mm, 15:15 mm, 20:20 mm, 25:25 mm, 30:30 mm, 40:40 mm, 50:50 mm] @show_if(washer_size=custom)
+washer_custom_od = 20;
+
+// Washer Hole Fit [auto:Auto (Snug on the Printed Bolt in This Set; Standard for Washer Only), snug:Snug on a Printed Bolt, standard:Standard (Fits a Metal Bolt)]
+washer_fit = "auto";
 
 // Washer Shape [round:Round Washer, square:Square Plate Washer]
 washer_shape = "round";
 
-/* [6. Print Clearance & Quantity] */
+/* [6. Axle Pin & Retaining Clip] */
+// Pin Head [round:Round Flat Head (Clevis Pin), none:Headless (Retainer at Both Ends)] @show_if(part=pin_clip|pin)
+pin_head = "round";
+
+// Axle Pin Grip Length (mm) — Space Between the Head and the Retainer [5:5 mm, 10:10 mm, 15:15 mm, 20:20 mm, 25:25 mm, 30:30 mm, 40:40 mm, 50:50 mm, 60:60 mm, 75:75 mm, 100:100 mm] @show_if(part=pin_clip|pin)
+pin_grip_length = 20;
+
+// How the Pin Is Held In [groove:Groove + Printed Snap-On Clip, cross_hole:Cross Hole for Filament / Cotter Pin / R-Clip (5 mm+ Pins)] @show_if(part=pin_clip|pin)
+pin_retainer = "groove";
+
+// Clips per Pin [1:1 Clip, 2:2 Clips (1 Spare / Headless Pin)] @show_if(part=pin_clip|clip)
+clips_per_pin = 1;
+
+/* [7. Print Clearance & Quantity] */
 // Clearance Mode [auto:Auto (Scaled to Thread Size — Recommended), manual:Manual Clearance]
 clearance_mode = "auto";
 
@@ -111,6 +139,13 @@ table = [
   ["M24", 24, 3.0,  36,   21.5, 15.0, 19 ]
 ];
 
+// Fender washers, DIN 9021: [hole, outer diameter, thickness] for M3 ... M24
+fender_table = [
+  [3.2,  9, 0.8], [4.3, 12, 1.0], [5.3, 15, 1.2], [6.4, 18, 1.6],
+  [8.4, 24, 2.0], [10.5, 30, 2.5], [13, 37, 3.0], [15, 44, 3.0],
+  [17,  50, 3.0], [22, 60, 4.0], [26, 72, 5.0]
+];
+
 washer_table = [
   [3.2,  7,  0.5], [4.3,  9,  0.8], [5.3, 10, 1.0], [6.4, 12, 1.6],
   [8.4, 16,  1.6], [10.5, 20, 2.0], [13,  24, 2.5], [15,  28, 2.5],
@@ -133,15 +168,21 @@ N       = quality;
 KNURL_D = max(12.0, D * 2.2);
 KNURL_H = max(5.5, HEAD_K * 1.35);
 
-L       = bolt_length;
-TL      = (thread_length <= 0 || thread_length > L) ? L : thread_length;
+W_COUNT = (part == "full_set") ? 2 : washers_per_bolt;                                                  // washers in this set
+W_ROW_SEL = (washer_size == "fender" ? fender_table : washer_table)[is_undef(idx) ? 4 : idx];          // [hole, OD, thickness]
+WT_ONE  = washer_thickness > 0 ? washer_thickness : max(1.0, W_ROW_SEL[2]);                                // one washer's thickness
+UL_ADD  = add_washer_thickness ? W_COUNT * WT_ONE : 0;                                           // washers added to the smooth section
+UL      = max(0, unthreaded_length) + UL_ADD;  // smooth shank next to the head
+TL      = max(1, threaded_length);            // threaded section at the tip
+L       = UL + TL;                            // total length under the head
 
 T_DEPTH = PRINT_THREAD ? 0.45 * P : 0.5413 * P;
 
 AUTO_CL = max(0.15, min(0.6, 0.32 * P));
 BOLT_CL = clearance_mode == "auto" ? max(0, AUTO_CL + clearance_tweak) : bolt_clearance;
 NUT_CL  = clearance_mode == "auto" ? max(0, AUTO_CL + clearance_tweak) : nut_clearance;
-echo(str("[SPEC] ", size, PRINT_THREAD ? " (Print Thread)" : " (ISO)", " P=", P, " mm | Head: ", head_type, " | Length: ", L, " mm"));
+if (!(part == "pin_clip" || part == "pin" || part == "clip")) echo(str("[SPEC] ", size, PRINT_THREAD ? " (Print Thread)" : " (ISO)", " P=", P, " mm | Head: ", head_type, (cell_washers > 0 ? str(" | Washer: ", washer_size == "fender" ? "fender " : washer_size == "custom" ? "custom " : "", "Ø", W_OUT, " × ", W_T, " mm, hole Ø", W_HOLE, W_SNUG ? " (snug on the printed bolt)" : " (standard)") : ""), " | Length: ", UL, " unthreaded", UL_ADD > 0 ? str(" (", unthreaded_length, " + ", W_COUNT, " washer", W_COUNT > 1 ? "s" : "", " × ", WT_ONE, ")") : "", " + ", TL, " threaded = ", L, " mm",
+    ((nut_style == "acorn" || nut_style == "knurled_acorn") && (part == "both" || part == "full_set" || part == "nut")) ? " | Acorn nut: print dome-up; the closed end limits how far the bolt can go in, so keep the bolt tip within the nut body plus a few threads" : ""));
 
 module thread_ribbon(R, len) {
   r0 = R - T_DEPTH;
@@ -175,8 +216,11 @@ module trim(R, len, chamfer_bottom, chamfer_top) {
   r0 = R - T_DEPTH;
   Rv = R + 0.5;
   c  = Rv - r0;
-  bottom = chamfer_bottom ? [[r0, 0], [Rv, c]]          : [[Rv, 0]];
-  top    = chamfer_top    ? [[Rv, len - c], [r0, len]]  : [[Rv, len]];
+  // Chamfers end 0.2 mm inside the thread core, so the chamfer cone crosses the core cylinder
+  // instead of ending exactly on its edge (an exact match leaves non-manifold slivers at the tip).
+  d = 0.2;
+  bottom = chamfer_bottom ? [[r0 - d, 0], [Rv, c + d]]          : [[Rv, 0]];
+  top    = chamfer_top    ? [[Rv, len - c - d], [r0 - d, len]]  : [[Rv, len]];
   rotate_extrude($fn = N)
     polygon(concat([[0, 0]], bottom, top, [[0, len]]));
 }
@@ -215,7 +259,15 @@ module knurled_body(d_k, h_k) {
 module bolt() {
   Rb = (D - BOLT_CL) / 2;
   if (head_type == "none") {
-    external_thread(Rb, L, chamfer_tip, chamfer_tip);
+    if (UL > 0) {
+      ch = min(0.8, Rb * 0.2);
+      // built like the headed bolt's smooth shank (plain cylinders), so its facets line up with the thread core
+      cylinder(r1 = Rb - ch, r2 = Rb, h = ch + eps, $fn = N);
+      translate([0, 0, ch]) cylinder(r = Rb, h = UL - ch + eps, $fn = N);
+      translate([0, 0, UL - 0.01]) external_thread(Rb, TL + 0.01, false, chamfer_tip);
+    } else {
+      external_thread(Rb, L, chamfer_tip, chamfer_tip);
+    }
   } else {
     hh = head_type == "socket" ? D : (head_type == "knurled" ? KNURL_H : HEAD_K);
     union() {
@@ -252,7 +304,8 @@ SPLIT_OFF = HALF_W + hinge_gap / 2;
 BIG       = 2 * (KNURL_D + S + D + BOLT_LEN);
 
 module bolt_lying() {
-  rotate([0, 90, 0]) bolt();
+  // Half a facet turn about the bolt axis keeps thread/shaft vertices off the split and flat-cut planes.
+  rotate([0, 90, 0]) rotate([0, 0, 180 / N]) bolt();
 }
 
 module bolt_flat() {
@@ -269,10 +322,15 @@ module bolt_half(upper) {
   rotate([upper ? 0 : 180, 0, 0])
     intersection() {
       bolt_lying();
-      union() {
-        translate([-1, -BIG / 2, upper ? 0 : -BIG]) cube([HEAD_LEN + 1, BIG, BIG]);
-        translate([HEAD_LEN, -BIG / 2, upper ? 0 : -HALF_H]) cube([L + 1, BIG, HALF_H]);
-      }
+      // One step-shaped cutter (full-height head, half-height shaft), drawn as a single outline.
+      // The step sits 0.3 mm inside the head rather than exactly on its top face, and there is no
+      // seam between two boxes: both exact matches leave non-manifold slivers in the mesh.
+      // The smooth (unthreaded) section stays fully round so it can spin in a wheel or hinge; only the
+      // threaded part gets the flattened top. With a smooth section, the step sits 0.3 mm into the threads.
+      xs = (UL > 0) ? HEAD_LEN + UL + 0.3 : max(0, HEAD_LEN - 0.3);
+      mirror([0, 0, upper ? 0 : 1])
+        rotate([90, 0, 0]) linear_extrude(height = BIG, center = true)
+          polygon([[-1, 0], [HEAD_LEN + L + 1, 0], [HEAD_LEN + L + 1, HALF_H], [xs, HALF_H], [xs, BIG], [-1, BIG]]);
     }
 }
 
@@ -292,25 +350,70 @@ module bolt_printed() {
   else bolt_split();
 }
 
+// Knurled (thumb) nuts use the knurled bolt-head grip and are a bit taller than a hex nut, for finger room
+KNURLED_NUT = (nut_style == "knurled" || nut_style == "knurled_acorn");
+NUT_BODY_H  = KNURLED_NUT ? max(NUT_H, KNURL_H, 0.9 * D) : NUT_H;
+NUT_OUTER_D = KNURLED_NUT ? KNURL_D + max(1.5, D * 0.22) : S / cos(30);   // across the corners / ribs
+
+module nut_body(h) {
+  if (KNURLED_NUT) knurled_body(KNURL_D, h); else hex_body(S, h);
+}
+
 module nut() {
   Rn = (D + NUT_CL) / 2;
   r0 = Rn - T_DEPTH;
   c  = Rn - r0 + 0.2;
+  H  = NUT_BODY_H;
   difference() {
-    hex_body(S, NUT_H);
-    thread_raw(Rn, NUT_H);
+    nut_body(H);
+    thread_raw(Rn, H);
     if (chamfer_nut) {
       translate([0, 0, -eps])
         cylinder(r1 = Rn + 0.2, r2 = r0 - 0.01, h = c, $fn = N);
-      translate([0, 0, NUT_H - c + eps])
+      translate([0, 0, H - c + eps])
         cylinder(r1 = r0 - 0.01, r2 = Rn + 0.2, h = c, $fn = N);
     }
   }
 }
 
-WROW    = washer_table[is_undef(idx) ? 4 : idx];
-W_HOLE  = WROW[0] + washer_hole_clearance;
-W_OUT   = max(washer_outer > 0 ? washer_outer : WROW[1], W_HOLE + 2);
+// Acorn (cap) nut: hex body + dome, blind thread that ends in a 45° point (prints without a flat ceiling)
+module acorn_nut() {
+  Rn  = (D + NUT_CL) / 2;
+  r0  = Rn - T_DEPTH;
+  c   = Rn - r0 + 0.2;
+  H   = NUT_BODY_H;
+  rd  = KNURLED_NUT ? KNURL_D / 2 - 0.6 : 0.475 * S;   // dome radius = top edge of the body (inside its chamfer)
+  dh  = max(rd * 0.85, D * 0.6);                     // dome height
+  thr = max(H, H + dh - r0 - max(1.2, D * 0.15));    // threaded depth, leaving a solid wall at the top
+  difference() {
+    union() {
+      nut_body(H);
+      translate([0, 0, H - eps])
+        scale([1, 1, dh / rd]) intersection() {
+          sphere(r = rd, $fn = N);
+          translate([-rd, -rd, 0]) cube([2 * rd, 2 * rd, rd + eps]);
+        }
+    }
+    intersection() {
+      thread_raw(Rn, thr);
+      translate([0, 0, -1]) cylinder(r = Rn + 1, h = thr + 1, $fn = N);
+    }
+    translate([0, 0, thr - eps]) cylinder(r1 = r0, r2 = 0.2, h = r0 - 0.2, $fn = N);   // drill-point end
+    if (chamfer_nut)
+      translate([0, 0, -eps]) cylinder(r1 = Rn + 0.2, r2 = r0 - 0.01, h = c, $fn = N);
+  }
+}
+
+module any_nut() {
+  if (nut_style == "acorn" || nut_style == "knurled_acorn") acorn_nut(); else nut();
+}
+
+WROW    = W_ROW_SEL;
+// Printed bolts are thinner than metal ones (thread clearance), so a standard washer hole is sloppy on them.
+// Snug = the printed bolt's outside diameter + 0.35 mm (horizontal holes print slightly small).
+W_SNUG  = washer_fit == "snug" || (washer_fit == "auto" && (part == "both" || part == "full_set"));
+W_HOLE  = W_SNUG ? (D - BOLT_CL) + 0.35 : WROW[0] + washer_hole_clearance;
+W_OUT   = max(washer_outer > 0 ? washer_outer : (washer_size == "custom" ? washer_custom_od : WROW[1]), W_HOLE + 2);
 W_T     = washer_thickness > 0 ? washer_thickness : max(1.0, WROW[2]);
 W_R     = min(washer_corner_radius, W_OUT / 2 - 0.01);
 
@@ -409,30 +512,124 @@ module matching_tool() {
   }
 }
 
+// ---------------------------------------------------------------------
+// Axle pin + retaining clip
+//   Grip length (pin_grip_length) = space between the head and the retainer:
+//   the thickness of everything the pin passes through, plus any washers.
+// ---------------------------------------------------------------------
+PIN_L    = pin_grip_length;
+PIN_D    = D - 0.1;                                   // pin runs in clearance holes sized for the nominal size
+PIN_HD   = max(PIN_D + 4, 1.6 * D);                   // round head diameter
+PIN_HH   = pin_head == "none" ? 0 : max(1.6, 0.35 * D);
+GROOVE_D = max(0.5, 0.15 * D);                        // groove depth
+GROOVE_W = max(1.5, 0.2 * D);                         // groove width (clip thickness + 0.3)
+CLIP_T   = GROOVE_W - 0.3;
+ROOT_D   = PIN_D - 2 * GROOVE_D;
+XHOLE_D  = D >= 10 ? 3.2 : 2.1;                       // fits 1.75 mm filament (2.1) or a 3 mm cotter pin (3.2)
+USE_XH   = pin_retainer == "cross_hole" && D >= 5;
+RET_LEN  = USE_XH ? XHOLE_D + 2.5 : GROOVE_W + 2.0;  // retainer zone + end land
+PIN_TOT  = PIN_HH + PIN_L + RET_LEN + (pin_head == "none" ? RET_LEN : 0);
+PIN_FLAT = D * (1 - 2 * flat_cut / 100);
+
+module retainer_cut(x0, toward_end) {
+  // x0 = where the gripped length ends; the retainer sits just beyond it
+  if (USE_XH)
+    translate([x0 + XHOLE_D / 2 + 0.3, 0, -D]) cylinder(d = XHOLE_D, h = 2 * D, $fn = 24);
+  else
+    translate([x0, 0, 0]) rotate([0, 90, 0])
+      difference() {
+        cylinder(d = PIN_D + 2, h = GROOVE_W, $fn = N);
+        translate([0, 0, -eps]) cylinder(d = ROOT_D, h = GROOVE_W + 2 * eps, $fn = N);
+      }
+}
+
+module axle_pin_round() {
+  ch = min(0.8, D * 0.1);
+  difference() {
+    union() {
+      if (pin_head == "round")
+        rotate([0, 90, 0]) cylinder(d = PIN_HD, h = PIN_HH + eps, $fn = N);
+      // shaft with chamfered tip(s)
+      translate([PIN_HH, 0, 0]) rotate([0, 90, 0])
+        rotate_extrude($fn = N) polygon([
+          [0, 0], [PIN_D / 2 - (pin_head == "none" ? ch : 0), 0], [PIN_D / 2, (pin_head == "none" ? ch : 0)],
+          [PIN_D / 2, PIN_TOT - PIN_HH - ch], [PIN_D / 2 - ch, PIN_TOT - PIN_HH], [0, PIN_TOT - PIN_HH]]);
+    }
+    retainer_cut(PIN_HH + (pin_head == "none" ? RET_LEN : 0) + PIN_L, true);
+    if (pin_head == "none") retainer_cut(RET_LEN - (USE_XH ? XHOLE_D + 0.6 : GROOVE_W), false);
+  }
+}
+
+// Printed lying down with flats top and bottom, like the flat-style bolt (strong along its length)
+module axle_pin() {
+  translate([0, 0, PIN_FLAT / 2])
+    intersection() {
+      axle_pin_round();
+      translate([-1, -BIG / 2, -PIN_FLAT / 2]) cube([PIN_TOT + 2, BIG, PIN_FLAT]);
+    }
+}
+
+// Snap-on retaining clip: printed flat, opens over the groove root and snaps in
+module retaining_clip() {
+  ro    = ROOT_D / 2 + max(2.2, D * 0.35);
+  mouth = ROOT_D * 0.82;                   // narrower than the groove root, so it snaps on
+  linear_extrude(height = CLIP_T)
+    difference() {
+      union() {
+        circle(r = ro, $fn = N);
+        translate([-ro - 3, 0]) circle(r = 3.2, $fn = 32);           // finger tab
+        translate([-ro - 3, -2.2]) square([3, 4.4]);
+      }
+      circle(d = ROOT_D + 0.1, $fn = N);
+      translate([0, -mouth / 2]) square([ro + 1, mouth]);
+      // lead-in so it starts over the pin easily
+      translate([ro, 0]) polygon([[0.01, mouth / 2 + 1.2], [0.01, -mouth / 2 - 1.2], [-1.4, -mouth / 2], [-1.4, mouth / 2]]);
+      translate([-ro - 3, 0]) circle(d = 2.6, $fn = 24);             // hole for a pick to pull it off
+    }
+}
+
+PIN_MODE = (part == "pin_clip" || part == "pin" || part == "clip");
+if (PIN_MODE)
+  echo(str("[SPEC] Axle Pin ", size, " (Ø", PIN_D, " mm) | Grip length: ", PIN_L, " mm (head to retainer) | Retainer: ",
+           USE_XH ? str("cross hole Ø", XHOLE_D, " mm — use 1.75 mm filament", D >= 10 ? ", a 3 mm cotter pin or an R-clip" : " or a cotter pin")
+                  : str("groove + snap clip (", CLIP_T, " mm thick)"),
+           (pin_retainer == "cross_hole" && D < 5) ? " (cross hole needs 5 mm+ pins, using a groove)" : "",
+           " | Drill/print mating holes Ø", D + 0.3, " mm | Pairs with: ", size, " washers (Fasteners), ", size, " bushings (Spacers & Standoffs)"));
+
 head_width = head_type == "socket" ? 1.5 * D : (head_type == "knurled" ? KNURL_D : (head_type == "none" ? D : S / cos(30)));
 LYING      = true;
 bolt_fx = LYING ? BOLT_LEN : head_width;
 bolt_fy = bolt_style == "split" ? 4 * HALF_W + hinge_gap : 2 * HALF_W;
-nut_width  = S / cos(30);
+nut_width  = NUT_OUTER_D;
 washer_width = W_OUT;
 
-cell_bolts   = (part == "both" || part == "bolt") ? 1 : 0;
-cell_nuts    = (part == "both" || part == "nut") ? nuts_per_bolt : 0;
-cell_washers = part == "both" ? washers_per_bolt : part == "washer" ? max(1, washers_per_bolt) : 0;
+cell_bolts   = (part == "both" || part == "full_set" || part == "bolt") ? 1 : 0;
+cell_nuts    = (part == "both" || part == "full_set" || part == "nut") ? nuts_per_bolt : 0;
+cell_washers = (part == "both" || part == "full_set") ? W_COUNT : part == "washer" ? max(1, washers_per_bolt) : 0;
 cell_w = cell_bolts * (bolt_fx + spacing) + cell_nuts * (nut_width + spacing) + cell_washers * (washer_width + spacing);
 cell_d = max(cell_bolts > 0 ? bolt_fy : 0, cell_nuts > 0 ? nut_width : 0, cell_washers > 0 ? washer_width : 0) + spacing;
 
-cols = columns > 0 ? min(columns, quantity) : max(1, ceil(sqrt(quantity * cell_d / cell_w)));
+PIN_CELL_W = (part == "clip" ? 0 : PIN_TOT + spacing) + ((part == "pin" || (part == "pin_clip" && USE_XH)) ? 0 : clips_per_pin * (ROOT_D + 2 * max(2.2, D * 0.35) + 7 + spacing));
+
+cell_w_eff = PIN_MODE ? PIN_CELL_W : cell_w;
+cell_d_eff = PIN_MODE ? max(PIN_HD, 2 * (ROOT_D / 2 + max(2.2, D * 0.35))) + spacing : cell_d;
+cols = columns > 0 ? min(columns, quantity) : max(1, ceil(sqrt(quantity * cell_d_eff / cell_w_eff)));
 rows = ceil(quantity / cols);
 
 module one_set() {
-  if (part == "tool_only") {
+  if (PIN_MODE) {
+    if (part != "clip") axle_pin();
+    if (part == "clip" || (part == "pin_clip" && !USE_XH)) for (k = [0 : clips_per_pin - 1]) {
+      cw = ROOT_D + 2 * max(2.2, D * 0.35) + 7;
+      translate([(part == "clip" ? 0 : PIN_TOT + spacing) + 7 + cw / 2 - 3.5 + k * (cw + spacing), 0, 0]) retaining_clip();
+    }
+  } else if (part == "tool_only") {
     matching_tool();
   } else {
     if (cell_bolts > 0) translate([LYING ? 0 : head_width / 2, 0, 0]) bolt_printed();
     if (cell_nuts > 0) for (j = [0 : cell_nuts - 1])
       translate([cell_bolts * (bolt_fx + spacing) + nut_width / 2 + j * (nut_width + spacing), 0, 0])
-        nut();
+        any_nut();
     if (cell_washers > 0) for (k = [0 : cell_washers - 1])
       translate([cell_bolts * (bolt_fx + spacing) + cell_nuts * (nut_width + spacing) + washer_width / 2 + k * (washer_width + spacing), 0, 0])
         washer();
@@ -443,6 +640,13 @@ module one_set() {
   }
 }
 
+// Object names for the .3MF, left to right (the app splits the plate into separate objects and only
+// uses these names when they match the pieces it finds; otherwise it numbers them)
+function name_list(name, n) = n <= 0 ? "" : n == 1 ? name : str(name, ",", name_list(name, n - 1));
+function join2(a, b) = a == "" ? b : b == "" ? a : str(a, ",", b);
+if (quantity == 1 && !PIN_MODE && part != "tool_only" && !include_tool)
+  echo(str("[PARTS] ", join2(join2(name_list("Bolt", cell_bolts), name_list(nut_style == "hex" ? "Nut" : nut_style == "acorn" ? "Acorn_Nut" : nut_style == "knurled" ? "Knurled_Nut" : "Knurled_Acorn_Nut", cell_nuts)), name_list("Washer", cell_washers))));
+
 for (i = [0 : quantity - 1])
-  translate([(i % cols) * cell_w, floor(i / cols) * cell_d, 0])
+  translate([(i % cols) * cell_w_eff, floor(i / cols) * cell_d_eff, 0])
     one_set();

@@ -2,16 +2,16 @@ include <BOSL2/std.scad>
 include <BOSL2/screws.scad>
 
 /* [1. Spacer / Standoff Style & System] */
-// Component Type [unthreaded_round:Round Unthreaded Clearance Spacer, unthreaded_hex:Hex Unthreaded Clearance Spacer, female_hex:Female-Female Threaded Hex Standoff, female_round:Female-Female Threaded Round Standoff, male_female_hex:Male-Female Threaded Hex Standoff]
+// Component Type [unthreaded_round:Round Unthreaded Clearance Spacer, unthreaded_hex:Hex Unthreaded Clearance Spacer, female_hex:Female-Female Threaded Hex Standoff, female_round:Female-Female Threaded Round Standoff, male_female_hex:Male-Female Threaded Hex Standoff, bushing:Plain Bushing (Shaft Turns or Slides Inside), flanged_bushing:Flanged Bushing (Flange Stops It Pushing Through), shaft_collar:Shaft Collar (Set Screw Locks It in Place on a Shaft)]
 spacer_type = "unthreaded_round";
 
 // Measurement System [metric:Metric (M2 – M20), imperial:Imperial (#4-40 – 3/4")]
 unit_system = "metric";
 
-// Metric Screw / Bolt Size [M2:M2 (2.0 mm), M2.5:M2.5 (2.5 mm - Pi), M3:M3 (3.0 mm - Electronics), M4:M4 (4.0 mm), M5:M5 (5.0 mm), M6:M6 (6.0 mm), M8:M8 (8.0 mm), M10:M10 (10.0 mm), M12:M12 (12.0 mm), M14:M14 (14.0 mm), M16:M16 (16.0 mm), M20:M20 (20.0 mm)] @show_if(unit_system=metric)
+// Metric Screw / Bolt / Shaft Size [M2:M2 (2.0 mm), M2.5:M2.5 (2.5 mm - Pi), M3:M3 (3.0 mm - Electronics), M4:M4 (4.0 mm), M5:M5 (5.0 mm), M6:M6 (6.0 mm), M8:M8 (8.0 mm), M10:M10 (10.0 mm), M12:M12 (12.0 mm), M14:M14 (14.0 mm), M16:M16 (16.0 mm), M20:M20 (20.0 mm)] @show_if(unit_system=metric)
 metric_spec = "M6";
 
-// Imperial Screw / Bolt Size [#4-40:#4-40 (0.112"), #6-32:#6-32 (0.138" - PC/Elec), #8-32:#8-32 (0.164" - Box Screw), #10-24:#10-24 (0.190"), #10-32:#10-32 (0.190"), 1/4-20:1/4"-20 (6.35 mm), 5/16-18:5/16"-18 (7.94 mm), 3/8-16:3/8"-16 (9.53 mm), 1/2-13:1/2"-13 (12.70 mm), 5/8-11:5/8"-11 (15.88 mm), 3/4-10:3/4"-10 (19.05 mm)] @show_if(unit_system=imperial)
+// Imperial Screw / Bolt / Shaft Size [#4-40:#4-40 (0.112"), #6-32:#6-32 (0.138" - PC/Elec), #8-32:#8-32 (0.164" - Box Screw), #10-24:#10-24 (0.190"), #10-32:#10-32 (0.190"), 1/4-20:1/4"-20 (6.35 mm), 5/16-18:5/16"-18 (7.94 mm), 3/8-16:3/8"-16 (9.53 mm), 1/2-13:1/2"-13 (12.70 mm), 5/8-11:5/8"-11 (15.88 mm), 3/4-10:3/4"-10 (19.05 mm)] @show_if(unit_system=imperial)
 imperial_spec = "1/4-20";
 
 /* [2. Body Height & Outer Diameter] */
@@ -27,7 +27,20 @@ custom_od = 15;
 // Male Threaded Stud Length [4:4 mm, 6:6 mm, 8:8 mm, 10:10 mm, 12:12 mm, 15:15 mm, 20:20 mm, 25:25 mm] @show_if(spacer_type=male_female_hex)
 stud_length = 8;
 
-/* [3. 3D Print Clearance] */
+/* [3. Bushing & Shaft Collar Options] */
+// Grease Grooves Inside the Bushing (Hold Lubricant, Shed Debris) @show_if(spacer_type=bushing|flanged_bushing)
+grease_grooves = true;
+
+// Flange Width Beyond the Body (mm) [2:2 mm, 3:3 mm (Standard), 4:4 mm, 6:6 mm] @show_if(spacer_type=flanged_bushing)
+flange_width = 3;
+
+// Flange Thickness (mm) [1.5:1.5 mm, 2:2 mm (Standard), 3:3 mm, 4:4 mm] @show_if(spacer_type=flanged_bushing)
+flange_thickness = 2;
+
+// Set Screw Size (Uses a Captive Hex Nut) [M3:M3 Set Screw + M3 Nut, M4:M4 Set Screw + M4 Nut, M5:M5 Set Screw + M5 Nut] @show_if(spacer_type=shaft_collar)
+set_screw = "M3";
+
+/* [4. 3D Print Clearance] */
 // Bore / Thread Clearance [0.12:Snug Fit (0.12 mm), 0.16:Standard Fit (0.16 mm), 0.22:Loose Clearance (0.22 mm), 0.30:Free Slip Fit (0.30 mm)]
 printer_slop = 0.16;
 
@@ -46,7 +59,33 @@ calc_od = (od_mode == "auto_thin")  ? (nom_d * 1.55 + 1.2) :
 od = max(calc_od, nom_d + 0.4);
 bore_d = nom_d + (printer_slop * 2.2);
 
-echo(str("[SPEC] Fastener: ", spec_str, " (", round(nom_d*100)/100, " mm)  |  Outer Size: ", round(od*10)/10, " mm  |  Length: ", height, " mm"));
+// --- Bushing & shaft collar helpers -------------------------------------
+is_running = (spacer_type == "bushing" || spacer_type == "flanged_bushing");
+// Set screw: [screw d, nut across flats, nut thickness]
+ss = (set_screw == "M5") ? [5, 8, 4.0] : (set_screw == "M4") ? [4, 7, 3.2] : [3, 5.5, 2.4];
+// A collar needs room for the captive nut between the bore and the outside
+collar_od = max(od, bore_d + 2 * (ss[2] + 0.6 + 1.6));
+collar_h  = max(height, ss[1] + 3);
+
+module bushing_body(h, outer_d) {
+    ch = min(0.6, (outer_d - bore_d) / 4);   // chamfers: easy shaft entry and no elephant-foot lip in the bore
+    difference() {
+        cylinder(d = outer_d, h = h);
+        translate([0, 0, -0.01]) cylinder(d = bore_d, h = h + 0.02);
+        translate([0, 0, -0.01]) cylinder(d1 = bore_d + 2 * ch, d2 = bore_d, h = ch);
+        translate([0, 0, h - ch + 0.01]) cylinder(d1 = bore_d, d2 = bore_d + 2 * ch, h = ch);
+        if (grease_grooves && h >= 6)
+            for (a = [0 : 120 : 359]) rotate(a)
+                translate([bore_d / 2 - 0.3, -0.6, 1.5]) cube([0.9, 1.2, h - 3]);
+    }
+}
+
+if (is_running)
+    echo(str("[SPEC] Bushing for ", spec_str, " (", round(nom_d*100)/100, " mm) shaft  |  Bore: ", round(bore_d*100)/100, " mm (running fit)  |  Outer: ", round(od*10)/10, " mm (drill/print the housing hole ", round((od - 0.1)*10)/10, " mm for a press fit)  |  Length: ", height, " mm  |  Pairs with: a smooth ", spec_str, " shaft, dowel or bolt; washers from Fasteners"));
+else if (spacer_type == "shaft_collar")
+    echo(str("[SPEC] Shaft Collar for ", spec_str, " (", round(nom_d*100)/100, " mm) shaft  |  Outer: ", round(collar_od*10)/10, " mm  |  Width: ", collar_h, " mm  |  Needs: 1× ", set_screw, " set screw (or short bolt) + 1× ", set_screw, " hex nut — drop the nut in the slot from the top"));
+else
+    echo(str("[SPEC] Fastener: ", spec_str, " (", round(nom_d*100)/100, " mm)  |  Outer Size: ", round(od*10)/10, " mm  |  Length: ", height, " mm"));
 
 if (spacer_type == "unthreaded_round") {
     linear_extrude(height = height)
@@ -68,6 +107,38 @@ if (spacer_type == "unthreaded_round") {
         cylinder(d = od, h = height, chamfer = 0.5, anchor = BOTTOM);
         down(0.1)
             screw(spec = spec_str, tolerance = (unit_system == "metric" ? "6h" : "3A"), head = "none", length = height + 0.2, thread = true, bevel = false, anchor = BOTTOM);
+    }
+} else if (spacer_type == "bushing") {
+    bushing_body(height, od);
+} else if (spacer_type == "flanged_bushing") {
+    union() {
+        difference() {
+            cylinder(d = od + 2 * flange_width, h = flange_thickness);
+            translate([0, 0, -0.01]) cylinder(d = od - 0.1, h = flange_thickness + 0.02);
+        }
+        bushing_body(height, od);
+    }
+} else if (spacer_type == "shaft_collar") {
+    nut_z = collar_h / 2;
+    difference() {
+        cylinder(d = collar_od, h = collar_h);
+        translate([0, 0, -0.01]) cylinder(d = bore_d, h = collar_h + 0.02);
+        // entry chamfers
+        translate([0, 0, -0.01]) cylinder(d1 = bore_d + 1.2, d2 = bore_d, h = 0.6);
+        translate([0, 0, collar_h - 0.59]) cylinder(d1 = bore_d, d2 = bore_d + 1.2, h = 0.6);
+        // Set screw hole (teardrop so it prints without support), from the bore out to the side
+        translate([0, 0, nut_z]) rotate([0, 90, 0])
+            linear_extrude(height = collar_od) union() {
+                circle(d = ss[0] + 0.4);
+                rotate(135) square((ss[0] + 0.4) / 2);   // teardrop point faces up (local -x is global +z)
+            }
+        // Captive nut slot, open at the top, between the bore and the outside
+        translate([bore_d / 2 + 1.2, 0, nut_z]) rotate([0, 90, 0])
+            linear_extrude(height = ss[2] + 0.4)
+                union() {
+                    circle(d = (ss[1] + 0.3) / cos(30), $fn = 6);   // flats line up with the drop-in slot
+                    translate([-(collar_h), -(ss[1] + 0.3) / 2]) square([collar_h, ss[1] + 0.3]);
+                }
     }
 } else if (spacer_type == "male_female_hex") {
     nut(spec = spec_str, shape = "hex", width = od, thickness = height, bevel = true, anchor = BOTTOM);

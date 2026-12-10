@@ -42,6 +42,10 @@
     margin-top: 6px; display: none; align-items: center; gap: 6px;
     background: rgba(59, 130, 246, 0.12); padding: 5px 8px; border-radius: 6px; border: 1px dashed var(--accent);
   }
+  .select-row { display: flex; gap: 5px; align-items: center; }
+  .select-row select { flex: 1; min-width: 0; }
+  .custom-pencil { width: auto; padding: 4px 8px; font-size: 0.8rem; line-height: 1; background: #1e293b; border: 1px solid #334155; border-radius: 6px; cursor: pointer; }
+  .custom-pencil:hover { background: #334155; }
   .custom-num-wrap span { font-size: 0.74rem; color: #93c5fd; white-space: nowrap; font-weight: 600; }
   .custom-num-input {
     flex: 1; padding: 5px 7px !important; font-variant-numeric: tabular-nums;
@@ -223,7 +227,7 @@
       </div>
       <div class="btn-row">
         <button class="btn-secondary" onclick="saveKitRecipe()" style="font-size:0.75rem; padding:6px;">💾 Save Kit Recipe</button>
-        <button class="btn-primary" onclick="openInOrcaSlicer()" style="font-size:0.75rem; padding:6px; background:#059669;" title="Open Kit .3MF (or current Single Part .STL) directly in OrcaSlicer!">🚀 Slice in OrcaSlicer</button>
+        <button class="btn-primary" onclick="openInOrcaSlicer()" style="font-size:0.75rem; padding:6px; background:#059669;" title="Open Kit .3MF (or the current single part as a .3MF, each separate piece its own object) directly in OrcaSlicer!">🚀 Slice in OrcaSlicer</button>
       </div>
       <div class="btn-row">
         <button class="btn-success" style="flex:2" onclick="saveKitToLibrary()">📁 Save Kit to Print Library</button>
@@ -389,14 +393,25 @@ function summarizeCurrentItem(genFilename, params) {
   const custom = document.getElementById("custom-name").value.trim();
   if (custom) return custom;
   if (genFilename === "01_fasteners.scad") {
-    const t = params.unit_system === "metric" ? params.metric_size : params.imperial_size;
-    if (params.part_type === "bolt") return `${t}×${params.length}mm_${params.head_type}_${params.drive_type}_Bolt`;
-    if (params.part_type === "nut") return `${t}_${params.nut_style}_Nut`;
-    if (params.part_type === "washer") return `${t}_Washer`;
-    return `${t}×${params.length}mm_Rod`;
+    const t = params.size;
+    const p = params.part;
+    const total = (parseFloat(params.unthreaded_length) || 0) + (parseFloat(params.threaded_length) || 0);
+    if (p === "bolt") return `${t}x${total}mm_${params.head_type}_Bolt`;
+    if (p === "nut") return `${t}_${params.nut_style || "hex"}_Nut`;
+    if (p === "washer") return `${t}_Washer`;
+    if (p === "pin_clip" || p === "pin") return `${t}_Axle_Pin_${params.pin_grip_length}mm_${params.pin_retainer}`;
+    if (p === "clip") return `${t}_Pin_Clip`;
+    if (p === "tool_only") return `${t}_${params.head_type}_Tool`;
+    return `${t}x${total}mm_${params.head_type}_Bolt_Set`;
   }
   if (genFilename === "02_gears.scad") return `${params.gear_style}_Gear_${params.teeth}T_M${params.mod}`;
-  if (genFilename === "03_bearings.scad") return `Bearing_${params.preset}_${params.bearing_type}`;
+  if (genFilename === "03_wheels_pulleys.scad") {
+    if (params.wheel_type === "gt2") return `GT2_Pulley_${params.gt2_teeth}T_${params.hub_type}`;
+    const base = `${params.wheel_type}_${params.wheel_od}x${params.wheel_width}mm_${params.hub_type === "bearing" ? params.bearing : params.hub_type}`;
+    return (params.wheel_type === "tire_wheel" && params.tire_parts === "tire") ? `TPU_Tire_${params.wheel_od}x${params.wheel_width}mm` : base;
+  }
+  if (genFilename === "21_shims_wedges.scad") return `Shim_${params.shim_type}`;
+  if (genFilename === "22_hinges.scad") return `Hinge_${params.pin_style}_${params.hinge_length}mm`;
   if (genFilename === "04_spacers_standoffs.scad") {
     const t = params.unit_system === "metric" ? params.metric_spec : params.imperial_spec;
     return `${params.spacer_type}_${t}×${params.height}mm`;
@@ -608,6 +623,17 @@ async function loadGenerators() {
   if (generators.length > 0) onGeneratorChange();
 }
 
+// ✏️ button: switch a numeric dropdown to its exact-value box, pre-filled with the current value
+function useCustomValue(paramName) {
+  const sel = document.querySelector(`select[data-param="${paramName}"]`);
+  if (!sel) return;
+  const inp = document.querySelector(`[data-custom-for="${paramName}"]`);
+  if (inp && sel.value !== "__custom__" && !isNaN(Number(sel.value))) inp.value = sel.value;
+  sel.value = "__custom__";
+  onSelectChanged(sel);
+  if (inp) inp.select();
+}
+
 function onSelectChanged(selEl) {
   const paramName = selEl.dataset.param;
   const customWrap = document.getElementById(`custom-wrap-${paramName}`);
@@ -661,21 +687,28 @@ function onGeneratorChange() {
 
     if (p.ui === "select") {
       const allowCustomNum = isNumericCapableSelect(p);
+      // If the generator's default isn't one of the listed choices, start in custom mode with that value
+      // (otherwise the browser silently shows — and renders — the first choice instead).
+      const defaultListed = p.options.some(o => String(o.value) === String(p.default));
+      const startCustom = allowCustomNum && !defaultListed && !isNaN(Number(p.default));
       let opts = p.options.map(o => {
-        const isSel = String(o.value) === String(p.default) ? "selected" : "";
+        const isSel = (!startCustom && String(o.value) === String(p.default)) ? "selected" : "";
         return `<option value="${o.value}" ${isSel}>${o.label}</option>`;
       }).join("");
 
       if (allowCustomNum) {
-        opts += `<option value="__custom__">✏️ Custom Exact Value (Type Below)...</option>`;
+        opts += `<option value="__custom__" ${startCustom ? "selected" : ""}>✏️ Custom Exact Value (Type Below)...</option>`;
       }
 
       const fallbackVal = getNumericFallback(p);
       wrap.innerHTML = `
         <label>${p.label}</label>
-        <select data-param="${p.name}" onchange="onSelectChanged(this)">${opts}</select>
+        <div class="select-row">
+          <select data-param="${p.name}" onchange="onSelectChanged(this)">${opts}</select>
+          ${allowCustomNum ? `<button type="button" class="custom-pencil" title="Type an exact value" onclick="useCustomValue('${p.name}')">✏️</button>` : ""}
+        </div>
         ${allowCustomNum ? `
-          <div class="custom-num-wrap" id="custom-wrap-${p.name}">
+          <div class="custom-num-wrap" id="custom-wrap-${p.name}" ${startCustom ? 'style="display:flex"' : ""}>
             <span>Exact:</span>
             <input type="text" class="custom-num-input" data-custom-for="${p.name}" value="${fallbackVal}" placeholder="e.g. 87 or 7/8" oninput="onControlUpdated()">
             <select class="custom-unit-select" data-unit-for="${p.name}" onchange="onControlUpdated()" style="width:88px; padding:4px 5px; font-size:0.76rem;">
@@ -821,7 +854,12 @@ async function renderPart() {
     if (mySeq !== renderSeq) return;
     if (!res.ok) throw new Error(data.detail || "Render failed");
 
-    lastFilename = data.suggested_filename;
+    // Prefer the readable name (e.g. M8x30mm_hex_Bolt_Set) for downloads and OrcaSlicer; fall back to the
+    // server's name for generators that don't have a readable-name rule yet.
+    const friendly = summarizeCurrentItem(currentGenerator.filename, payload.params);
+    lastFilename = (friendly && friendly !== currentGenerator.filename.replace(".scad", ""))
+      ? String(friendly).replace(/×/g, "x").replace(/[^A-Za-z0-9_\-.]+/g, "_").replace(/_+/g, "_") + (String(friendly).endsWith(".stl") ? "" : ".stl")
+      : data.suggested_filename;
     loadSTLIntoViewer(data.preview_url);
     setStatus(`✅ ${lastFilename}`, "#10b981");
 
@@ -922,14 +960,28 @@ async function openSingleInOrca() {
   setStatus("⏳ Preparing Single Part STL for OrcaSlicer...", "#f59e0b");
   await renderPart();
   const custom = document.getElementById("custom-name").value.trim();
-  const fname = custom ? (custom.endsWith(".stl") ? custom : custom + ".stl") : lastFilename;
-  const fileUrl = `${window.location.origin}/api/preview.stl?download_name=${encodeURIComponent(fname)}`;
-  // Trigger OrcaSlicer URI handler AND standard file download (if browser is set to "Always Open .3mf/.stl with OrcaSlicer")
+  // Sent as a .3MF so separate bodies (e.g. a wheel and its tire) arrive as separate objects in OrcaSlicer
+  const base = custom ? custom.replace(/\.(stl|3mf)$/i, "") : String(lastFilename || "part").replace(/\.stl$/i, "");
+  const fname = base + ".3mf";
+  const fileUrl = `${window.location.origin}/api/preview.3mf?download_name=${encodeURIComponent(fname)}`;
+  sendToOrca(fileUrl, fname);
+}
+
+// Hand the file to OrcaSlicer through its orcaslicer:// link. OrcaSlicer downloads it itself, so nothing
+// lands in the browser's Downloads folder. (The old version also started a browser download as a backup,
+// which left a copy plus a half-finished "Unconfirmed ….crdownload" file behind.) If OrcaSlicer doesn't
+// open, the status bar offers a normal download instead.
+function sendToOrca(fileUrl, fname) {
   window.location.href = `orcaslicer://open?file=${encodeURIComponent(fileUrl)}`;
-  setTimeout(() => {
-    window.location.href = `/api/preview.stl?download_name=${encodeURIComponent(fname)}`;
-  }, 350);
-  setStatus(`🚀 Sent ${fname} to OrcaSlicer!`, "#10b981");
+  const sb = document.getElementById("status-bar");
+  sb.style.color = "#10b981";
+  sb.textContent = `🚀 Sent ${fname} to OrcaSlicer. Didn't open? `;
+  const a = document.createElement("a");
+  a.href = fileUrl;
+  a.textContent = "Download the file instead";
+  a.style.color = "#93c5fd";
+  a.style.textDecoration = "underline";
+  sb.appendChild(a);
 }
 
 async function openInOrcaSlicer() {
@@ -942,11 +994,7 @@ async function openInOrcaSlicer() {
   await renderKitPlate();
   const kName = (document.getElementById("kit-name").value.trim() || "Hardware_Kit").replace(/[^a-zA-Z0-9_\-]/g, "_") + ".3mf";
   const fileUrl = `${window.location.origin}/api/kit_multi_object.3mf?download_name=${encodeURIComponent(kName)}`;
-  window.location.href = `orcaslicer://open?file=${encodeURIComponent(fileUrl)}`;
-  setTimeout(() => {
-    window.location.href = `/api/kit_multi_object.3mf?download_name=${encodeURIComponent(kName)}`;
-  }, 350);
-  setStatus(`🚀 Sent ${kName} to OrcaSlicer!`, "#10b981");
+  sendToOrca(fileUrl, kName);
 }
 
 // Saved Kit Recipes (part presets are handled in box_designer.js)
@@ -1028,6 +1076,6 @@ loadGenerators();
 refreshKitRecipes();
 try { initThree(); } catch(e) { console.error(e); }
 </script>
-  <script src="/static/js/box_designer.js?v=1.3.2"></script>
+  <script src="/static/js/box_designer.js?v=1.4.7"></script>
 </body>
 </html>

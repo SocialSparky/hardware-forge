@@ -79,6 +79,23 @@ class KitRequest(BaseModel):
     spacing: float = 4.0
     kit_name: str = "Hardware_Kit"
 
+def split_options(inner: str) -> List[str]:
+    """Split a [a:Label, b:Label (x, y)] option list on commas that are not inside parentheses."""
+    items, depth, cur = [], 0, ""
+    for ch in inner:
+        if ch == "(":
+            depth += 1
+        elif ch == ")":
+            depth = max(0, depth - 1)
+        if ch == "," and depth == 0:
+            items.append(cur)
+            cur = ""
+        else:
+            cur += ch
+    items.append(cur)
+    return items
+
+
 def parse_scad_parameters(filepath: Path):
     params = []
     current_group = "Parameters"
@@ -168,10 +185,13 @@ def parse_scad_parameters(filepath: Path):
                     if "," in inner:
                         control["ui"] = "select"
                         options = []
-                        for item in inner.split(","):
+                        for item in split_options(inner):
                             item = item.strip().strip('"').strip("'")
                             if ":" in item:
                                 val_part, lbl_part = item.split(":", 1)
+                                if " " in val_part.strip() and item.count(":") >= 2:
+                                    # value itself contains a colon, e.g. "Liberation Sans:style=Bold:Bold Sans"
+                                    val_part, lbl_part = item.rsplit(":", 1)
                                 v_clean = val_part.strip().strip('"').strip("'")
                                 if val_type == "number":
                                     try:
@@ -421,6 +441,109 @@ def write_multi_object_3mf(out_3mf_path: Path, placed_objects):
         zf.writestr("_rels/.rels", rels)
         zf.writestr("3D/3dmodel.model", model_xml)
 
+def split_into_bodies(triangles):
+    """Splits a mesh into separate printable bodies (e.g. a wheel and its tire) so slicers get them as
+    separate objects. Pieces that overlap when seen from above (print-in-place hinges, a part with a
+    sealed inner cavity) stay together as one object. Returns a list of (triangles, cx, cy), where each
+    body's triangles are centered on (cx, cy) and dropped onto the bed."""
+    if not triangles:
+        return []
+    parent = {}
+
+    def find(a):
+        while parent[a] != a:
+            parent[a] = parent[parent[a]]
+            a = parent[a]
+        return a
+
+    tri_keys = []
+    for _, verts in triangles:
+        keys = [(round(v[0], 4), round(v[1], 4), round(v[2], 4)) for v in verts]
+        for k in keys:
+            parent.setdefault(k, k)
+        r0 = find(keys[0])
+        for k in keys[1:]:
+            rk = find(k)
+            if rk != r0:
+                parent[rk] = r0
+        tri_keys.append(keys[0])
+
+    comps = {}
+    for tri, k in zip(triangles, tri_keys):
+        comps.setdefault(find(k), []).append(tri)
+    groups = []
+    for tris in comps.values():
+        xs = [v[0] for _, vs in tris for v in vs]
+        ys = [v[1] for _, vs in tris for v in vs]
+        groups.append([min(xs), max(xs), min(ys), max(ys), tris])
+
+    # Merge pieces whose footprints overlap, until nothing changes
+    merged = True
+    while merged and len(groups) > 1:
+        merged = False
+        for i in range(len(groups)):
+            for j in range(i + 1, len(groups)):
+                a, b = groups[i], groups[j]
+                if a[0] < b[1] - 0.01 and b[0] < a[1] - 0.01 and a[2] < b[3] - 0.01 and b[2] < a[3] - 0.01:
+                    groups[i] = [min(a[0], b[0]), max(a[1], b[1]), min(a[2], b[2]), max(a[3], b[3]), a[4] + b[4]]
+                    del groups[j]
+                    merged = True
+                    break
+            if merged:
+                break
+
+    groups.sort(key=lambda g: (round(g[0], 1), g[2]))   # left to right, then front to back
+    bodies = []
+    for x0, x1, y0, y1, tris in groups:
+        cx, cy = (x0 + x1) / 2.0, (y0 + y1) / 2.0
+        z0 = min(v[2] for _, vs in tris for v in vs)
+        bodies.append(([(n, [[v[0] - cx, v[1] - cy, v[2] - z0] for v in vs]) for n, vs in tris], cx, cy))
+    return bodies
+
+
+def parse_part_names(openscad_output: str):
+    """A generator may echo "[PARTS] Wheel,Tire_TPU,..." naming its separate bodies left to right."""
+    m = re.search(r'ECHO:\s*"\[PARTS\]\s*(.*?)"', openscad_output or "")
+    if not m:
+        return []
+    return [n for n in (re.sub(r'[^a-zA-Z0-9_\-]', '', x) for x in m.group(1).split(",")) if n]
+
+
+def body_names(base_name: str, count: int, part_names=None):
+    """Names for the objects: the generator's own names when they match the bodies found, else numbered."""
+    if count <= 1:
+        return [base_name]
+    if part_names and len(part_names) == count:
+        seen = {}
+        out = []
+        for n in part_names:
+            seen[n] = seen.get(n, 0) + 1
+            total = part_names.count(n)
+            out.append(f"{base_name}_{n}" + (f"_{seen[n]}" if total > 1 else ""))
+        return out
+    return [f"{base_name}_{i + 1}" for i in range(count)]
+
+
+def write_split_3mf(out_3mf_path: Path, stl_path: Path, base_name: str, part_names=None):
+    """Writes one model as a .3MF with each separate body as its own object (same layout as the preview)."""
+    tris, _, _, _ = get_bounds_and_normalize(read_stl_triangles(stl_path))
+    bodies = split_into_bodies(tris)
+    names = body_names(base_name, len(bodies), part_names)
+    write_multi_object_3mf(out_3mf_path, [
+        {"name": names[i], "tris": t, "tx": cx, "ty": cy} for i, (t, cx, cy) in enumerate(bodies)])
+    return len(bodies)
+
+
+PREVIEW_PARTS_PATH = OUTPUT_DIR / "preview_parts.json"
+
+
+def read_preview_part_names():
+    try:
+        return json.loads(PREVIEW_PARTS_PATH.read_text())
+    except Exception:
+        return []
+
+
 _kit_lock = threading.Lock()
 _last_kit_signature = None
 KIT_STL_PATH = OUTPUT_DIR / "kit_preview.stl"
@@ -443,9 +566,11 @@ def pack_kit_meshes(items: List[KitItem], spacing: float):
 
         for idx, item in enumerate(items):
             tmp_stl = tmp_dir / f"kit_item_{idx}.stl"
-            run_openscad_to_file(item.generator, item.params, tmp_stl)
+            item_proc = run_openscad_to_file(item.generator, item.params, tmp_stl)
             raw_tris = read_stl_triangles(tmp_stl)
             norm_tris, sx, sy, sz = get_bounds_and_normalize(raw_tris)
+            bodies = split_into_bodies(norm_tris)   # e.g. wheel + tire become separate objects in the 3MF
+            item_part_names = parse_part_names(item_proc.stderr + "\n" + item_proc.stdout)
 
             clean_fname = build_filename(item.generator, item.params, item.label)
             individual_files.append((clean_fname, tmp_stl, max(1, item.qty)))
@@ -454,6 +579,8 @@ def pack_kit_meshes(items: List[KitItem], spacing: float):
                 instances.append({
                     "name": f"{Path(clean_fname).stem}_{q_i+1}",
                     "tris": norm_tris,
+                    "bodies": bodies,
+                    "part_names": item_part_names,
                     "w": sx,
                     "d": sy,
                     "h": sz
@@ -486,12 +613,15 @@ def pack_kit_meshes(items: List[KitItem], spacing: float):
                 shifted = [[vx + px, vy + py, vz] for vx, vy, vz in verts]
                 placed_tris.append((n, shifted))
 
-            placed_objects_3mf.append({
-                "name": inst["name"],
-                "tris": inst["tris"],
-                "tx": px,
-                "ty": py
-            })
+            bodies = inst["bodies"]
+            b_names = body_names(inst["name"], len(bodies), inst["part_names"])
+            for b_i, (b_tris, bcx, bcy) in enumerate(bodies):
+                placed_objects_3mf.append({
+                    "name": b_names[b_i],
+                    "tris": b_tris,
+                    "tx": px + bcx,
+                    "ty": py + bcy
+                })
 
             curr_x += w + spacing
             if d > row_depth:
@@ -569,6 +699,10 @@ def render_model(req: RenderRequest):
         # 409 tells the browser a newer render replaced this one; it ignores the response
         raise HTTPException(status_code=409, detail="Superseded by a newer render")
 
+    try:
+        PREVIEW_PARTS_PATH.write_text(json.dumps(parse_part_names(proc.stderr + "\n" + proc.stdout)))
+    except OSError:
+        pass
     specs = []
     for line in (proc.stderr + "\n" + proc.stdout).splitlines():
         m = re.search(r'ECHO:\s*"\[SPEC\]\s*(.*?)"', line)
@@ -593,6 +727,25 @@ def get_preview_stl(download_name: str = ""):
         return FileResponse(out_stl, media_type="application/octet-stream", filename=download_name)
     return FileResponse(out_stl, media_type="application/octet-stream")
 
+@app.get("/api/preview.3mf")
+def get_preview_3mf(download_name: str = "part.3mf"):
+    """The current preview as a .3MF, with each separate body (e.g. wheel and tire) as its own object."""
+    out_stl = OUTPUT_DIR / "preview.stl"
+    if not out_stl.exists():
+        raise HTTPException(status_code=404, detail="No model rendered yet")
+    safe_name = re.sub(r'[^a-zA-Z0-9_\-\.]', '_', download_name) or "part.3mf"
+    if not safe_name.lower().endswith(".3mf"):
+        safe_name += ".3mf"
+    out_3mf = OUTPUT_DIR / "preview.3mf"
+    tmp = OUTPUT_DIR / f".tmp_{time.time_ns()}.3mf"
+    try:
+        write_split_3mf(tmp, out_stl, Path(safe_name).stem, read_preview_part_names())
+        os.replace(tmp, out_3mf)
+    finally:
+        if tmp.exists():
+            tmp.unlink()
+    return FileResponse(out_3mf, media_type="application/vnd.ms-package.3dmanufacturing-3dmodel+xml", filename=safe_name)
+
 @app.post("/api/save_to_library")
 def save_to_library(req: RenderRequest):
     out_stl = OUTPUT_DIR / "preview.stl"
@@ -606,6 +759,11 @@ def save_to_library(req: RenderRequest):
         target_dir.mkdir(parents=True, exist_ok=True)
         dest = target_dir / filename
         shutil.copy2(out_stl, dest)
+        # Several separate bodies (e.g. wheel + tire)? Also save a .3MF that keeps them as separate objects.
+        dest_3mf = dest.with_suffix(".3mf")
+        if write_split_3mf(dest_3mf, out_stl, dest.stem, read_preview_part_names()) > 1:
+            return {"status": "saved", "path": f"{LIBRARY_DISPLAY_PATH}/{category}/{filename} (+ {dest_3mf.name} with separate objects)"}
+        dest_3mf.unlink()
         return {"status": "saved", "path": f"{LIBRARY_DISPLAY_PATH}/{category}/{filename}"}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
