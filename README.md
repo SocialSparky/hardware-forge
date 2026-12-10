@@ -57,6 +57,17 @@ Saved part presets and kit recipes are stored in `output/presets.json`, and prin
 
 **Portainer:** paste `docker-compose.yml` into a stack and add the same variables under *Environment variables* (or use *Load variables from .env file*).
 
+## Releasing
+
+Releases are published automatically from `CHANGELOG.md` by `.github/workflows/release.yml`:
+
+1. Keep adding to the top section while you work. While its heading says `## [vX.Y.Z] - Unreleased`, pushes don't create a release.
+2. When you're ready, change the heading to a date, e.g. `## [v1.5.0] - 2026-12-10`, commit and push.
+3. GitHub tags that commit `v1.5.0` and publishes it as the **Latest** release, with that section of the changelog as the notes. You can watch it under the repo's **Actions** tab.
+4. For the next round of work, add a new `## [v1.5.1] - Unreleased` (or `v1.6.0`) heading above it.
+
+A version that already has a release is never published twice.
+
 ## Troubleshooting
 
 ### Chrome Asks to "Keep" Before Downloading Files
