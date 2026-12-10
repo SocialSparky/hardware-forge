@@ -1,3 +1,4 @@
+// @title Cabinet Shelf Pin
 // =====================================================================
 //  17_CABINET_SHELF_PIN.SCAD — Crush-Ribbed Cabinet Shelf Support Pin
 //  Prints lying on its side so shelf load runs parallel to layer lines!
@@ -72,13 +73,19 @@ module profile() {
     }
 }
 
+// The profile extruded W wide, with every edge bevelled by CHAMFER. The bevels are built as thin stepped
+// layers (CH_STEPS per bevel, about one print layer each) rather than with minkowski(), which left
+// zero-size broken fragments in the mesh.
+CH_STEPS = 4;
 module body() {
-    minkowski() {
-        translate([0, 0, CHAMFER])
-            linear_extrude(W - 2 * CHAMFER) offset(r = -CHAMFER) profile();
-        union() {
-            cylinder(h = CHAMFER, r1 = CHAMFER, r2 = 0, $fn = 48);
-            mirror([0, 0, 1]) cylinder(h = CHAMFER, r1 = CHAMFER, r2 = 0, $fn = 48);
+    st = CHAMFER / CH_STEPS;
+    union() {
+        translate([0, 0, CHAMFER]) linear_extrude(W - 2 * CHAMFER) profile();
+        for (k = [0 : CH_STEPS - 1]) {
+            inset = CHAMFER - (k + 0.5) * st;
+            // each layer overlaps the next by 0.01 mm, so rounding can't leave a hair gap between them
+            translate([0, 0, k * st]) linear_extrude(st + 0.01) offset(r = -inset) profile();
+            translate([0, 0, W - (k + 1) * st - 0.01]) linear_extrude(st + 0.01) offset(r = -inset) profile();
         }
     }
 }

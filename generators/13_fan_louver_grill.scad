@@ -1,3 +1,4 @@
+// @title Fan Louver Grill
 // =====================================================================
 //  13_FAN_LOUVER_GRILL.SCAD — Parametric Louvered Fan Grill & Vent Hood
 // =====================================================================
@@ -153,15 +154,23 @@ function arc2d(cx, cy, r, a0, a1, n) =
         [cx + r * cos(a), cy + r * sin(a)]];
 
 cut_n = max(ceil($fn / 4), 6);
+// The opening stops 0.6 mm short of the hood's foot, so its edge runs through solid hood material
+// instead of nearly touching the hood's (differently faceted) surface, which leaves broken slivers.
+cut_r = fc_r - 0.6;
 
 module opening_cut(len) {
     h = len / 2;
     translate([0, 0, -1])
         linear_extrude(height = plate_thick + 2)
-            polygon(concat(
-                arc2d( h, 0, fc_r,  0,  90, cut_n),
-                arc2d(-h, 0, fc_r, 90, 180, cut_n)
-            ));
+            intersection() {
+                polygon(concat(
+                    arc2d( h, 0, cut_r,  0,  90, cut_n),
+                    arc2d(-h, 0, cut_r, 90, 180, cut_n)
+                ));
+                // start 0.3 mm in front of the hood's back plane; at angled louver patterns the two
+                // otherwise lie in almost (not exactly) the same plane and leave slivers
+                translate([-h - fc_r - 1, 0.3]) square([2 * (h + fc_r + 1), fc_r + 1]);
+            }
 }
 
 function is_flipped(i, n) =
@@ -199,8 +208,13 @@ module grill() {
             for (i = [0 : n_eff - 1])
                 place_louver(i) opening_cut(louver_len(i));
         }
+        // The hood's foot reaches down into the plate. Stop it 0.2 mm short of the plate's underside, so the
+        // two never share a face or an edge (shared faces leave broken, non-manifold slivers in the mesh).
         for (i = [0 : n_eff - 1])
-            place_louver(i) hood(louver_len(i));
+            place_louver(i) intersection() {
+                hood(louver_len(i));
+                translate([-size, -size, 0.2]) cube([2 * size, 2 * size, size]);
+            }
     }
 }
 

@@ -1,3 +1,4 @@
+// @title Gusset L-Bracket
 // =====================================================================
 //  19_GUSSET_L_BRACKET.SCAD — Parametric Rounded L-Bracket with Gusset
 // =====================================================================
@@ -69,15 +70,30 @@ module l_bracket() {
     }
 }
 
+// Corners of each convex piece of the L: 0 = wall arm, 1 = base arm, 2 = gusset
+function piece_corners(k) =
+    k == 0 ? [for (x = [0, thickness], y = [0, width], z = [0, wall_height]) [x, y, z]] :
+    k == 1 ? [for (x = [0, protrusion_length], y = [0, width], z = [0, thickness]) [x, y, z]] :
+             [for (y = [0, width], p = [[thickness, thickness], [thickness + gusset_length, thickness], [thickness, thickness + gusset_height]]) [p[0], y, p[1]]];
+
 module rounded_bracket() {
     if (round_corners) {
-        minkowski() {
-            bracket_base();
-            sphere(r=corner_radius, $fn=20);
-        }
+        // Each convex piece rounded as the hull of spheres on its corners (exactly what minkowski() with a
+        // sphere gives for a convex shape), then joined. minkowski() of the whole non-convex L failed in the
+        // 2026 engine and fell back to a very slow method.
+        for (k = [0 : 2])
+            hull() for (c = piece_corners(k)) translate(c) sphere(r = corner_radius, $fn = 20);
     } else {
         bracket_base();
     }
+}
+
+// The L-bracket as three convex pieces: 0 = wall arm, 1 = base arm, 2 = gusset
+module bracket_piece(k) {
+    if (k == 0) cube([thickness, width, wall_height]);
+    else if (k == 1) cube([protrusion_length, width, thickness]);
+    else translate([thickness, width, thickness]) rotate([90, 0, 0]) linear_extrude(height = width)
+        polygon(points = [[0, 0], [gusset_length, 0], [0, gusset_height]]);
 }
 
 module bracket_base() {

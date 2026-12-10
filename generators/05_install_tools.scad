@@ -1,3 +1,4 @@
+// @title Install Tools (Drivers & Wrenches)
 include <BOSL2/std.scad>
 include <BOSL2/screws.scad>
 
@@ -174,13 +175,12 @@ module fluted_screwdriver_handle(h_scale = 1.0, hex_socket_top = false, lbl = ""
 
     difference() {
         union() {
-            cylinder(d1 = h_od * 0.72, d2 = h_od, h = h_len * 0.15, anchor = BOTTOM);
-            up(h_len * 0.15)
-                cylinder(d = h_od, h = h_len * 0.48, anchor = BOTTOM);
-            up(h_len * 0.63)
-                cylinder(d1 = h_od, d2 = neck_od, h = h_len * 0.20, anchor = BOTTOM);
-            up(h_len * 0.83)
-                cylinder(d1 = neck_od, d2 = ferrule_od, h = h_len * 0.17, chamfer2 = 1.0, anchor = BOTTOM);
+            // Handle body as ONE revolved outline (base taper, grip, neck taper, ferrule with a 1 mm top
+            // chamfer). Four stacked cylinders left hair-width gaps at their joins from rounding, so the
+            // handle came apart into separate pieces.
+            rotate_extrude($fn = 96)
+                polygon([[0, 0], [h_od * 0.36, 0], [h_od / 2, h_len * 0.15], [h_od / 2, h_len * 0.63],
+                         [neck_od / 2, h_len * 0.83], [ferrule_od / 2, h_len - 1.0], [ferrule_od / 2 - 1.0, h_len], [0, h_len]]);
 
             if (label_mode == "embossed" && len(lbl) > 0) {
                 translate([0, -h_od/2 + 0.3, h_len * 0.39])
@@ -192,10 +192,10 @@ module fluted_screwdriver_handle(h_scale = 1.0, hex_socket_top = false, lbl = ""
         for (a = [30, 90, 150, 210, 330]) {
             rotate([0, 0, a])
             translate([h_od * 0.58, 0, h_len * 0.39])
-                cylinder(d = h_od * 0.42, h = h_len * 0.46, center = true, chamfer = 2.0);
+                cyl(d = h_od * 0.42, h = h_len * 0.46, chamfer = 2.0);
         }
         translate([0, -h_od * 0.63, h_len * 0.39])
-            cuboid([h_od * 0.55, h_od * 0.35, h_len * 0.46], chamfer = 1.5, center = true);
+            cuboid([h_od * 0.55, h_od * 0.35, h_len * 0.46], chamfer = 1.5);
 
         if (label_mode == "engraved" && len(lbl) > 0) {
             translate([0, -h_od * 0.455, h_len * 0.39])
@@ -214,7 +214,9 @@ module fluted_screwdriver_handle(h_scale = 1.0, hex_socket_top = false, lbl = ""
 
     if (hex_socket_top) {
         sock_af = 6.35 + (printer_slop * 1.5);
-        for (a = [0 : 120 : 240]) {
+        // Grip ribs on three of the socket's flat sides. (They were aimed at its corners, where the wall is
+        // further out, so they floated loose in the socket.)
+        for (a = [30 : 120 : 270]) {
             rotate([0, 0, a])
             translate([sock_af/2 - 0.12, 0, h_len - 10])
                 cylinder(d = 0.6, h = 14, center = true, $fn = 16);
@@ -232,7 +234,7 @@ module ergonomic_thandle(h_scale = 1.0, hex_socket_top = false, lbl = "") {
     difference() {
         union() {
             cuboid([handle_w, handle_d, handle_h], rounding = 4 * h_scale, edges = "Z", anchor = BOTTOM);
-            cylinder(d = col_od, h = handle_h + col_h, chamfer2 = 1.2, anchor = BOTTOM);
+            cyl(d = col_od, h = handle_h + col_h, chamfer2 = 1.2, anchor = BOTTOM);
 
             if (label_mode == "embossed" && len(lbl) > 0) {
                 for (side = [-1, 1])
@@ -257,7 +259,7 @@ module ergonomic_thandle(h_scale = 1.0, hex_socket_top = false, lbl = "") {
     }
     if (hex_socket_top) {
         sock_af = 6.35 + (printer_slop * 1.5);
-        for (a = [0 : 120 : 240]) {
+        for (a = [30 : 120 : 270]) {   // on the socket's flat sides, not its corners (where they floated loose)
             rotate([0, 0, a])
             translate([sock_af/2 - 0.12, 0, handle_h + col_h - 10])
                 cylinder(d = 0.6, h = 14, center = true, $fn = 16);
@@ -460,7 +462,7 @@ if (tool_category == "master_screwdriver") {
     translate([25 * scale_f, 22 * scale_f, 0]) {
         difference() {
             union() {
-                cylinder(d = 20 * scale_f, h = 7, chamfer = 0.8, anchor = BOTTOM);
+                cyl(d = 20 * scale_f, h = 7, chamfer = 0.8, anchor = BOTTOM);
                 for (a = [0 : 20 : 340]) {
                     rotate([0, 0, a])
                     translate([10 * scale_f, 0, 3.5])
@@ -468,9 +470,9 @@ if (tool_category == "master_screwdriver") {
                 }
             }
             down(0.1)
-                nut(spec = "M6", shape = "hex", width = 18 * scale_f, thickness = 7.2, bevel = true, anchor = BOTTOM);
+                nut(spec = "M6", shape = "hex", nutwidth = 18 * scale_f, thickness = 7.2, bevel = true, anchor = BOTTOM);
         }
-        nut(spec = "M6", shape = "hex", width = 14 * scale_f, thickness = 7, bevel = true, anchor = BOTTOM);
+        nut(spec = "M6", shape = "hex", nutwidth = 14 * scale_f, thickness = 7, bevel = true, anchor = BOTTOM);
     }
 
 } else if (tool_category == "nut_driver") {
@@ -478,7 +480,7 @@ if (tool_category == "master_screwdriver") {
     sock_h = max(20, target_af * 1.8);
     difference() {
         union() {
-            cylinder(d = sock_od, h = sock_h, chamfer = 0.8, anchor = BOTTOM);
+            cyl(d = sock_od, h = sock_h, chamfer = 0.8, anchor = BOTTOM);
             for (a = [30 : 15 : 240]) {
                 rotate([0, 0, a])
                 translate([sock_od/2, 0, sock_h/2])
@@ -496,7 +498,7 @@ if (tool_category == "master_screwdriver") {
             }
         }
         translate([0, -sock_od * 0.55, sock_h/2])
-            cuboid([sock_od * 0.65, sock_od * 0.22, sock_h - 4], center = true);
+            cuboid([sock_od * 0.65, sock_od * 0.22, sock_h - 4]);
         if (label_mode == "engraved") {
             translate([0, -sock_od * 0.44, sock_h/2])
                 rotate([90, -90, 0])
@@ -520,7 +522,7 @@ if (tool_category == "master_screwdriver") {
     up(23)
         difference() {
             union() {
-                cylinder(d = sock_od, h = sock_depth + 3, chamfer2 = 0.6, anchor = BOTTOM);
+                cyl(d = sock_od, h = sock_depth + 3, chamfer2 = 0.6, anchor = BOTTOM);
                 if (label_mode == "embossed") {
                     translate([0, -sock_od/2 + 0.3, (sock_depth + 3)/2])
                         rotate([90, -90, 0])
@@ -528,7 +530,7 @@ if (tool_category == "master_screwdriver") {
                 }
             }
             translate([0, -sock_od * 0.56, (sock_depth + 3)/2])
-                cuboid([sock_od * 0.65, sock_od * 0.22, sock_depth], center = true);
+                cuboid([sock_od * 0.65, sock_od * 0.22, sock_depth]);
             if (label_mode == "engraved") {
                 translate([0, -sock_od * 0.45, (sock_depth + 3)/2])
                     rotate([90, -90, 0])

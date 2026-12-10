@@ -30,6 +30,7 @@ RENDER_TIMEOUT = int(os.environ.get("HF_RENDER_TIMEOUT", "300"))  # seconds per 
 # Presets live in /output (a mounted volume) so they survive image rebuilds and app-code updates
 PRESETS_FILE = OUTPUT_DIR / "presets.json"
 PROFILES_FILE = OUTPUT_DIR / "printer_profiles.json"
+UI_PREFS_FILE = OUTPUT_DIR / "ui_prefs.json"
 LEGACY_PRESET_FILES = [APP_DIR / "presets" / "presets.json", OUTPUT_DIR / "saved_presets.json"]
 
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -79,6 +80,7 @@ class KitRequest(BaseModel):
     items: List[KitItem]
     spacing: float = 4.0
     kit_name: str = "Hardware_Kit"
+    print_settings: bool = False    # embed recommended per-object OrcaSlicer settings in the .3MF
 
 def split_options(inner: str) -> List[str]:
     """Split a [a:Label, b:Label (x, y)] option list on commas that are not inside parentheses."""
@@ -398,6 +400,103 @@ def write_binary_stl(out_path: Path, triangles):
                 0
             ))
 
+# ---------------------------------------------------------------------------
+# Recommended print settings (optional, off by default). When turned on, each object in the .3MF carries
+# these as per-object overrides that OrcaSlicer shows in its object list (and that can be removed there).
+# Keys and values are OrcaSlicer's own setting names. Picked by generator, then refined by object name.
+# ---------------------------------------------------------------------------
+_STRONG_SOLID = {"wall_loops": "4", "sparse_infill_density": "100%", "sparse_infill_pattern": "alignedrectilinear",
+                 "infill_direction": "0", "seam_position": "aligned"}
+_TPU_SOFT = {"wall_loops": "2", "sparse_infill_density": "15%", "sparse_infill_pattern": "gyroid"}
+PRINT_RECIPES = {
+    "01": dict(_STRONG_SOLID),                                                        # bolts, nuts, washers, pins
+    "02": {"wall_loops": "4", "sparse_infill_density": "50%", "sparse_infill_pattern": "gyroid", "top_shell_layers": "5", "bottom_shell_layers": "5"},
+    "03": {"wall_loops": "4", "sparse_infill_density": "40%", "sparse_infill_pattern": "gyroid"},
+    "04": {"wall_loops": "4", "sparse_infill_density": "60%", "sparse_infill_pattern": "gyroid"},
+    "05": {"wall_loops": "5", "sparse_infill_density": "60%", "sparse_infill_pattern": "gyroid"},
+    "07": {"wall_loops": "4", "sparse_infill_density": "40%", "sparse_infill_pattern": "gyroid"},
+    "08": {"wall_loops": "4", "sparse_infill_density": "40%", "sparse_infill_pattern": "gyroid"},
+    "17": {"wall_loops": "4", "sparse_infill_density": "100%", "sparse_infill_pattern": "alignedrectilinear"},
+    "19": {"wall_loops": "4", "sparse_infill_density": "40%", "sparse_infill_pattern": "gyroid"},
+    "20": dict(_STRONG_SOLID),
+    "22": {"wall_loops": "3", "sparse_infill_density": "40%", "sparse_infill_pattern": "gyroid", "seam_position": "back"},
+    "23": {"wall_loops": "4", "sparse_infill_density": "60%", "sparse_infill_pattern": "gyroid"},
+    "24": dict(_TPU_SOFT),
+    "25": {"wall_loops": "4", "sparse_infill_density": "40%", "sparse_infill_pattern": "gyroid"},
+}
+PART_RECIPES = {                          # by object name (from the generator's [PARTS] names)
+    "Tire_TPU": dict(_TPU_SOFT),
+    "Leveling_Foot": {"wall_loops": "4", "sparse_infill_density": "50%", "sparse_infill_pattern": "gyroid"},
+    "Receiver_Plate": {"wall_loops": "4", "sparse_infill_density": "50%", "sparse_infill_pattern": "gyroid"},
+    "Lock_Nut": dict(_STRONG_SOLID),
+}
+
+
+def recommended_settings(generator: str, object_name: str) -> Dict[str, str]:
+    for part, rec in PART_RECIPES.items():
+        if object_name.endswith(part) or f"_{part}_" in object_name:
+            return dict(rec)
+    return dict(PRINT_RECIPES.get(Path(generator or "").name[:2], {}))
+
+
+def write_orca_3mf(out_3mf_path: Path, placed_objects):
+    """Like write_multi_object_3mf, plus per-object settings in Metadata/model_settings.config, laid out the way
+    OrcaSlicer's importer reads them (each object is a <components> object wrapping its mesh, and the settings
+    file refers to both ids). The Application name is deliberately generic: one starting with "OrcaSlicer-" or
+    "BambuStudio-" makes OrcaSlicer load geometry only and ignore the settings."""
+    from xml.sax.saxutils import quoteattr
+    res, build, cfg = [], [], ['<?xml version="1.0" encoding="UTF-8"?>', "<config>"]
+    for i, obj in enumerate(placed_objects):
+        mesh_id, comp_id = 2 * i + 1, 2 * i + 2
+        v_map, v_list, t_list = {}, [], []
+        for _, verts in obj["tris"]:
+            idxs = []
+            for vx, vy, vz in verts:
+                key = (round(vx, 4), round(vy, 4), round(vz, 4))
+                if key not in v_map:
+                    v_map[key] = len(v_list)
+                    v_list.append(key)
+                idxs.append(v_map[key])
+            t_list.append(idxs)
+        safe_name = re.sub(r'[^a-zA-Z0-9_\-]', '_', obj["name"])
+        res.append(f'  <object id="{mesh_id}" type="model">\n   <mesh>\n    <vertices>\n' +
+                   "\n".join(f'     <vertex x="{x}" y="{y}" z="{z}"/>' for x, y, z in v_list) +
+                   '\n    </vertices>\n    <triangles>\n' +
+                   "\n".join(f'     <triangle v1="{a}" v2="{b}" v3="{c}"/>' for a, b, c in t_list) +
+                   '\n    </triangles>\n   </mesh>\n  </object>')
+        res.append(f'  <object id="{comp_id}" type="model">\n   <components>\n    <component objectid="{mesh_id}" transform="1 0 0 0 1 0 0 0 1 0 0 0"/>\n   </components>\n  </object>')
+        build.append(f'  <item objectid="{comp_id}" transform="1 0 0 0 1 0 0 0 1 {obj["tx"]:.3f} {obj["ty"]:.3f} 0" printable="1"/>')
+        cfg.append(f'  <object id="{comp_id}">')
+        cfg.append(f'    <metadata key="name" value={quoteattr(safe_name)}/>')
+        for k, v in (obj.get("settings") or {}).items():
+            cfg.append(f'    <metadata key={quoteattr(k)} value={quoteattr(str(v))}/>')
+        cfg.append(f'    <part id="{mesh_id}" subtype="normal_part">')
+        cfg.append(f'      <metadata key="name" value={quoteattr(safe_name)}/>')
+        cfg.append('    </part>')
+        cfg.append('  </object>')
+    cfg.append("</config>")
+    model_xml = ('<?xml version="1.0" encoding="UTF-8"?>\n'
+                 '<model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02" '
+                 'xmlns:BambuStudio="http://schemas.bambulab.com/package/2021">\n'
+                 ' <metadata name="Application">HardwareForge</metadata>\n'
+                 ' <metadata name="BambuStudio:3mfVersion">1</metadata>\n'
+                 ' <resources>\n' + "\n".join(res) + '\n </resources>\n <build>\n' + "\n".join(build) + '\n </build>\n</model>\n')
+    content_types = """<?xml version="1.0" encoding="UTF-8"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+ <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+ <Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/>
+</Types>"""
+    rels = """<?xml version="1.0" encoding="UTF-8"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+ <Relationship Target="/3D/3dmodel.model" Id="rel-1" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/>
+</Relationships>"""
+    with zipfile.ZipFile(out_3mf_path, "w", zipfile.ZIP_DEFLATED) as zf:
+        zf.writestr("[Content_Types].xml", content_types)
+        zf.writestr("_rels/.rels", rels)
+        zf.writestr("3D/3dmodel.model", model_xml)
+        zf.writestr("Metadata/model_settings.config", "\n".join(cfg) + "\n")
+
+
 # Native Multi-Object .3MF Archive Generator (Each Kit Part Remains Separate & Selectable in OrcaSlicer!)
 def write_multi_object_3mf(out_3mf_path: Path, placed_objects):
     content_types = """<?xml version="1.0" encoding="UTF-8"?>
@@ -540,13 +639,19 @@ def body_names(base_name: str, count: int, part_names=None):
     return [f"{base_name}_{i + 1}" for i in range(count)]
 
 
-def write_split_3mf(out_3mf_path: Path, stl_path: Path, base_name: str, part_names=None):
-    """Writes one model as a .3MF with each separate body as its own object (same layout as the preview)."""
+def write_split_3mf(out_3mf_path: Path, stl_path: Path, base_name: str, part_names=None, generator: str = "", print_settings: bool = False):
+    """Writes one model as a .3MF with each separate body as its own object (same layout as the preview).
+    With print_settings, each object also carries the recommended OrcaSlicer settings."""
     tris, _, _, _ = get_bounds_and_normalize(read_stl_triangles(stl_path))
     bodies = split_into_bodies(tris)
     names = body_names(base_name, len(bodies), part_names)
-    write_multi_object_3mf(out_3mf_path, [
-        {"name": names[i], "tris": t, "tx": cx, "ty": cy} for i, (t, cx, cy) in enumerate(bodies)])
+    objs = [{"name": names[i], "tris": t, "tx": cx, "ty": cy} for i, (t, cx, cy) in enumerate(bodies)]
+    if print_settings:
+        for o in objs:
+            o["settings"] = recommended_settings(generator, o["name"])
+        write_orca_3mf(out_3mf_path, objs)
+    else:
+        write_multi_object_3mf(out_3mf_path, objs)
     return len(bodies)
 
 
@@ -567,12 +672,12 @@ KIT_3MF_PATH = OUTPUT_DIR / "kit_multi_object.3mf"
 KIT_ZIP_PATH = OUTPUT_DIR / "kit_bundle.zip"
 
 
-def kit_signature(items: List[KitItem], spacing: float) -> str:
+def kit_signature(items: List[KitItem], spacing: float, print_settings: bool = False) -> str:
     return json.dumps({"items": [i.model_dump() if hasattr(i, "model_dump") else i.dict() for i in items],
-                       "spacing": spacing}, sort_keys=True)
+                       "spacing": spacing, "print_settings": bool(print_settings)}, sort_keys=True)
 
 
-def pack_kit_meshes(items: List[KitItem], spacing: float):
+def pack_kit_meshes(items: List[KitItem], spacing: float, print_settings: bool = False):
     global _last_kit_signature
     # One kit build at a time, with every intermediate file in a private temp folder
     with _kit_lock, tempfile.TemporaryDirectory(dir=OUTPUT_DIR, prefix=".kit_") as tmp:
@@ -594,6 +699,7 @@ def pack_kit_meshes(items: List[KitItem], spacing: float):
             for q_i in range(max(1, item.qty)):
                 instances.append({
                     "name": f"{Path(clean_fname).stem}_{q_i+1}",
+                    "generator": item.generator,
                     "tris": norm_tris,
                     "bodies": bodies,
                     "part_names": item_part_names,
@@ -636,7 +742,8 @@ def pack_kit_meshes(items: List[KitItem], spacing: float):
                     "name": b_names[b_i],
                     "tris": b_tris,
                     "tx": px + bcx,
-                    "ty": py + bcy
+                    "ty": py + bcy,
+                    "settings": recommended_settings(inst["generator"], b_names[b_i]) if print_settings else None
                 })
 
             curr_x += w + spacing
@@ -648,7 +755,10 @@ def pack_kit_meshes(items: List[KitItem], spacing: float):
         write_binary_stl(tmp_kit_stl, final_tris)
 
         tmp_kit_3mf = tmp_dir / "kit_multi_object.3mf"
-        write_multi_object_3mf(tmp_kit_3mf, placed_objects_3mf)
+        if print_settings:
+            write_orca_3mf(tmp_kit_3mf, placed_objects_3mf)
+        else:
+            write_multi_object_3mf(tmp_kit_3mf, placed_objects_3mf)
 
         tmp_zip = tmp_dir / "kit_bundle.zip"
         with zipfile.ZipFile(tmp_zip, "w", zipfile.ZIP_DEFLATED) as zf:
@@ -662,7 +772,7 @@ def pack_kit_meshes(items: List[KitItem], spacing: float):
         os.replace(tmp_kit_stl, KIT_STL_PATH)
         os.replace(tmp_kit_3mf, KIT_3MF_PATH)
         os.replace(tmp_zip, KIT_ZIP_PATH)
-        _last_kit_signature = kit_signature(items, spacing)
+        _last_kit_signature = kit_signature(items, spacing, print_settings)
 
     return KIT_STL_PATH, KIT_3MF_PATH, KIT_ZIP_PATH, len(instances), (plate_x, plate_y, plate_z)
 
@@ -685,6 +795,14 @@ def list_generators():
     for f in files:
         try:
             clean_title = re.sub(r'^\d+_', '', f.stem).replace("_", " ").title()
+            # a generator can name itself with a "// @title ..." line near the top
+            with open(f, "r", encoding="utf-8", errors="ignore") as fh:
+                for _ in range(15):
+                    line = fh.readline()
+                    m = re.match(r'\s*//\s*@title\s+(.+?)\s*$', line)
+                    if m:
+                        clean_title = m.group(1)
+                        break
             result.append({
                 "filename": f.name,
                 "title": clean_title,
@@ -744,7 +862,7 @@ def get_preview_stl(download_name: str = ""):
     return FileResponse(out_stl, media_type="application/octet-stream")
 
 @app.get("/api/preview.3mf")
-def get_preview_3mf(download_name: str = "part.3mf"):
+def get_preview_3mf(download_name: str = "part.3mf", generator: str = "", settings: int = 0):
     """The current preview as a .3MF, with each separate body (e.g. wheel and tire) as its own object."""
     out_stl = OUTPUT_DIR / "preview.stl"
     if not out_stl.exists():
@@ -755,7 +873,7 @@ def get_preview_3mf(download_name: str = "part.3mf"):
     out_3mf = OUTPUT_DIR / "preview.3mf"
     tmp = OUTPUT_DIR / f".tmp_{time.time_ns()}.3mf"
     try:
-        write_split_3mf(tmp, out_stl, Path(safe_name).stem, read_preview_part_names())
+        write_split_3mf(tmp, out_stl, Path(safe_name).stem, read_preview_part_names(), generator=generator, print_settings=bool(settings))
         os.replace(tmp, out_3mf)
     finally:
         if tmp.exists():
@@ -788,7 +906,7 @@ def save_to_library(req: RenderRequest):
 def render_kit(req: KitRequest):
     if not req.items:
         raise HTTPException(status_code=400, detail="Kit cart is empty")
-    kit_stl, _, _, total_parts, dims = pack_kit_meshes(req.items, req.spacing)
+    kit_stl, _, _, total_parts, dims = pack_kit_meshes(req.items, req.spacing, req.print_settings)
     safe_name = re.sub(r'[^a-zA-Z0-9_\-]', '_', req.kit_name.strip() or "Hardware_Kit") + ".stl"
     return {
         "status": "ok",
@@ -827,13 +945,13 @@ def save_kit_to_library(req: KitRequest):
         raise HTTPException(status_code=400, detail="Kit cart is empty")
     # Reuse the last kit render when the cart hasn't changed, instead of rendering every part again
     with _kit_lock:
-        reuse = (_last_kit_signature == kit_signature(req.items, req.spacing)
+        reuse = (_last_kit_signature == kit_signature(req.items, req.spacing, req.print_settings)
                  and KIT_STL_PATH.exists() and KIT_3MF_PATH.exists() and KIT_ZIP_PATH.exists())
     if reuse:
         kit_stl, kit_3mf, zip_path = KIT_STL_PATH, KIT_3MF_PATH, KIT_ZIP_PATH
         total_parts = sum(max(1, i.qty) for i in req.items)
     else:
-        kit_stl, kit_3mf, zip_path, total_parts, _ = pack_kit_meshes(req.items, req.spacing)
+        kit_stl, kit_3mf, zip_path, total_parts, _ = pack_kit_meshes(req.items, req.spacing, req.print_settings)
     base_name = re.sub(r'[^a-zA-Z0-9_\-]', '_', req.kit_name.strip() or "Hardware_Kit")
     try:
         target_dir = LIBRARY_DIR / "Kits"
@@ -1075,3 +1193,64 @@ def delete_printer_profile(name: str):
             data["active"] = None
         _write_profiles(data)
     return data
+
+
+
+# ---------------------------------------------------------------------------
+# Favorite (starred) generators, stored in /output/ui_prefs.json so they follow you to any browser
+# ---------------------------------------------------------------------------
+_prefs_lock = threading.Lock()
+
+
+def _read_prefs() -> Dict[str, Any]:
+    try:
+        data = json.loads(UI_PREFS_FILE.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
+    except FileNotFoundError:
+        return {}
+    except Exception as e:
+        print("Error reading UI prefs:", e)
+        return {}
+
+
+@app.get("/api/favorites")
+def get_favorites():
+    with _prefs_lock:
+        fav = _read_prefs().get("favorites", [])
+    return {"favorites": [f for f in fav if isinstance(f, str)]}
+
+
+@app.post("/api/favorites")
+async def set_favorites(request: Request):
+    body = await request.json()
+    fav = body.get("favorites", []) if isinstance(body, dict) else []
+    fav = [f for f in fav if isinstance(f, str) and re.fullmatch(r"[A-Za-z0-9_\-]+\.scad", f)][:100]
+    with _prefs_lock:
+        data = _read_prefs()
+        data["favorites"] = fav
+        tmp = UI_PREFS_FILE.with_suffix(".json.tmp")
+        tmp.write_text(json.dumps(data, indent=2), encoding="utf-8")
+        os.replace(tmp, UI_PREFS_FILE)
+    return {"favorites": fav}
+
+
+
+# A few simple UI preferences kept on the server (shared across browsers), e.g. the print-settings checkbox
+@app.get("/api/prefs")
+def get_prefs():
+    with _prefs_lock:
+        d = _read_prefs()
+    return {"print_settings_in_3mf": bool(d.get("print_settings_in_3mf", False))}
+
+
+@app.post("/api/prefs")
+async def set_prefs(request: Request):
+    body = await request.json()
+    with _prefs_lock:
+        d = _read_prefs()
+        if isinstance(body, dict) and "print_settings_in_3mf" in body:
+            d["print_settings_in_3mf"] = bool(body["print_settings_in_3mf"])
+        tmp = UI_PREFS_FILE.with_suffix(".json.tmp")
+        tmp.write_text(json.dumps(d, indent=2), encoding="utf-8")
+        os.replace(tmp, UI_PREFS_FILE)
+    return {"print_settings_in_3mf": bool(d.get("print_settings_in_3mf", False))}

@@ -1,3 +1,4 @@
+// @title Enclosures & Plates
 include <BOSL2/std.scad>
 
 /* [1. Enclosure / Mount Type] */
@@ -127,7 +128,7 @@ if (enclosure_type == "project_box") {
                 if (cooling_vents) {
                     for (vx = [-IX*0.28 : 6 : IX*0.28])
                         translate([vx, 0, T/2])
-                            cuboid([2.4, IY * 0.65, T + 4], center = true);
+                            cuboid([2.4, IY * 0.65, T + 4]);
                 }
             }
         }

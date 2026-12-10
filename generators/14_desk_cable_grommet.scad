@@ -1,3 +1,4 @@
+// @title Desk Cable Grommet
 // =============================================================================
 //  14_DESK_CABLE_GROMMET.SCAD — Desk Cable Grommet (Ring + Cap + Retainer)
 // =============================================================================
@@ -181,6 +182,13 @@ module retainer() {
       for (a = [0 : 90 : 270]) retainer_fin(a);
     }
 }
+module retainer_forced() {
+  color(ring_color)
+    union() {
+      retainer_rim();
+      for (a = [0 : 90 : 270]) retainer_fin(a);
+    }
+}
 
 module assembled() {
   ring();
@@ -223,6 +231,10 @@ if (show == "plate") plate();
 else if (show == "assembled") assembled();
 else if (show == "ring") ring();
 else if (show == "cap") cap();
-else if (show == "retainer") retainer();
+else if (show == "retainer") {
+  // with no retainer chosen this used to render nothing; say so and show the press-on retainer it would make
+  if (retainer_style != "press") echo("[SPEC] WARNING: Bottom Retaining Ring Style is None. Showing the press-on retainer; set the style to Press-On to include it with the plate.");
+  retainer_forced();
+}
 
 echo(str("[SPEC] Desk Grommet: Hole ", hole_d, " mm × Desk ", desk_t, " mm | Ring OD ", OD, " mm, ID ", ID_main, " mm | Cap: ", cap_style));

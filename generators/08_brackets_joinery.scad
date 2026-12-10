@@ -1,3 +1,4 @@
+// @title Brackets & Joinery
 include <BOSL2/std.scad>
 
 /* [1. Bracket / Joinery Style] */
@@ -43,6 +44,9 @@ csk_side_arm1 = "inside";
 csk_side_arm2 = "inside";
 
 /* [Hidden] */
+// Edge rounding on the plates: 2 mm, but never more than just under half the plate thickness
+// (a 3 mm plate can't take 2 mm rounding on both edges of a face, so that option failed to render)
+RND = min(2, thick / 2 - 0.05);
 $fn = 48;
 
 L1 = max(15, arm_x);
@@ -110,10 +114,10 @@ if (bracket_type == "l_ribbed") {
         union() {
             // Horizontal Arm 1 along +X (Z=0 is Outside Bottom, Z=T is Inside Top)
             translate([L1/2, 0, T/2])
-                cuboid([L1, W, T], rounding = 2, edges = [TOP+RIGHT, BOTTOM+RIGHT]);
+                cuboid([L1, W, T], rounding = RND, edges = [TOP+RIGHT, BOTTOM+RIGHT]);
             // Vertical Arm 2 along +Z (X=0 is Outside Back, X=T is Inside Face)
             translate([T/2, 0, L2/2])
-                cuboid([T, W, L2], rounding = 2, edges = [TOP+LEFT, TOP+RIGHT]);
+                cuboid([T, W, L2], rounding = RND, edges = [TOP+LEFT, TOP+RIGHT]);
 
             if (gusset_style != "none") {
                 rib_t = max(2.8, T * 0.75);
@@ -216,10 +220,10 @@ if (bracket_type == "l_ribbed") {
 } else if (bracket_type == "corner_3way") {
     difference() {
         union() {
-            cuboid([L1, W, T], rounding = 2, edges = "Z", anchor = BOTTOM+LEFT+FRONT);
-            cuboid([W, L1, T], rounding = 2, edges = "Z", anchor = BOTTOM+LEFT+FRONT);
-            cuboid([T, W, L2], rounding = 2, edges = "Y", anchor = BOTTOM+LEFT+FRONT);
-            cuboid([W, T, L2], rounding = 2, edges = "X", anchor = BOTTOM+LEFT+FRONT);
+            cuboid([L1, W, T], rounding = RND, edges = "Z", anchor = BOTTOM+LEFT+FRONT);
+            cuboid([W, L1, T], rounding = RND, edges = "Z", anchor = BOTTOM+LEFT+FRONT);
+            cuboid([T, W, L2], rounding = RND, edges = "Y", anchor = BOTTOM+LEFT+FRONT);
+            cuboid([W, T, L2], rounding = RND, edges = "X", anchor = BOTTOM+LEFT+FRONT);
         }
         translate([L1 * 0.65, W/2, 0]) plate_hole(T, csk_side_arm1);
         translate([W/2, L1 * 0.65, 0]) plate_hole(T, csk_side_arm1);

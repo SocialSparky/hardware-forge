@@ -49,6 +49,12 @@
   .select-row select { flex: 1; min-width: 0; }
   .custom-pencil { width: auto; padding: 4px 8px; font-size: 0.8rem; line-height: 1; background: #1e293b; border: 1px solid #334155; border-radius: 6px; cursor: pointer; }
   .custom-pencil:hover { background: #334155; }
+  #gen-search-results { display:none; position:absolute; left:0; right:0; top:100%; z-index:50; margin-top:2px; background:#0f172a; border:1px solid #3b82f6; border-radius:6px; max-height:300px; overflow-y:auto; box-shadow:0 6px 18px rgba(0,0,0,0.45); }
+  #gen-search-results .gsr { padding:6px 9px; cursor:pointer; font-size:0.78rem; border-bottom:1px solid #1e293b; }
+  #gen-search-results .gsr:last-child { border-bottom:none; }
+  #gen-search-results .gsr:hover, #gen-search-results .gsr.active { background:#1e3a8a; }
+  #gen-search-results .gsr small { display:block; color:#94a3b8; font-size:0.7rem; margin-top:1px; }
+  #fav-btn.on { color:#fbbf24; border-color:#fbbf24; }
   .fit-badge { margin-left: 6px; padding: 1px 6px; font-size: 0.66rem; font-weight: 600; color: #a7f3d0; background: rgba(16,185,129,0.15); border: 1px solid #10b981; border-radius: 9px; white-space: nowrap; cursor: help; }
   #fit-cal-panel { margin: 0 18px 8px 18px; padding: 10px 12px; background: rgba(15, 23, 42, 0.75); border: 1px solid #10b981; border-radius: 6px; font-size: 0.76rem; color: #d1fae5; }
   #fit-cal-panel select, #fit-cal-panel input { font-size: 0.76rem; padding: 5px 7px; }
@@ -177,7 +183,15 @@
 
   <div class="section">
     <label for="generator-select">1. Select Hardware Category</label>
-    <select id="generator-select" onchange="onGeneratorChange()"></select>
+    <div class="select-row">
+      <select id="generator-select" onchange="onGeneratorChange()"></select>
+      <button type="button" id="fav-btn" class="custom-pencil" onclick="toggleFavorite()" title="Star this category: starred ones are listed first">☆</button>
+    </div>
+    <div style="position:relative; margin-top:6px;">
+      <input type="text" id="gen-search" placeholder="🔍 Search parts (e.g. hinge, M8, 608, TPU)" autocomplete="off"
+        oninput="onGenSearch()" onkeydown="onGenSearchKey(event)" style="font-size:0.8rem; padding:6px 9px;">
+      <div id="gen-search-results"></div>
+    </div>
     <div id="presets-bar" style="display:flex; gap:6px; margin-top:8px; align-items:center;">
       <select id="preset-select" onchange="applyPreset(this.value)" style="flex:1; font-size:0.76rem; padding:5px 7px;">
         <option value="">💾 Saved Part Presets...</option>
@@ -229,6 +243,10 @@
         <input type="number" id="kit-spacing" value="4" min="1" max="30" step="0.5" style="width:65px; padding:4px 6px;">
         <input type="text" id="kit-name" placeholder="Kit Name (e.g. M6_Mounting_Kit)" style="flex:1; padding:4px 8px; font-size:0.78rem;">
       </div>
+      <label class="auto-toggle" style="font-size:0.74rem; margin:2px 0 0;" title="Off: the .3MF has only the shapes, and OrcaSlicer uses your own process settings. On: each part also carries recommended per-object settings (e.g. 4 walls and 100% aligned infill for bolts, soft gyroid for TPU tires), shown in OrcaSlicer's object list where you can change or remove them.">
+        <input type="checkbox" id="print-settings-3mf" onchange="setPrintSettingsPref(this.checked)">
+        <span>Include recommended print settings in the .3MF (OrcaSlicer)</span>
+      </label>
 
       <button class="btn-primary" onclick="renderKitPlate()">🖥️ Arrange & Preview Full Kit on Bed</button>
       <div class="btn-row">
@@ -531,7 +549,8 @@ async function renderKitPlate() {
   const payload = {
     items: kitCart,
     spacing: parseFloat(document.getElementById("kit-spacing").value) || 4.0,
-    kit_name: kitBaseName()
+    kit_name: kitBaseName(),
+    print_settings: printSettingsOn()
   };
 
   try {
@@ -579,7 +598,8 @@ async function saveKitToLibrary() {
   const payload = {
     items: kitCart,
     spacing: parseFloat(document.getElementById("kit-spacing").value) || 4.0,
-    kit_name: kitBaseName()
+    kit_name: kitBaseName(),
+    print_settings: printSettingsOn()
   };
   const res = await fetch("/api/save_kit_to_library", {
     method: "POST",
@@ -643,13 +663,8 @@ async function loadGenerators() {
   const res = await fetch("/api/generators");
   generators = await res.json();
   const sel = document.getElementById("generator-select");
-  sel.innerHTML = "";
-  generators.forEach((g, idx) => {
-    const opt = document.createElement("option");
-    opt.value = idx;
-    opt.textContent = g.title;
-    sel.appendChild(opt);
-  });
+  buildGenSearchIndex();
+  renderGeneratorOptions();
   if (generators.length === 0) return;
   // Land on the printer calibration test print (Gauges & Jigs); if no printer profile exists yet,
   // also open the Calibrate Printer steps so a new setup starts there.
@@ -703,6 +718,7 @@ function onControlUpdated() {
 function onGeneratorChange() {
   const idx = document.getElementById("generator-select").value;
   currentGenerator = generators[idx];
+  updateFavButton();
   const container = document.getElementById("controls-container");
   container.innerHTML = "";
 
@@ -1001,7 +1017,8 @@ async function openSingleInOrca() {
   // Sent as a .3MF so separate bodies (e.g. a wheel and its tire) arrive as separate objects in OrcaSlicer
   const base = custom ? custom.replace(/\.(stl|3mf)$/i, "") : String(lastFilename || "part").replace(/\.stl$/i, "");
   const fname = base + ".3mf";
-  const fileUrl = `${window.location.origin}/api/preview.3mf?download_name=${encodeURIComponent(fname)}`;
+  const fileUrl = `${window.location.origin}/api/preview.3mf?download_name=${encodeURIComponent(fname)}` +
+    (printSettingsOn() ? `&settings=1&generator=${encodeURIComponent(currentGenerator ? currentGenerator.filename : "")}` : "");
   sendToOrca(fileUrl, fname);
 }
 
@@ -1111,13 +1128,161 @@ async function deleteKitRecipe() {
   setStatus(`🗑️ Deleted kit recipe "${name}"`, "#f59e0b");
 }
 
+// ---------------------------------------------------------------------------
+// Optional recommended print settings in the .3MF (off by default; remembered on the server)
+// ---------------------------------------------------------------------------
+function printSettingsOn() {
+  const cb = document.getElementById("print-settings-3mf");
+  return !!(cb && cb.checked);
+}
+async function loadPrefs() {
+  try {
+    const r = await fetch("/api/prefs");
+    if (r.ok) document.getElementById("print-settings-3mf").checked = !!(await r.json()).print_settings_in_3mf;
+  } catch (e) {}
+}
+async function setPrintSettingsPref(on) {
+  try { await fetch("/api/prefs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ print_settings_in_3mf: !!on }) }); } catch (e) {}
+  setStatus(on ? "⚙️ .3MF files will include recommended OrcaSlicer settings for each part" : "⚙️ .3MF files will include only the shapes (OrcaSlicer uses your own settings)", "#93c5fd");
+}
+
+// ---------------------------------------------------------------------------
+// Favorites (starred categories, listed first) and search
+// ---------------------------------------------------------------------------
+let favorites = [];
+let genSearchIndex = [];
+
+async function loadFavorites() {
+  try { const r = await fetch("/api/favorites"); if (r.ok) favorites = (await r.json()).favorites || []; } catch (e) {}
+}
+
+// Starred categories in their own group at the top; every category is still listed below
+function renderGeneratorOptions() {
+  const sel = document.getElementById("generator-select");
+  const keep = sel.value;
+  sel.innerHTML = "";
+  const fav = generators.map((g, i) => [g, i]).filter(([g]) => favorites.includes(g.filename));
+  const addGroup = (label, list, star) => {
+    const grp = document.createElement("optgroup");
+    grp.label = label;
+    list.forEach(([g, i]) => {
+      const o = document.createElement("option");
+      o.value = i;
+      o.textContent = (star ? "★ " : "") + g.title;
+      grp.appendChild(o);
+    });
+    sel.appendChild(grp);
+  };
+  if (fav.length) addGroup("★ Favorites", fav, true);
+  addGroup(fav.length ? "All Categories" : "Categories", generators.map((g, i) => [g, i]), false);
+  if (keep !== "") sel.value = keep;
+}
+
+function updateFavButton() {
+  const b = document.getElementById("fav-btn");
+  if (!b || !currentGenerator) return;
+  const on = favorites.includes(currentGenerator.filename);
+  b.textContent = on ? "★" : "☆";
+  b.classList.toggle("on", on);
+  b.title = on ? "Starred: click to un-star" : "Star this category: starred ones are listed first";
+}
+
+async function toggleFavorite() {
+  if (!currentGenerator) return;
+  const f = currentGenerator.filename;
+  favorites = favorites.includes(f) ? favorites.filter(x => x !== f) : favorites.concat([f]);
+  renderGeneratorOptions();
+  updateFavButton();
+  try {
+    const r = await fetch("/api/favorites", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ favorites }) });
+    if (r.ok) favorites = (await r.json()).favorites;
+  } catch (e) {}
+  setStatus(favorites.includes(f) ? `★ ${currentGenerator.title} starred: it's listed first` : `☆ ${currentGenerator.title} un-starred`, "#fbbf24");
+}
+
+// Search covers each category's name, its settings and every choice in its menus
+// (so "608" finds Wheels via its bearing list, "M8" finds Fasteners)
+function buildGenSearchIndex() {
+  genSearchIndex = generators.map((g, i) => {
+    const bits = [];
+    (g.parameters || []).forEach(p => {
+      bits.push(p.label);
+      (p.options || []).forEach(o => bits.push(String(o.label)));
+    });
+    return { i, title: g.title, file: g.filename, head: (g.title + " " + g.filename.replace(/[_.]/g, " ")).toLowerCase(), bits };
+  });
+}
+
+let genSearchHits = [], genSearchActive = 0;
+function onGenSearch() {
+  const box = document.getElementById("gen-search"), out = document.getElementById("gen-search-results");
+  const q = box.value.trim().toLowerCase();
+  if (!q) { out.style.display = "none"; genSearchHits = []; return; }
+  const words = q.split(/\s+/);
+  genSearchHits = genSearchIndex.map(e => {
+    let score = 0, why = "";
+    for (const w of words) {
+      if (e.head.includes(w)) { score += 10; continue; }
+      const hits = e.bits.filter(t => t.toLowerCase().includes(w));
+      if (!hits.length) return null;                                   // every word must match somewhere
+      const lead = hits.find(t => t.toLowerCase().startsWith(w));      // an option that starts with it ranks higher
+      score += 3 + (lead ? 3 : 0) + Math.min(3, hits.length - 1);
+      if (!why) why = lead || hits[0];
+    }
+    if (favorites.includes(e.file)) score += 1;
+    return { e, score, why };
+  }).filter(Boolean).sort((a, b) => b.score - a.score).slice(0, 10);
+  genSearchActive = 0;
+  out.innerHTML = genSearchHits.length ? genSearchHits.map((h, k) =>
+    `<div class="gsr${k === 0 ? " active" : ""}" onmousedown="pickGenSearch(${k})">${favorites.includes(h.e.file) ? "★ " : ""}${escapeHtml(h.e.title)}` +
+    (h.why ? `<small>matches: ${escapeHtml(h.why.length > 70 ? h.why.slice(0, 70) + "…" : h.why)}</small>` : "") + `</div>`).join("")
+    : `<div class="gsr" style="cursor:default; color:#94a3b8;">No matches</div>`;
+  out.style.display = "block";
+}
+
+function onGenSearchKey(ev) {
+  const out = document.getElementById("gen-search-results");
+  if (ev.key === "Escape") { ev.target.value = ""; onGenSearch(); return; }
+  if (!genSearchHits.length) return;
+  if (ev.key === "ArrowDown" || ev.key === "ArrowUp") {
+    ev.preventDefault();
+    genSearchActive = (genSearchActive + (ev.key === "ArrowDown" ? 1 : -1) + genSearchHits.length) % genSearchHits.length;
+    out.querySelectorAll(".gsr").forEach((d, k) => d.classList.toggle("active", k === genSearchActive));
+  } else if (ev.key === "Enter") {
+    ev.preventDefault();
+    pickGenSearch(genSearchActive);
+  }
+}
+
+function pickGenSearch(k) {
+  const h = genSearchHits[k];
+  if (!h) return;
+  const box = document.getElementById("gen-search");
+  box.value = "";
+  onGenSearch();
+  box.blur();
+  const sel = document.getElementById("generator-select");
+  sel.value = String(h.e.i);
+  sel.dispatchEvent(new Event("change"));   // runs onGeneratorChange() and the visual-panel hooks
+}
+document.addEventListener("click", (ev) => {
+  if (!ev.target.closest || !ev.target.closest("#gen-search, #gen-search-results")) {
+    const out = document.getElementById("gen-search-results");
+    if (out) out.style.display = "none";
+  }
+});
+
 // box_designer.js (printer profiles) loads after this script, so start once the page is ready
 window.addEventListener("DOMContentLoaded", () => {
-  (typeof loadPrinterProfiles === "function" ? loadPrinterProfiles() : Promise.resolve()).finally(() => loadGenerators());
+  Promise.all([
+    (typeof loadPrinterProfiles === "function" ? loadPrinterProfiles() : Promise.resolve()),
+    loadFavorites(),
+    loadPrefs()
+  ]).finally(() => loadGenerators());
 });
 refreshKitRecipes();
 try { initThree(); } catch(e) { console.error(e); }
 </script>
-  <script src="/static/js/box_designer.js?v=1.6.3"></script>
+  <script src="/static/js/box_designer.js?v=1.7.1"></script>
 </body>
 </html>

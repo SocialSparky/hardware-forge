@@ -1,3 +1,4 @@
+// @title Gauges, Jigs & Calibration
 include <BOSL2/std.scad>
 include <BOSL2/screws.scad>
 
@@ -103,7 +104,7 @@ if (gauge_type == "fit_calibration") {
     translate([0, 28, 0]) {
         cuboid([32, 12, 5], rounding = 2, edges = "Z", anchor = BOTTOM);
         translate([-8, 0, 5]) linear_extrude(height = 12) hexagon(id = 8.0);
-        translate([ 8, 0, 5]) cylinder(d = 8.0, h = 12, chamfer2 = 0.5, anchor = BOTTOM);
+        translate([ 8, 0, 5]) cyl(d = 8.0, h = 12, chamfer2 = 0.5, anchor = BOTTOM);
     }
 
 } else if (gauge_type == "bolt_gauge") {
@@ -135,7 +136,7 @@ if (gauge_type == "fit_calibration") {
         cuboid([vl, vw, vh], rounding = 2, edges = "Z", anchor = BOTTOM);
         translate([0, 0, vh])
             rotate([45, 0, 0])
-                cuboid([vl + 4, vw * 0.72, vw * 0.72], center = true);
+                cuboid([vl + 4, vw * 0.72, vw * 0.72]);
         translate([0, 0, -0.1])
             cylinder(d = drill_hole_d, h = vh + 2, anchor = BOTTOM);
     }

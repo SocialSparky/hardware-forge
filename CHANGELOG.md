@@ -28,6 +28,47 @@ All notable changes to **Hardware Forge** are documented in this file.
 - **Bottle & Syringe Clip reworked: 1 to 4 items per bottle.** Choose how many items hang beside the bottle (for example one syringe with its plunger in, or a syringe and plunger separately), each with its own diameter. The spacing is worked out from the bottle and item sizes: a Bottle Body Diameter setting (the wider part below the neck that the items hang beside) and a Clearance to the Bottle setting make sure the items hang clear of the body, and Arm Length on Auto uses the shortest arms that clear the body and keep a set gap between neighboring clips, and fans the items out above the bottle with each mouth facing away from it. The SPEC line and the visual give each item's distance from the bottle center. A manual arm length that makes clips overlap, or pushes the items against the bottle body, gives a warning with the length that fits. Note: the old "syringe outer/inner" and per-arm settings are replaced, so saved presets for this generator need re-saving.
 - **Gusset L-Bracket now warns** when the gusset blocks a screw hole, giving the base length or wall height that clears it.
 - **The app now opens on the calibration test print** instead of Fasteners. If no printer profile exists yet, the Calibrate Printer steps open with it.
+- **New generator: 23 Aluminum Extrusion Accessories** for 2020 (incl. V-Slot), 3030 and 4040 profiles:
+  - **T-nuts:** slide-in and twist-in. Each holds the screw with a pressed-in metal nut, a heat-set insert, a printed thread or a plain hole. If the chosen method doesn't fit, it picks the next one that does and says so.
+  - **Corner bracket** with alignment keys that sit in the slots, end cap, slot cover strip, cable clip and panel clip.
+  - **Slot opening and lip overrides,** for brands that differ from the standard sizes.
+- **New generator: 24 Feet & Bumpers:**
+  - **Dome bumpers and round or square feet.** Stick-on, countersunk screw or magnet-pocket backs.
+  - **Leg caps / chair tips** for round or rectangular legs, with grip ribs and an optional felt recess.
+  - **Leveling feet:** a threaded foot, a screw-on receiver plate and a knurled lock nut.
+- **New generator: 25 Latches & Snap-Fits:**
+  - **Snap-fit hook + catch.** Printed on its side, and the spec line computes the arm's bending strain with a warning above what PLA or PETG takes.
+  - **Sliding barrel bolt:** housing, bolt, keeper and a press-in knob peg.
+  - **Turn button, magnet holder** (1–4 magnets with crush ribs, optional pair) **and friction bump catch.**
+- Visual panels for all three new generators. Every generator except Install Tools, which keeps its tool reference card, now has one.
+- **Search and favorites.** A search box above the category picker looks through every generator's name, settings and options, so "608" finds Wheels & Pulleys and "M8" finds Fasteners; arrow keys and Enter pick a result. The ☆ button stars a category; starred ones are listed first. Favorites are stored on the server in `output/ui_prefs.json`.
+- **Optional recommended print settings in the .3MF** (off by default). A checkbox in the kit panel adds per-object OrcaSlicer settings to every .3MF the app makes (single parts, kits and Send to Orca):
+  - 4 walls with 100% aligned-rectilinear infill at 0° for bolts and nuts
+  - soft gyroid infill for TPU tires and feet
+  - stronger infill for gears, wheels and tools
+  OrcaSlicer shows them as per-object overrides that you can change or remove. The choice is remembered on the server.
+- Generators can name themselves with a `// @title` line, and all 25 now have proper names (e.g. "Latches & Snap-Fits", "Wheels & Pulleys").
+
+### Fixed
+- **Broken (non-manifold) meshes:** every generator was checked with the 2026 engine on its defaults and with the first and last choice of every menu (about 950 combinations). These are all now clean, sealed meshes:
+  - **Fan Grill:** 840 broken edges, from the louver hoods meeting the plate.
+  - **Clamps:** the split bolt (the same fixes as Fasteners got), the C-clamp screw boss, and the snap clip's screw hole.
+  - **Boxes:** slivers along the rim.
+  - **Plant Pot Grid:** most pattern and part-count combinations.
+  - **Shelf Pin:** the bevel is now built in layers, not with Minkowski.
+  - **Install Tools:** the screwdriver handle, which fell apart into pieces.
+  - **Fasteners:** a nut without chamfers.
+- **Parts that printed loose:**
+  - Boxes: the drawer's lip-pull handle sat 0.1 mm off the drawer.
+  - Install Tools: the socket grip ribs floated in the bit socket.
+  - Clamps: the ratchet clip had a keeper bar joined to nothing. It has been removed, and that design needs a rethink.
+- **Settings that failed to render:**
+  - Brackets at 3 mm thickness: the rounding was larger than the plate.
+  - Desk Grommet: "Retainer Only" with no retainer chosen.
+  - Plant Pot Grid: asking for part 4 of a 2-part grid.
+- **The C-clamp's screw boss** hung 2 mm below the build plate. It is now flattened at the bed.
+- **Gusset L-Bracket:** rounded edges no longer fall back to a slow method. Same shape, about 3× faster.
+- **Settings the shape library silently ignored:** chamfers on several round parts now actually appear. The hex nuts on the Spacers' male/female standoff and on the adjustable wrench now use their intended size; they were always coming out at the standard M6 size.
 
 ## [v1.4.0] - 2026-12-09
 ### Added

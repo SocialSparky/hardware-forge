@@ -1,3 +1,4 @@
+// @title Dowels
 // =====================================================================
 //  20_DOWELS.SCAD — Parametric Split-Half Flat-Printed Dowel Generator
 //  Prints flat on the build plate for maximum XY shear/bending strength!

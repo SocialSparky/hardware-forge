@@ -1,3 +1,4 @@
+// @title Plant Pot Grid
 // ============================================================
 //  16_PLANT_POT_GRID.SCAD — Plant Pot Soil Guard & Cat-Proof Grid
 // ============================================================
@@ -95,6 +96,9 @@ r_in   = rc > 0 ? rc + inner_rim_w : 0;
 r_out  = R - rim_w;
 span   = 360 / parts;
 eps    = 0.01;
+// How far the pattern, split-edge strips and spokes reach into the rims. It used to be eps (0.01 mm),
+// which put their edges almost (not exactly) on the rim faces and left broken slivers in the mesh.
+RIM_OVERLAP = 0.5;
 
 assert(r_out > r_in + cell_size / 2, "Rims/center hole too large for outer diameter");
 echo(str("[SPEC] Plant Pot Grid: Ø", outer_d, " mm (Stem Hole Ø", center_d, " mm) | Pattern: ", pattern, " | Parts: ", parts));
@@ -168,10 +172,23 @@ module slits2d() {
 module spokes2d() {
     if (spokes_count > 0)
         intersection() {
-            ring2d(max(0, r_in - eps), r_out + eps);
+            // a different overlap from the pattern's, so spoke ends never sit on the pattern's edge
+            ring2d(max(0, r_in - RIM_OVERLAP / 2), r_out + RIM_OVERLAP / 2);
             for (k = [0 : spokes_count - 1])
                 rotate(spoke_angle + k * 360 / spokes_count)
                     translate([0, -spoke_w / 2]) square([2 * R, spoke_w]);
+        }
+}
+
+// Solid strips along both sides of the side stem slot, so pattern bits next to the slot stay attached
+module stem_strips() {
+    if (stem_slot && split_edge_w > 0)
+        intersection() {
+            ring2d(max(0, r_in - RIM_OVERLAP), r_out + RIM_OVERLAP);
+            rotate(stem_slot_angle) union() {
+                translate([0, stem_slot_w / 2]) square([2 * R, split_edge_w]);
+                translate([0, -stem_slot_w / 2 - split_edge_w]) square([2 * R, split_edge_w]);
+            }
         }
 }
 
@@ -220,7 +237,7 @@ module pattern_solid() {
 
 module pattern_plate() {
     intersection() {
-        ring2d(max(0, r_in - eps), r_out + eps);
+        ring2d(max(0, r_in - RIM_OVERLAP), r_out + RIM_OVERLAP);
         if (alt_orient && spokes_count > 1)
             union() {
                 for (s = [0 : spokes_count - 1])
@@ -265,7 +282,7 @@ module clip2d(i) {
 module edge_strips(i) {
     if (parts > 1 && split_edge_w > 0)
         intersection() {
-            ring2d(max(0, r_in - eps), r_out + eps);
+            ring2d(max(0, r_in - RIM_OVERLAP), r_out + RIM_OVERLAP);
             union() {
                 rotate(i * span) translate([0, split_gap / 2]) square([2 * R, split_edge_w]);
                 rotate(i * span + span) translate([0, -split_gap / 2 - split_edge_w]) square([2 * R, split_edge_w]);
@@ -294,14 +311,44 @@ module pegs(i) {
         ring_pegs(i, rc + inner_rim_w / 2, min(feet_d, inner_rim_w), 0);
 }
 
+// Removes specks narrower than 0.05 mm, left where a pattern cell just touches a rim or cut
+// (they extrude into zero-volume fragments that mesh checkers flag)
+// It grows back 0.005 mm less than it shrinks, so a thin neck it cuts can't regrow into a
+// single-point touch (which extrudes into a broken edge).
+module despeck() { offset(delta = 0.02) offset(delta = -0.025) children(); }
+
+// Built as ONE extrusion of everything (pattern, strips, spokes, rims) at full rim height, with the space
+// above the plate between the rims cut away (and above the spokes, if they're shorter than the rims).
+// Separate extrusions that overlap in the same plane, or that are stacked at the same height, left
+// broken fragments in the mesh; one solid and one cut can't.
+SPOKE_H = min(max(spoke_h, plate_t), rimH);
+CUT_CLEAR = 0.3;
 module part(i) {
     union() {
-        linear_extrude(plate_t)
-            clip2d(i) union() { pattern_plate(); edge_strips(i); }
-        if (spokes_count > 0)
-            linear_extrude(max(spoke_h, plate_t)) clip2d(i) spokes2d();
-        linear_extrude(rimH)
-            clip2d(i) rims2d();
+        difference() {
+            linear_extrude(rimH)
+                union() {
+                    despeck() clip2d(i) union() {
+                        pattern_plate();
+                        edge_strips(i);
+                        stem_strips();
+                    }
+                    if (spokes_count > 0) clip2d(i) spokes2d();
+                    clip2d(i) rims2d();
+                }
+            // Above the plate, between the rims (spokes kept up to their own height). The cut stays 0.3 mm
+            // clear of the rims and spokes, so its walls never lie on theirs (rims end up 0.3 mm thicker
+            // above the plate, spokes 0.6 mm wider).
+            if (rimH > plate_t)
+                translate([0, 0, plate_t]) linear_extrude(rimH)
+                    difference() {
+                        ring2d(r_in + CUT_CLEAR, r_out - CUT_CLEAR);
+                        if (spokes_count > 0 && SPOKE_H > plate_t) offset(delta = CUT_CLEAR) spokes2d();
+                    }
+            if (spokes_count > 0 && SPOKE_H > plate_t && SPOKE_H < rimH)
+                translate([0, 0, SPOKE_H]) linear_extrude(rimH)
+                    intersection() { ring2d(r_in + CUT_CLEAR, r_out - CUT_CLEAR); offset(delta = CUT_CLEAR) spokes2d(); }
+        }
         pegs(i);
     }
 }
@@ -317,7 +364,9 @@ module layout() {
         }
     } else {
         idx = view == "part1" ? 0 : view == "part2" ? 1 : view == "part3" ? 2 : 3;
-        if (idx < parts) part(idx);
+        // asking for a part the grid doesn't have (e.g. part 4 of a 2-part grid) used to render nothing
+        if (idx >= parts) echo(str("[SPEC] WARNING: This grid has only ", parts, " part", parts > 1 ? "s" : "", ", so part ", idx + 1, " doesn't exist; showing part ", parts, "."));
+        part(min(idx, parts - 1));
     }
 }
 

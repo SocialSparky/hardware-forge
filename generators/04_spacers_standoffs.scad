@@ -1,3 +1,4 @@
+// @title Spacers, Standoffs & Bushings
 include <BOSL2/std.scad>
 include <BOSL2/screws.scad>
 
@@ -100,11 +101,11 @@ if (spacer_type == "unthreaded_round") {
             circle(d = bore_d);
         }
 } else if (spacer_type == "female_hex") {
-    nut(spec = spec_str, shape = "hex", width = od, thickness = height, bevel = true, anchor = BOTTOM);
+    nut(spec = spec_str, shape = "hex", nutwidth = od, thickness = height, bevel = true, anchor = BOTTOM);
 } else if (spacer_type == "female_round") {
     // Round Knurled/Smooth Female Threaded Standoff
     difference() {
-        cylinder(d = od, h = height, chamfer = 0.5, anchor = BOTTOM);
+        cyl(d = od, h = height, chamfer = 0.5, anchor = BOTTOM);
         down(0.1)
             screw(spec = spec_str, tolerance = (unit_system == "metric" ? "6h" : "3A"), head = "none", length = height + 0.2, thread = true, bevel = false, anchor = BOTTOM);
     }
@@ -141,7 +142,7 @@ if (spacer_type == "unthreaded_round") {
                 }
     }
 } else if (spacer_type == "male_female_hex") {
-    nut(spec = spec_str, shape = "hex", width = od, thickness = height, bevel = true, anchor = BOTTOM);
+    nut(spec = spec_str, shape = "hex", nutwidth = od, thickness = height, bevel = true, anchor = BOTTOM);
     up(height)
         screw(spec = spec_str, tolerance = (unit_system == "metric" ? "6h" : "3A"), head = "none", length = stud_length, bevel = true, anchor = BOTTOM);
 }

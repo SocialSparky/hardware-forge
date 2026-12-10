@@ -1,3 +1,4 @@
+// @title Clamps & Mounts
 include <BOSL2/std.scad>
 include <BOSL2/screws.scad>
 
@@ -147,8 +148,11 @@ module sf_trim(R, len, chamfer_bottom, chamfer_top) {
   r0 = R - T_DEPTH;
   Rv = R + 0.5;
   c  = Rv - r0;
-  bottom = chamfer_bottom ? [[r0, 0], [Rv, c]]          : [[Rv, 0]];
-  top    = chamfer_top    ? [[Rv, len - c], [r0, len]]  : [[Rv, len]];
+  // Chamfers end 0.2 mm inside the thread core, so the chamfer cone crosses the core cylinder
+  // instead of ending exactly on its edge (an exact match leaves non-manifold slivers at the tip).
+  d = 0.2;
+  bottom = chamfer_bottom ? [[r0 - d, 0], [Rv, c + d]]          : [[Rv, 0]];
+  top    = chamfer_top    ? [[Rv, len - c - d], [r0 - d, len]]  : [[Rv, len]];
   rotate_extrude($fn = N_QUAL)
     polygon(concat([[0, 0]], bottom, top, [[0, len]]));
 }
@@ -220,28 +224,28 @@ module sf_bolt_printed(L_shank, style_mode = "split") {
   if (style_mode == "flat") {
     translate([0, 0, flat_t / 2])
       intersection() {
-        rotate([0, 90, 0]) sf_bolt_vertical(L_shank);
+        rotate([0, 90, 0]) rotate([0, 0, 180 / N_QUAL]) sf_bolt_vertical(L_shank);
         translate([-1, -big / 2, -flat_t / 2]) cube([bolt_l + 2, big, flat_t]);
       }
   } else {
+    // One step-shaped cutter per half (full-height head, flattened shaft), drawn as a single outline.
+    // The step sits 0.3 mm inside the head rather than exactly on its face, and there is no seam
+    // between two boxes: both exact matches leave non-manifold slivers in the mesh.
+    xs = max(0, hh - 0.3);
     // Upper half (z >= 0)
     translate([0, -split_off, 0])
       intersection() {
-        rotate([0, 90, 0]) sf_bolt_vertical(L_shank);
-        union() {
-          translate([-1, -big / 2, 0]) cube([hh + 1, big, big]);
-          translate([hh, -big / 2, 0]) cube([L_shank + 1, big, half_h]);
-        }
+        rotate([0, 90, 0]) rotate([0, 0, 180 / N_QUAL]) sf_bolt_vertical(L_shank);
+        rotate([90, 0, 0]) linear_extrude(height = big, center = true)
+          polygon([[-1, 0], [bolt_l + 1, 0], [bolt_l + 1, half_h], [xs, half_h], [xs, big], [-1, big]]);
       }
-    // Lower half (z <= 0 rotated 180° around X)
+    // Lower half (z <= 0, turned over so it also prints flat side down)
     translate([0, split_off, 0])
       rotate([180, 0, 0])
       intersection() {
-        rotate([0, 90, 0]) sf_bolt_vertical(L_shank);
-        union() {
-          translate([-1, -big / 2, -big]) cube([hh + 1, big, big]);
-          translate([hh, -big / 2, -half_h]) cube([L_shank + 1, big, half_h]);
-        }
+        rotate([0, 90, 0]) rotate([0, 0, 180 / N_QUAL]) sf_bolt_vertical(L_shank);
+        mirror([0, 0, 1]) rotate([90, 0, 0]) linear_extrude(height = big, center = true)
+          polygon([[-1, 0], [bolt_l + 1, 0], [bolt_l + 1, half_h], [xs, half_h], [xs, big], [-1, big]]);
       }
     // Living hinge strip between the two head halves
     hx0 = hh * 0.15;
@@ -386,8 +390,10 @@ module drill_mounting_hole(pos_x, top_y, z_mid, depth_down) {
                 cylinder(d1 = csk_d, d2 = hole_d, h = csk_h + 0.05);
             }
         }
-        rotate([-90, 0, 0])
-            cylinder(d = countersink_holes ? (csk_d + 0.4) : (hole_d + 0.4), h = max(D, HY) * 0.45);
+        // Clearance above the screw head starts 0.3 mm down, so it crosses the spot where a tube's inner
+        // circle just touches the base instead of grazing it (a tangent touch leaves broken slivers)
+        translate([0, -0.3, 0]) rotate([-90, 0, 0])
+            cylinder(d = countersink_holes ? (csk_d + 0.4) : (hole_d + 0.4), h = max(D, HY) * 0.45 + 0.3);
     }
 }
 
@@ -434,10 +440,9 @@ if (clamp_type == "worm_band") {
                     [4.2, 1.4], [4.2, 2.7], [3.0, 1.4],
                     [1.6, 1.4], [1.6, 2.7], [0.4, 1.4], [0, 1.4]
                 ]);
-                difference() {
-                    translate([0, 0]) square([8.0, 7.6]);
-                    translate([-0.5, 1.4]) square([9.0, 3.8]);
-                }
+                // (A keeper bar above the strap used to be drawn here, but it wasn't joined to anything and
+                // printed as a loose separate piece, so it has been removed.)
+                square([8.0, 1.4]);
             }
         }
 
@@ -525,9 +530,15 @@ if (clamp_type == "worm_band") {
                     translate([beam_w/2 + 2, 0])
                         offset(r = 3) square([throat + 4, jaw_open], center = true);
                 }
-            translate([outer_w/2 - 9, jaw_open/2 + beam_w/2, thick/2])
-                rotate([-90, 0, 0])
-                    cylinder(d = thick * 1.35, h = beam_w, center = true);
+            // Screw boss: runs 0.3 mm past the frame's outer edge (an end face lying exactly in that edge,
+            // across its rounded corner, leaves broken slivers), and is flattened at the build plate
+            // (it is wider than the frame is thick, so it used to hang below the bed).
+            intersection() {
+                translate([outer_w/2 - 9, jaw_open/2 + beam_w/2 + 0.15, thick/2])
+                    rotate([-90, 0, 0])
+                        cylinder(d = thick * 1.35, h = beam_w + 0.3, center = true);
+                translate([-outer_w, -outer_h, 0]) cube([2 * outer_w, 2 * outer_h, 2 * thick]);
+            }
         }
         translate([outer_w/2 - 9, jaw_open/2 + beam_w/2, thick/2])
             rotate([90, 0, 0])
@@ -536,7 +547,7 @@ if (clamp_type == "worm_band") {
 
     screw_len = jaw_open + beam_w + 6;
     translate([outer_w/2 + 24, 0, 0]) {
-        cylinder(d = 26, h = 12, chamfer = 1.2, anchor = BOTTOM);
+        cyl(d = 26, h = 12, chamfer = 1.2, anchor = BOTTOM);
         for (a = [0 : 20 : 340])
             rotate([0, 0, a])
             translate([13, 0, 6])

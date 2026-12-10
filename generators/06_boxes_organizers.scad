@@ -1,3 +1,4 @@
+// @title Boxes & Organizers
 include <BOSL2/std.scad>
 
 /* [1. Container Category & Render Mode] */
@@ -278,8 +279,10 @@ module compartment_cutouts(inner_w, inner_d, inner_r, height, wall, c_count, r_c
 
     union() {
         if (top_relief > 0) {
+            // 0.2 mm wider than the inside of the box on each side: an exact match puts its walls in the
+            // same planes as the compartment cuts, which leaves paper-thin broken slivers along the rim
             translate([0, 0, height - top_relief])
-                cuboid([inner_w, inner_d, top_relief + 2], rounding = inner_r, edges = "Z", anchor = BOTTOM);
+                cuboid([inner_w + 0.4, inner_d + 0.4, top_relief + 2], rounding = inner_r + 0.2, edges = "Z", anchor = BOTTOM);
         }
 
         mirror([0, flip_y ? 1 : 0, 0])
@@ -331,7 +334,8 @@ module drawer_front_handle(d_w, d_h, wall_t, h_style) {
     pull_d = max(8, min(14, d_h * 0.45));
 
     if (h_style == "lip_pull") {
-        translate([0, -0.1, 0])
+        // sunk 0.4 mm into the drawer front so it's joined to it (it used to sit 0.1 mm in front and print loose)
+        translate([0, 0.4, 0])
         difference() {
             cuboid([pull_w, pull_d, min(d_h * 0.55, 14)], rounding = 3, edges = [FRONT+LEFT, FRONT+RIGHT], anchor = BOTTOM+BACK);
             translate([0, -2.2, -0.1])
@@ -351,7 +355,7 @@ module drawer_front_handle(d_w, d_h, wall_t, h_style) {
         translate([0, 0, knob_z])
         rotate([90, 0, 0]) {
             cylinder(d1 = 10, d2 = 7, h = 4, anchor = BOTTOM);
-            up(4) cylinder(d1 = 7, d2 = 12, h = 4.5, chamfer2 = 1.0, anchor = BOTTOM);
+            up(4) cyl(d1 = 7, d2 = 12, h = 4.5, chamfer2 = 1.0, anchor = BOTTOM);
         }
     } else if (h_style == "label_pull") {
         frame_w = min(d_w - 6, max(20, d_w * 0.72));
@@ -513,7 +517,7 @@ if (box_style == "organizer_tray") {
                 }
                 translate([0, D/2, H_base])
                     rotate([45, 0, 0])
-                        cuboid([seg_len + pip_gap * 2.0, 1.4, 1.4], center = true);
+                        cuboid([seg_len + pip_gap * 2.0, 1.4, 1.4]);
             }
 
             // Uncut Inward Locking Cones on Base Outer Knuckles
@@ -522,7 +526,7 @@ if (box_style == "organizer_tray") {
                 stud_h = hinge_r * 0.52;
                 translate([kx - side*(seg_len/2 - 0.2), D/2 + hinge_r, H_base])
                     rotate([0, side < 0 ? 90 : -90, 0])
-                        cylinder(r1 = hinge_r * 0.55, r2 = hinge_r * 0.28, h = stud_h + 0.2, chamfer2 = 0.3);
+                        cyl(r1 = hinge_r * 0.55, r2 = hinge_r * 0.28, h = stud_h + 0.2, chamfer2 = 0.3, anchor = BOTTOM);
             }
         }
     }
@@ -594,7 +598,7 @@ if (box_style == "organizer_tray") {
                             cylinder(r = hinge_r + swing_cl, h = seg_len + pip_gap * 2.5, center = true);
                     translate([kx, -D/2, H_slim])
                         rotate([45, 0, 0])
-                            cuboid([seg_len + pip_gap * 2.5, 1.4, 1.4], center = true);
+                            cuboid([seg_len + pip_gap * 2.5, 1.4, 1.4]);
                 }
 
                 // Snap-Together Detent Sockets + Lead-in Ramp + Center Flex Slot
@@ -614,7 +618,7 @@ if (box_style == "organizer_tray") {
                     }
                 }
                 translate([0, -D/2 - hinge_r, H_slim])
-                    cuboid([1.2, hinge_r * 2.2, hinge_r * 2.4], center = true);
+                    cuboid([1.2, hinge_r * 2.2, hinge_r * 2.4]);
             }
         }
     }

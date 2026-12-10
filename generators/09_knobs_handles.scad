@@ -1,3 +1,4 @@
+// @title Knobs & Handles
 include <BOSL2/std.scad>
 include <BOSL2/screws.scad>
 
@@ -79,7 +80,7 @@ if (knob_type == "star_knob") {
     difference() {
         union() {
             if (collar_h > 0) {
-                cylinder(d = max(nut_af * 1.45, OD * 0.45), h = collar_h + 1, chamfer1 = 0.6, anchor = BOTTOM);
+                cyl(d = max(nut_af * 1.45, OD * 0.45), h = collar_h + 1, chamfer1 = 0.6, anchor = BOTTOM);   // cyl(): BOSL2 cylinder() has no chamfer1
             }
             up(collar_h)
             linear_extrude(height = grip_h) {
@@ -104,7 +105,7 @@ if (knob_type == "star_knob") {
             if (collar_h > 0)
                 cylinder(d = max(nut_af * 1.45, OD * 0.48), h = collar_h + 1, chamfer1 = 0.6, anchor = BOTTOM);
             up(collar_h) {
-                cylinder(d = OD, h = grip_h, chamfer = 1.0, anchor = BOTTOM);
+                cyl(d = OD, h = grip_h, chamfer = 1.0, anchor = BOTTOM);
                 for (a = [0 : 12 : 348])
                     rotate([0, 0, a])
                     translate([OD/2, 0, grip_h/2])
@@ -133,13 +134,13 @@ if (knob_type == "star_knob") {
     difference() {
         union() {
             hull() {
-                translate([-span/2, clearance_h, 0]) cylinder(d = bar_d, h = bar_d, chamfer = 1.5, anchor = BOTTOM);
-                translate([ span/2, clearance_h, 0]) cylinder(d = bar_d, h = bar_d, chamfer = 1.5, anchor = BOTTOM);
+                translate([-span/2, clearance_h, 0]) cyl(d = bar_d, h = bar_d, chamfer = 1.5, anchor = BOTTOM);
+                translate([ span/2, clearance_h, 0]) cyl(d = bar_d, h = bar_d, chamfer = 1.5, anchor = BOTTOM);
             }
             for (sx = [-span/2, span/2]) {
                 hull() {
-                    translate([sx, 0, 0]) cylinder(d = bar_d * 1.25, h = bar_d, chamfer = 1.0, anchor = BOTTOM);
-                    translate([sx, clearance_h, 0]) cylinder(d = bar_d, h = bar_d, chamfer = 1.5, anchor = BOTTOM);
+                    translate([sx, 0, 0]) cyl(d = bar_d * 1.25, h = bar_d, chamfer = 1.0, anchor = BOTTOM);
+                    translate([sx, clearance_h, 0]) cyl(d = bar_d, h = bar_d, chamfer = 1.5, anchor = BOTTOM);
                 }
             }
         }

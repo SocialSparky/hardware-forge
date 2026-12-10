@@ -1,3 +1,4 @@
+// @title Hinges
 // =====================================================================
 //  22_HINGES.SCAD — Parametric Butt Hinges
 //  Print-in-place (45° cone pivots, no pin to insert) or separate leaves

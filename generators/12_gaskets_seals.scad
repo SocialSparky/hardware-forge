@@ -1,3 +1,4 @@
+// @title Gaskets & Seals
 include <BOSL2/std.scad>
 
 /* [1. Gasket / Seal Style] */
@@ -196,7 +197,7 @@ if (gasket_type == "flange_bolt_circle") {
     difference() {
         union() {
             // Bottom outer flange (sits flat on Z=0)
-            cylinder(d = flange_od, h = flange_h, chamfer1 = 0.6, anchor = BOTTOM);
+            cyl(d = flange_od, h = flange_h, chamfer1 = 0.6, anchor = BOTTOM);
             // Center panel-hole neck (sits inside knockout hole)
             up(flange_h)
                 cylinder(d = p_od, h = groove_h, anchor = BOTTOM);

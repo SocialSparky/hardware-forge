@@ -1,3 +1,4 @@
+// @title Fasteners (Bolts, Nuts, Washers & Pins)
 // =====================================================================
 //  01_FASTENERS.SCAD — Powered by the Split & Fold Bolt Engine
 //  Strong bolts printed lying on the plate (M3 - M24), nuts, washers & optional tools!
@@ -239,7 +240,8 @@ module hex_body(s, h) {
   t  = (E - rc) * tan(30);
   intersection() {
     cylinder(d = e, h = h, $fn = 6);
-    rotate_extrude($fn = N)
+    // turned half a facet so none of its vertices sits exactly on the middle of a hex flat
+    rotate([0, 0, 180 / N]) rotate_extrude($fn = N)
       polygon([[0, 0], [rc, 0], [E, t], [E, h - t], [rc, h], [0, h]]);
   }
 }
@@ -366,7 +368,9 @@ module nut() {
   H  = NUT_BODY_H;
   difference() {
     nut_body(H);
-    thread_raw(Rn, H);
+    // 1 mm longer than the nut at both ends, so the thread cutter's end caps are well clear of its faces
+    // (without the chamfers, an end cap near a face left a zero-size broken sliver)
+    translate([0, 0, -1]) thread_raw(Rn, H + 2);
     if (chamfer_nut) {
       translate([0, 0, -eps])
         cylinder(r1 = Rn + 0.2, r2 = r0 - 0.01, h = c, $fn = N);
