@@ -2,7 +2,7 @@
 
 All notable changes to **Hardware Forge** are documented in this file.
 
-## [v1.5.0] - Unreleased
+## [v1.5.0] - 2026-12-10
 
 ### Added
 - **Printer Profiles (fit calibration).** A new **Printer Calibration Test Print** in Gauges & Jigs (now the default there) is a plate with nine holes, labelled 0.00–0.50 mm gap per side, plus a 10 mm test peg. You note the tightest hole the peg stays in (snug) and the first one it spins freely in (free), and save them as a named profile from the new 🖨️ bar at the top of the left panel, next to Auto-Preview (📏 Calibrate Printer, ✏️ edit, 🗑️ delete). The active profile is stored on the server in `output/printer_profiles.json`, so it stays set across browsers and restarts.
