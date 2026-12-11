@@ -36,10 +36,10 @@ pad_thickness = 0;
 pad_desk_edge = false;
 
 /* [2. Clamp] */
-// How It Locks On [wedge:Tap-In Wedge (No Screw — Self-Locking 1:10 Taper), bolt:Big Printed Thumb Bolt + Captive Nut (Like the Original)]
+// How It Locks On [wedge:Tap-In Wedge (No Screw — Self-Locking 1:10 Taper), bolt:Big Printed Thumb Bolt + Captive Nut]
 clamp_lock = "wedge";
 
-// Thumb Bolt Size [M16:M16 (Like the Original), 5/8-11:5/8"-11, M20:M20, 3/4-10:3/4"-10] @show_if(clamp_lock=bolt)
+// Thumb Bolt Size [M16:M16, 5/8-11:5/8"-11, M20:M20, 3/4-10:3/4"-10] @show_if(clamp_lock=bolt)
 bolt_size = "M16";
 
 // Jaw Depth — How Far the Clamp Reaches Onto the Desk (Keep It Short of Any Frame Rail Under the Top) [20:20 mm (~3/4"), 25:25 mm (~1"), 30:30 mm (~1-3/16"), 35:35 mm (~1-3/8"), 40:40 mm (~1-9/16"), 50:50 mm (~2"), 60:60 mm (~2-3/8")]
@@ -49,7 +49,7 @@ jaw_depth = 35;
 clamp_width = 0;
 
 /* [3. Wheel & Axle] */
-// Wheel Diameter (mm) [30:30 mm (~1-3/16"), 40:40 mm (~1-9/16") — Like the Original, 50:50 mm (~2"), 60:60 mm (~2-3/8"), 75:75 mm (~3")]
+// Wheel Diameter (mm) [30:30 mm (~1-3/16"), 40:40 mm (~1-9/16"), 50:50 mm (~2"), 60:60 mm (~2-3/8"), 75:75 mm (~3")]
 wheel_od = 40;
 
 // Wheel Width (mm) [12:12 mm (~1/2"), 15:15 mm (~5/8"), 20:20 mm (~3/4"), 25:25 mm (~1")]
@@ -64,20 +64,23 @@ tire_thickness = 4;
 // Tire Grip — How Much Smaller the Tire Is Inside Than the Rim [0.01:1% (Easy On), 0.02:2% (Default), 0.03:3% (Tight)] @show_if(tire=tpu)
 tire_grip = 0.02;
 
-// Axle [pin16:Printed Axle Pin M16 (~5/8") + Snap Clip — Chunky Like the Original, pin20:Printed Axle Pin M20 (~3/4") + Snap Clip, b608_m8:2× 608 Skate Bearings on an M8 Bolt, b608_516:2× 608 Skate Bearings on a 5/16" Bolt]
+// Axle [pin16:Printed Axle Pin M16 (~5/8") + Snap Clip (Chunky — Recommended), pin20:Printed Axle Pin M20 (~3/4") + Snap Clip, b608_m8:2× 608 Skate Bearings on an M8 Bolt, b608_516:2× 608 Skate Bearings on a 5/16" Bolt]
 axle = "pin16";
 
 /* [4. Shims & Parts] */
-// Desk-Edge Shims — Slip Between the Desk Edge and the Clamp to Push the Wheel Harder Into the Wall [0:None, 1:1, 2:2, 3:3, 4:4]
-shim_count = 2;
-
-// Shim Thickness [0.5:0.5 mm (~1/64"), 1:1 mm (~1/32"), 2:2 mm (~5/64")] @show_if(shim_count=1|2|3|4)
-shim_thickness = 1;
-
-// Which Part(s) to Print [all:Everything, clamp:Clamp Only, lock:Wedge / Bolt Pad Only, wheel:Wheel Only, tire:TPU Tire Only, shims:Shims Only]
+// Which Part(s) to Print [all:Everything, set:Clamp + Wedge (or Bolt Pad — Follows How It Locks On), clamp:Clamp Only, lock:Wedge (or Bolt Pad) Only, shims:Shims Only, wheel:Wheel Only (Hard Wheel, or the Rim for a TPU Tire), wheel_tire:Wheel + TPU Tire, tire:TPU Tire Only]
 parts = "all";
 
+// Desk-Edge Shims — U-Shaped Plates That Slip Between the Desk Edge and the Clamp to Push the Wheel Harder Into the Wall (Their End Tabs Hook Around the Clamp) [0:None, 1:1, 2:2, 3:3, 4:4]
+shim_count = 2;
+
+// Shim Thickness (Up to 4 mm of Shims Fit in Total) [0.5:0.5 mm (~1/64"), 1:1 mm (~1/32"), 1.5:1.5 mm (~1/16"), 2:2 mm (~5/64"), 3:3 mm (~1/8"), 4:4 mm (~5/32")]
+shim_thickness = 1;
+
 /* [5. Fit] */
+// Skin Over the Top Axle Hole — a Thin Layer That Lets the Wheel Slot's Ceiling Print as One Clean Bridge; Cut It Out With a Knife After Printing [0.4:0.4 mm (2 Layers — Recommended), 0.2:0.2 mm (1 Layer at 0.2 mm Layer Height), 0:None — Hole Left Open (Its Edge May Sag a Little)]
+axle_skin = 0.4;
+
 // Axle Hole Clearance (Added to the Axle Size in the Fork) [0.2:0.20 mm (Snug), 0.3:0.30 mm (Default), 0.4:0.40 mm (Free)] @fit(free)
 axle_clear = 0.3;
 
@@ -98,6 +101,7 @@ T     = IN ? desk_thickness_in * 25.4 : desk_thickness;
 GAP   = IN ? wall_gap_in * 25.4 : wall_gap;
 PAD   = pad_thickness;
 PADE  = pad_desk_edge ? PAD : 0;
+NSH   = parts == "shims" ? max(1, shim_count) : shim_count;   // printing just shims: at least one
 WEDGE = clamp_lock == "wedge";
 BEAR  = axle == "b608_m8" || axle == "b608_516";
 function fmt(x) = round(x * 10) / 10;
@@ -273,9 +277,9 @@ module clamp() {
         }
         // wheel slot, its ceiling bridges between the box walls above and below the wheel
         translate([0, 0, TINE]) linear_extrude(SLOT) slot_2d();
-        // axle hole; a 0.4 mm skin over it in the top plate lets the slot ceiling bridge cleanly
+        // axle hole; a thin skin over it in the top plate lets the slot ceiling bridge cleanly
         translate([XW, 0, -1]) cylinder(d = HOLE_D, h = TINE + 1 + eps);
-        translate([XW, 0, TINE + SLOT + 0.4]) cylinder(d = HOLE_D, h = TINE);
+        translate([XW, 0, TINE + SLOT + axle_skin - (axle_skin > 0 ? 0 : eps)]) cylinder(d = HOLE_D, h = TINE + 1);
         if (!WEDGE) bolt_cuts();
     }
 }
@@ -366,11 +370,11 @@ echo(str("[SPEC] Desk ", fmt(T), " mm (", inch(T), "\") | wall gap ", fmt(GAP), 
 echo(str("[SPEC] Wheel Ø", wheel_od, " × ", WW, " mm", tire == "tpu" ? str(" (rim + ", TIRE_T, " mm TPU tire)") : " (hard)", " on a ", AXLE_TXT,
          " | Axle on the desk's mid-plane, ", fmt(-XW), " mm out from the desk edge | Fork ", G, " mm wide (", fmt(TINE), " mm plates, ", fmt(SLOT), " mm slot)",
          " | Smallest wall gap for this wheel: ", fmt(gap_min), " mm (", inch(gap_min), "\")"));
-echo(str("[SPEC] Print the clamp as placed: no supports. The slot ceiling bridges ", fmt(BRIDGE), " mm between the walls above and below the wheel; ",
-         "the axle hole in the top plate has a 0.4 mm skin over it for that bridge, so cut it out before fitting the axle."));
+echo(str("[SPEC] Print as placed — no supports needed. The wheel slot's ceiling bridges ", fmt(BRIDGE), " mm between the walls above and below the wheel",
+         axle_skin > 0 ? str("; the top axle hole has a ", axle_skin, " mm skin over it so that bridge stays whole — cut it out with a knife before fitting the axle.") : "; the top axle hole is left open (no skin)."));
 if (WEDGE) echo(str("[SPEC] Wedge: push it in from the side, thin end first, then tap it snug; it holds itself (1:10 taper). Range ", fmt(T - W_S * W_NOM), "–", fmt(T + W_S * W_NOM), " mm desks with this setting. Tap the thin end to release."));
 else echo(str("[SPEC] Bolt: drop the ", bolt_size, " nut into the pocket from inside the jaw, thread the bolt up from below, and put the pressure pad on its tip."));
-if (shim_count > 0) echo(str("[SPEC] Shims: each ", shim_thickness, " mm shim between the desk edge and the clamp pushes the wheel ", shim_thickness, " mm harder into the wall (up to 4 mm total). Their end tabs hook around the clamp."));
+if (NSH > 0) echo(str("[SPEC] Shims: each ", shim_thickness, " mm shim between the desk edge and the clamp pushes the wheel ", shim_thickness, " mm harder into the wall (up to 4 mm total). Their end tabs hook around the clamp."));
 if (too_close) echo(str("[SPEC] WARNING: a ", fmt(GAP), " mm wall gap is too small for a Ø", wheel_od, " mm wheel (the wheel would hit the clamp). This wheel needs at least ", fmt(gap_min), " mm (", inch(gap_min), "\"). Pick a smaller wheel."));
 if (pin_lobe_bad) echo(str("[SPEC] WARNING: the fork around the ", AX_D, " mm axle comes within ", fmt(max(0, LOBE_GAP)), " mm of the wall. Use a bigger wheel or the 608 bearing axle."));
 if (hub_bad) echo(str("[SPEC] WARNING: the Ø", wheel_od, " mm wheel is too small for this axle", tire == "tpu" ? " and tire" : "", BEAR ? ". Pick a bigger wheel or a hard wheel (no tire)." : ". Pick a bigger wheel, a thinner tire or the 608 bearings."));
@@ -379,7 +383,7 @@ if (tire_capped) echo(str("[SPEC] WARNING: a ", tire_thickness, " mm tire is too
 if (ww_bumped) echo(str("[SPEC] WARNING: two 608 bearings need a 15 mm wide wheel — using 15 mm."));
 if (wc_bumped) echo(str("[SPEC] WARNING: the clamp needs to be at least ", fmt(WC_MIN), " mm wide here — using ", fmt(WC), " mm."));
 if (jaw_bumped) echo(str("[SPEC] WARNING: the ", bolt_size, " nut needs a ", fmt(JTIP_E - PADE), " mm jaw — using that instead of ", jaw_depth, " mm."));
-if (shim_count * shim_thickness > 4) echo(str("[SPEC] WARNING: only 4 mm of shims fit; ", shim_count, " × ", shim_thickness, " mm is ", shim_count * shim_thickness, " mm."));
+if (NSH * shim_thickness > 4) echo(str("[SPEC] WARNING: only 4 mm of shims fit; ", NSH, " × ", shim_thickness, " mm is ", NSH * shim_thickness, " mm."));
 if (GAP - 2 * R > 160) echo(str("[SPEC] WARNING: that's a long reach to the wall. A bigger wheel shortens the fork."));
 
 // ---------------------------------------------------------------------
@@ -407,16 +411,17 @@ if (PAD > 0) echo(str("[BOM] 1|Adhesive hook & loop, felt or rubber pad, ", PAD,
 // Plate: left to right
 // ---------------------------------------------------------------------
 SP = 8;
-show_clamp0 = parts == "all" || parts == "clamp";
-show_lock  = parts == "all" || parts == "lock";
-show_wheel = parts == "all" || parts == "wheel";
-show_tire  = (parts == "all" || parts == "tire") && tire == "tpu";
-show_shims = (parts == "all" || parts == "shims") && shim_count > 0;
-show_spc   = (parts == "all" || parts == "wheel") && BEAR;
+show_clamp0 = parts == "all" || parts == "set" || parts == "clamp";
+show_lock  = parts == "all" || parts == "set" || parts == "lock";
+show_wheel = parts == "all" || parts == "wheel" || parts == "wheel_tire";
+show_tire  = (parts == "all" || parts == "wheel_tire" || parts == "tire") && tire == "tpu";
+show_shims = (parts == "all" || parts == "shims") && NSH > 0;
+show_spc   = (parts == "all" || parts == "wheel" || parts == "wheel_tire") && BEAR;
 // a pick that has nothing to show (tire without a TPU tire, shims set to none) shows the clamp instead
 nothing    = !(show_clamp0 || show_lock || show_wheel || show_tire || show_shims || show_spc);
 show_clamp = show_clamp0 || nothing;
-if (nothing) echo(str("[SPEC] WARNING: ", parts == "tire" ? "there's no tire — set Tire to Rim + Separate TPU Tire" : "Desk-Edge Shims is set to none", ". Showing the clamp."));
+if (parts == "wheel_tire" && tire != "tpu") echo("[SPEC] WARNING: Tire is set to Hard Wheel, so there's no TPU tire to print — showing the wheel. Set Tire to Rim + Separate TPU Tire to get both.");
+if (nothing) echo(str("[SPEC] WARNING: ", (parts == "tire" || parts == "wheel_tire") ? "there's no tire — set Tire to Rim + Separate TPU Tire" : "Desk-Edge Shims is set to none", ". Showing the clamp."));
 
 CL_X0 = min(X_ARM, XW - LOBE_R) - 1;            // clamp's left edge
 CL_W  = JTIP_E - CL_X0 + 1;
@@ -432,7 +437,7 @@ x_spc   = x_tire + (show_tire ? wheel_od + SP : 0);
 x_shim  = x_spc + (show_spc ? 12 + SP : 0);
 
 names = [show_clamp ? "Clamp" : "", show_lock ? (WEDGE ? "Wedge" : "Bolt_Pad") : "", show_wheel ? "Wheel" : "", show_tire ? "Tire_TPU" : "",
-         show_spc ? "Bearing_Spacer,Bearing_Spacer" : "", show_shims ? (shim_count == 1 ? "Shim" : shim_count == 2 ? "Shim,Shim" : shim_count == 3 ? "Shim,Shim,Shim" : "Shim,Shim,Shim,Shim") : ""];
+         show_spc ? "Bearing_Spacer,Bearing_Spacer" : "", show_shims ? (NSH == 1 ? "Shim" : NSH == 2 ? "Shim,Shim" : NSH == 3 ? "Shim,Shim,Shim" : "Shim,Shim,Shim,Shim") : ""];
 function join(v, i = 0) = i >= len(v) ? "" : str(v[i], (v[i] != "" && len([for (j = [i + 1 : 1 : len(v) - 1]) if (v[j] != "") 1]) > 0) ? "," : "", join(v, i + 1));
 echo(str("[PARTS] ", join(names)));
 
@@ -449,8 +454,8 @@ module asm_piece() {
     if (_asm == "axle") translate([XW, 0, -6]) cylinder(d = PIN_D, h = G + 12);
     if (_asm == "wedge" && WEDGE)   // width → +x, height → down from the desk face, length → z with the thin end at z = −travel
         multmatrix([[0, 1, 0, SHIM_W + 0.3], [0, 0, -1, -T / 2 - PAD], [1, 0, 0, -W_D_NOM]]) wedge();
-    if (_asm == "shims" && shim_count > 0)
-        for (i = [0 : shim_count - 1]) translate([i * shim_thickness, Y_LEDGE, -2.3]) cube([shim_thickness, SH_H, WC + 4.6]);
+    if (_asm == "shims" && NSH > 0)
+        for (i = [0 : NSH - 1]) translate([i * shim_thickness, Y_LEDGE, -2.3]) cube([shim_thickness, SH_H, WC + 4.6]);
     if (_asm == "nut" && !WEDGE) translate([BOLT_X, Y_BI - NUT_H + 0.15, BOLT_Z]) rotate([-90, 0, 0]) rotate(30) cylinder(d = (NUT_AF - 0.4) / cos(30), h = NUT_H - 0.3, $fn = 6);
     if (_asm == "bolt" && !WEDGE) translate([BOLT_X, -T / 2 - PAD - PP_H + 4, BOLT_Z]) rotate([90, 0, 0]) cylinder(d = BOLT_D, h = 50);
     if (_asm == "pad" && !WEDGE) translate([BOLT_X, -T / 2 - PAD, BOLT_Z]) rotate([90, 0, 0]) pressure_pad();
@@ -465,5 +470,5 @@ if (show_lock) {
 if (show_wheel) translate([x_wheel + R, R, 0]) wheel();
 if (show_tire) translate([x_tire + R, R, 0]) tire_ring();
 if (show_spc) for (i = [0, 1]) translate([x_spc + 6, 6 + i * 16, 0]) spacer();
-if (show_shims) for (i = [0 : shim_count - 1]) translate([x_shim + i * (SH_H + SP), 0, 0]) rotate(90) translate([0, -SH_H, 0]) shim();
+if (show_shims) for (i = [0 : NSH - 1]) translate([x_shim + i * (SH_H + SP), 0, 0]) rotate(90) translate([0, -SH_H, 0]) shim();
 }
