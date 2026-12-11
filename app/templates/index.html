@@ -535,6 +535,7 @@ function summarizeCurrentItem(genFilename, params) {
     const first = (params.batch_text || "").trim() ? `Batch_${String(params.batch_text).split(";").filter(x => x.trim()).length}` : (params.line1 || "Tag");
     return `${params.tag_type === "keychain" ? "Keychain" : params.tag_type === "cable_flag" ? "Cable_Flag" : params.tag_type === "desk_sign" ? "Desk_Sign" : "Label"}_${first}`.replace(/[^A-Za-z0-9_\-]+/g, "_").slice(0, 60);
   }
+  if (genFilename === "35_desk_wall_brace.scad") return `Desk_Wall_Brace_desk${params.units === "inch" ? params.desk_thickness_in + "in" : params.desk_thickness + "mm"}_gap${params.units === "inch" ? params.wall_gap_in + "in" : params.wall_gap + "mm"}_wheel${params.wheel_od}_${params.clamp_lock}_${params.axle}` + (params.parts && params.parts !== "all" ? `_${params.parts}` : "");
   if (genFilename === "34_gridfinity.scad") return params.item === "baseplate" ? `Gridfinity_Baseplate_` + (params.fit_mode === "drawer" ? `drawer_${params.drawer_w}x${params.drawer_d}` : `${params.grid_x}x${params.grid_y}`) + `_${params.bp_style}` : `Gridfinity_${params.item === "bits" ? "BitHolder" : "Bin"}_${params.grid_x}x${params.grid_y}x${params.height_u}` + (params.item === "bin" && (params.div_x > 1 || params.div_y > 1) ? `_${params.div_x}x${params.div_y}comp` : "") + (params.label ? `_${params.label.replace(/[^A-Za-z0-9]+/g, "_")}` : "");
   if (genFilename === "33_pegboard.scad") return ["hook", "hook_v", "bracket"].includes(params.item) ? `Pegboard_${params.board}_${params.item}_${params.arm_len}mm` : `Pegboard_${params.board}_${params.item}_${params.span}col` + (params.item === "rack" ? `_${params.openings}${params.openings === "none" ? "" : params.hole}` : params.item === "bin" && params.label ? `_${params.label.replace(/[^A-Za-z0-9]+/g, "_")}` : "");
   if (genFilename === "32_vbelt_pulleys.scad") return `VBelt_Pulley_${params.section.toUpperCase()}_${params.size_by === "od" ? "OD" : "PD"}${params.dia}_${params.grooves}groove_bore${params.bore}`;
@@ -1776,6 +1777,6 @@ window.addEventListener("DOMContentLoaded", () => {
 refreshKitRecipes();
 try { initThree(); } catch(e) { console.error(e); }
 </script>
-  <script src="/static/js/box_designer.js?v=2.2.0"></script>
+  <script src="/static/js/box_designer.js?v=2.3.0"></script>
 </body>
 </html>

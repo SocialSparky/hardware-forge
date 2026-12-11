@@ -37,6 +37,7 @@ It runs entirely offline in Docker. OpenSCAD (with the BOSL2 library) builds the
 **Brackets, Clamps & Mounts**
 - **Brackets & Joinery** and **Gusset L-Brackets.**
 - **Clamps & Mounts:** hose and tube clamps, C-clamps, P-clips, pillow blocks and conduit clips.
+- **Desk Anti-Wobble Wall Brace:** a clamp-on wheel that rolls on the wall behind a standing desk, sized to your desk and wall gap, with a tap-in wedge or a big printed thumb bolt.
 - **Aluminum Extrusion Accessories:** for 2020, 3030 and 4040.
 - **Camera Mounts:** GoPro-style, cold shoe, Arca-Swiss, lens caps and card holders.
 

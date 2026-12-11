@@ -2,6 +2,20 @@
 
 All notable changes to **Hardware Forge** are documented in this file.
 
+## [v1.7.0] - 2026-12-11
+
+### Added
+- **Desk Anti-Wobble Wall Brace (new category 35, Brackets, Clamps & Mounts).** It clamps on a standing desk's back edge, and a wheel rolls on the wall behind it, so the desk can't rock toward the wall but still goes up and down.
+  - **Sized from three measurements:** desk thickness, the gap from the desk edge to the wall (mm or inch) and a preload (0–2 mm) that presses the wheel into the wall. The fork length follows from these. A pad setting adds room for hook & loop, felt or rubber on the jaws and, optionally, on the desk-edge face.
+  - **The axle sits on the desk's mid-plane,** so the wall pushes straight into the desk edge. The old designs put it lower, and that lever pried the clamp open.
+  - **No adjustable parts. It locks with a tap-in wedge:** a 1:10 taper in a channel in the lower jaw that holds itself and takes up ±1.5 mm. Or use a big printed thumb bolt like the original: M16, 5/8"-11, M20 or 3/4"-10 split & fold bolt with a print-thread nut in a captive pocket, plus a pressure pad.
+  - **Jaw depth (20–60 mm)** keeps the lower jaw short of any frame rail under the desktop. Clamp width is either the fork's width or 50, 60 or 75 mm.
+  - **Wheel:** 30–75 mm, hard or with a separate TPU tire (the same rim and tire as Wheels & Pulleys). It runs on a chunky printed M16 or M20 axle pin with a snap clip (sized for Fasteners → Axle Pin and linked in the shopping list), or on two 608 bearings on an M8 or 5/16" bolt with printed spacers on the inner races.
+  - **Desk-edge shims** (0.5, 1 or 2 mm, up to 4 mm in all) slip in between the desk edge and the clamp to push the wheel harder into the wall. They stand on a ledge, and their end tabs hook around the clamp.
+  - **Prints without supports.** The fork is a closed box around the wheel: a plate on each side and walls above and below. The slot ceiling bridges between those walls (45 mm on a 40 mm wheel), and a 0.4 mm skin over the top axle hole keeps that bridge whole. The nut pocket has a 45° peak and the bolt hole is a teardrop.
+  - Warnings for a wall gap too small for the wheel (with the smallest gap that works), a fork too close to the wall, bridges over 60 mm, a tire too thick for the wheel, and a long reach.
+  - The drawing is a side view cut through the wheel slot, with the desk, wall, wheel, lock and shims to scale. Sliders adjust the wall gap and desk thickness.
+
 ## [v1.6.3] - 2026-12-11
 
 ### Fixed

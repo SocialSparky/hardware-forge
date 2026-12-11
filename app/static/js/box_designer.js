@@ -208,6 +208,8 @@ function updateMaster2DDesigner(forceReset) {
       renderPegboard2D(card, vals);
     } else if (fname === "34_gridfinity.scad") {
       renderGridfinity2D(card, vals);
+    } else if (fname === "35_desk_wall_brace.scad") {
+      renderWallBrace2D(card, vals);
     } else if (fname === "04_spacers_standoffs.scad") {
       renderSpacer2D(card, vals);
     } else if (fname === "07_clamps_mounts.scad") {
@@ -787,6 +789,79 @@ function renderVBelt2D(card, vals) {
     VIS.info("Dashed yellow lines are where it splits into rings, at each groove's middle (the belt rides on the walls, never the bottom), so every ring prints with its groove wall facing up. The rings stack on the first ring's hex sleeve, and the hub collar slides on last and holds the set screws.") +
     rows + VIS.warn(warn) + VIS.slider("Diameter (mm)", "dia", 40, 200, 0.1, dia, "#93c5fd") +
     (o2 > 0 ? VIS.slider("Center distance (mm)", "center_dist", 100, 800, 5, n("center_dist", 300), "#86efac") : "");
+}
+
+// ============================================================================
+// DESK WALL BRACE: side view cut through the wheel slot, desk and wall to scale (mirrors 35_desk_wall_brace.scad)
+// ============================================================================
+function renderWallBrace2D(card, vals) {
+  card.style.display = "block";
+  var n = function(k, d) { return VIS.num(vals, k, d); }, B = function(k) { return vals[k] === true || vals[k] === "true"; };
+  var IN = vals.units === "inch", T = IN ? n("desk_thickness_in", 1) * 25.4 : n("desk_thickness", 25), GAP = IN ? n("wall_gap_in", 2.375) * 25.4 : n("wall_gap", 60);
+  var PAD = n("pad_thickness", 0), PADE = B("pad_desk_edge") ? PAD : 0, pre = n("preload", 0.5), wedge = (vals.clamp_lock || "wedge") === "wedge";
+  var ax = vals.axle || "pin16", bear = ax.indexOf("b608") === 0, R = n("wheel_od", 40) / 2, WW = bear ? Math.max(15, n("wheel_width", 15)) : n("wheel_width", 15);
+  var tpu = vals.tire === "tpu", AXD = ax === "pin16" ? 16 : ax === "pin20" ? 20 : ax === "b608_m8" ? 8 : 7.94, HOLE = AXD + n("axle_clear", 0.3);
+  var SLOT = bear ? WW + 3.4 : WW + 1, G = [20, 25, 30, 40, 50, 60, 75].filter(function(g) { return (g - SLOT) / 2 >= 8; })[0], TINE = (G - SLOT) / 2;
+  var BW = 12, TJ = 9, SHW = 4.3, JD = n("jaw_depth", 35), JTIP = PADE + JD, YT = T / 2 + PAD, YLEDGE = -T / 2 - PAD - 2, YTOP = YT + TJ;
+  var bolts = { "M16": [16, 24, 14.8], "5/8-11": [15.875, 23.81, 13.89], "M20": [20, 30, 18], "3/4-10": [19.05, 28.58, 16.27] }, bs = vals.bolt_size || "M16", BT = bolts[bs] || bolts.M16;
+  var NAF = BT[1] + 0.4, NH = BT[2] + 0.3, NAC = NAF / Math.cos(Math.PI / 6), PPH = 8, PPD = Math.round(BT[0] * 1.7);
+  var WCmin = wedge ? G : Math.max(G, NAC / 2 + NAC / 4 + NAF / 2 + NAC / 2 + 9), WC = Math.max(n("clamp_width", 0), WCmin);
+  var WS = 0.1, WT0 = 3, WNOM = 15, yfl = function(z) { return -T / 2 - PAD - WT0 - WS * WNOM - WS * z; };
+  var YBI = -T / 2 - PAD - PPH - 8, YBOT = wedge ? yfl(WC) - 8 : YBI - NH - 5;
+  var BX = wedge ? 0 : Math.max(PADE + JD / 2 + 2, SHW + NAF / 2 + 3), JT = wedge ? JTIP : Math.max(JTIP, BX + NAF / 2 + 4);
+  var XWALL = PADE - GAP, XW = XWALL - pre + R, RC = R + 2.5, RA = RC + 6, LOBE = HOLE / 2 + 6, XARM = XWALL + 10;
+  var gapMin = 2 * R + 2.5 + 6 + PADE - pre, tooClose = -(XW + RC) < 6 - 0.01, lobeGap = XW - LOBE - XWALL;
+  var sc = 1, ox = 0, oy = 0, SW = 440, SH = 270, x0 = XWALL - 14, x1 = JT + 30, y0 = Math.min(YBOT, -RA) - (wedge ? 12 : 34), y1 = Math.max(YTOP, RA) + 22;
+  sc = Math.min((SW - 20) / (x1 - x0), (SH - 20) / (y1 - y0)); ox = SW / 2 - (x0 + x1) / 2 * sc; oy = SH / 2 + (y0 + y1) / 2 * sc;
+  var X = function(x) { return ox + x * sc; }, Y = function(y) { return oy - y * sc; };
+  var Rr = function(xa, ya, xb, yb, fill, rx, extra) { var l = Math.min(xa, xb), t = Math.max(ya, yb); return '<rect x="' + X(l).toFixed(1) + '" y="' + Y(t).toFixed(1) + '" width="' + (Math.abs(xb - xa) * sc).toFixed(1) + '" height="' + (Math.abs(yb - ya) * sc).toFixed(1) + '" rx="' + ((rx || 0) * sc).toFixed(1) + '" fill="' + fill + '"' + (extra || "") + '/>'; };
+  var Cc = function(cx, cy, r, fill, extra) { return '<circle cx="' + X(cx).toFixed(1) + '" cy="' + Y(cy).toFixed(1) + '" r="' + (r * sc).toFixed(1) + '" fill="' + fill + '"' + (extra || "") + '/>'; };
+  var part = "#3b82f6", svg = VIS.svgOpen(SW, SH);
+  // wall and desk
+  svg += Rr(XWALL - 14, y0, XWALL, y1, "#475569") + VIS.text(X(XWALL - 7), Y(y1) + 14, "wall", "#cbd5e1", "middle", 9);
+  svg += Rr(PADE, -T / 2, x1, T / 2, "#a16207") + VIS.text(X(JT + 18), Y(0) + 3, "desk", "#fde68a", "middle", 9);
+  // clamp, cut through the wheel slot: back wall, jaws, the box walls above and below the wheel
+  svg += Rr(-BW, YBOT, 0, YTOP, part, 1.5) + Rr(-BW, YT, JT, YTOP, part, 2);
+  if (wedge) svg += VIS.poly([[X(-BW), Y(YBOT)], [X(JT), Y(YBOT)], [X(JT), Y(yfl(WC / 2) + 2)], [X(JT - 3), Y(yfl(WC / 2) + 2)], [X(JT - 3), Y(yfl(WC / 2))], [X(SHW), Y(yfl(WC / 2))], [X(SHW), Y(YLEDGE)], [X(-BW), Y(YLEDGE)]], part);
+  else svg += Rr(-BW, YBOT, JT, YBI, part, 1.5) + Rr(-BW, YBOT, SHW, YLEDGE, part);
+  svg += VIS.poly([[X(XARM), Y(RA)], [X(-BW), Y(RA)], [X(-BW), Y(RC)], [X(XARM), Y(RC)]], part) + VIS.poly([[X(XARM), Y(-RA)], [X(-BW), Y(-RA)], [X(-BW), Y(-RC)], [X(XARM), Y(-RC)]], part);
+  svg += VIS.poly([[X(-BW - 14), Y(RA)], [X(-BW), Y(Math.max(RA, YTOP))], [X(-BW), Y(Math.min(-RA, YBOT))], [X(-BW - 14), Y(-RA)]], part);
+  svg += Cc(XW, 0, RC, VIS.bg) + Rr(XARM - 1, -RC, XW, RC, VIS.bg);
+  // the fork plates beside the slot, ghosted
+  svg += Cc(XW, 0, LOBE, "none", ' stroke="#93c5fd" stroke-dasharray="3,2"') + '<line x1="' + X(XARM) + '" y1="' + Y(RA) + '" x2="' + X(XARM) + '" y2="' + Y(-RA) + '" stroke="#93c5fd" stroke-dasharray="3,2"/>';
+  // wheel, tire, axle
+  svg += Cc(XW, 0, R, tpu ? "#111827" : "#334155") + (tpu ? Cc(XW, 0, R - Math.min(n("tire_thickness", 4), R - (bear ? 11.05 : AXD / 2 + 0.25) - 3), "#475569") : "");
+  if (bear) svg += Cc(XW, 0, 11, "#94a3b8") + Cc(XW, 0, 6, "#cbd5e1");
+  svg += Cc(XW, 0, AXD / 2, "#f59e0b");
+  // lock: wedge (at mid travel) or bolt, nut and pad
+  if (wedge) svg += VIS.poly([[X(SHW + 0.3), Y(-T / 2 - PAD)], [X(JT - 3.3), Y(-T / 2 - PAD)], [X(JT - 3.3), Y(yfl(WC / 2))], [X(SHW + 0.3), Y(yfl(WC / 2))]], "#f97316");
+  else {
+    svg += Rr(BX - NAF / 2, YBI - NH, BX + NAF / 2, YBI, "#ef4444") + Rr(BX - BT[0] / 2, YBOT - 22, BX + BT[0] / 2, -T / 2 - PAD - PPH + 4, "#eab308");
+    svg += Rr(BX - BT[0] * 1.2, YBOT - 30, BX + BT[0] * 1.2, YBOT - 22, "#eab308", 2) + Rr(BX - PPD / 2, -T / 2 - PAD - PPH, BX + PPD / 2, -T / 2 - PAD, "#a855f7", 1);
+  }
+  if (PAD > 0) svg += Rr(PADE, T / 2, JT - 1, YT, "#f472b6") + (wedge ? Rr(SHW + 0.3, -T / 2 - PAD, JT - 3.3, -T / 2, "#f472b6") : Rr(BX - PPD / 2, -T / 2 - PAD, BX + PPD / 2, -T / 2, "#f472b6")) + (PADE > 0 ? Rr(0, -T / 2, PADE, T / 2, "#f472b6") : "");
+  var nsh = n("shim_count", 2), sht = n("shim_thickness", 1);
+  if (nsh > 0) svg += Rr(0, YLEDGE, Math.min(4, nsh * sht), YT - 1.5, "none", 0, ' stroke="#22c55e" stroke-dasharray="2,2"');
+  // mid-plane, dimensions
+  svg += '<line x1="' + X(XWALL) + '" y1="' + Y(0) + '" x2="' + X(JT + 8) + '" y2="' + Y(0) + '" stroke="#86efac" stroke-dasharray="6,3,1,3"/>';
+  var ytop = Math.max(YTOP, RA) + 9;
+  svg += VIS.dimH(X(XWALL), X(PADE), Y(ytop), "wall gap " + VIS.f1(GAP) + " mm (" + (GAP / 25.4).toFixed(2) + "\")", "#fcd34d");
+  svg += VIS.dimH(X(PADE), X(JT), Y(Math.min(YBOT, -RA)) + 12, "jaw " + VIS.f1(JT - PADE) + " mm", "#93c5fd");
+  svg += VIS.dimV(X(x1) - 6, Y(T / 2), Y(-T / 2), VIS.f1(T) + " mm", "#fde68a", "left");
+  svg += VIS.text(X(XW), Y(-R) + 12, "Ø" + 2 * R + (tpu ? " TPU" : ""), "#e2e8f0", "middle", 9);
+  svg += '</svg>';
+  var warn = [];
+  if (tooClose) warn.push("The wall gap is too small for this wheel: it needs at least " + VIS.f1(gapMin) + " mm (" + (gapMin / 25.4).toFixed(2) + "\"). Pick a smaller wheel.");
+  if (!bear && lobeGap < 3) warn.push("The fork around the axle comes within " + VIS.f1(Math.max(0, lobeGap)) + " mm of the wall. Use a bigger wheel or the 608 bearings.");
+  if (2 * RC > 60) warn.push("The slot ceiling bridges " + VIS.f1(2 * RC) + " mm over the wheel; most printers bridge 50–60 mm cleanly.");
+  var lock = wedge ? "A tap-in wedge (orange, shown at mid travel) locks it: 1:10 taper, ±1.5 mm of take-up, and it holds itself." :
+                     "A " + bs + " printed thumb bolt threads up through a captive nut (red) and presses a pad (purple) on the desk's underside.";
+  card.innerHTML = VIS.title("Desk wall brace — side view, cut through the wheel slot") + svg +
+    VIS.info("The axle sits on the desk's mid-plane (green line), so the wall pushes straight into the desk edge instead of prying the jaws open. The fork is a closed box around the wheel: plates either side (dashed) and walls above and below, which the slot ceiling bridges across when printing. " + lock +
+             (nsh > 0 ? " Green dashes: up to 4 mm of shims between the desk edge and the clamp push the wheel harder into the wall." : "")) +
+    VIS.warn(warn) +
+    (IN ? VIS.slider("Wall gap (in)", "wall_gap_in", 1.25, 10, 0.0625, n("wall_gap_in", 2.375), "#fcd34d") + VIS.slider("Desk thickness (in)", "desk_thickness_in", 0.375, 2.375, 0.0625, n("desk_thickness_in", 1), "#fde68a")
+        : VIS.slider("Wall gap (mm)", "wall_gap", 30, 250, 0.5, GAP, "#fcd34d") + VIS.slider("Desk thickness (mm)", "desk_thickness", 10, 60, 0.1, T, "#fde68a"));
 }
 
 // ============================================================================

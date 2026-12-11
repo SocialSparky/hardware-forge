@@ -435,6 +435,7 @@ PRINT_RECIPES = {
     "23": {"wall_loops": "4", "sparse_infill_density": "60%", "sparse_infill_pattern": "gyroid"},
     "24": dict(_TPU_SOFT),
     "25": {"wall_loops": "4", "sparse_infill_density": "40%", "sparse_infill_pattern": "gyroid"},
+    "35": {"wall_loops": "5", "sparse_infill_density": "40%", "sparse_infill_pattern": "gyroid"},
 }
 PART_RECIPES = {                          # by object name (from the generator's [PARTS] names)
     "Tire_TPU": dict(_TPU_SOFT),
