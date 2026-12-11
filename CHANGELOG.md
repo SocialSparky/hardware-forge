@@ -2,6 +2,11 @@
 
 All notable changes to **Hardware Forge** are documented in this file.
 
+## [v1.6.2] - 2026-12-11
+
+### Added
+- **Tire wheels show how much tire sits past the rim**: the tire thickness minus the height of the rim's side lips, which is the part that actually touches the ground. It's an orange dimension in the drawing (3.5 mm on the default 50 mm wheel) and is also in the part's spec line.
+
 ## [v1.6.1] - 2026-12-11
 
 ### Fixed

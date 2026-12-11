@@ -279,7 +279,7 @@ pairs = str("Pairs with: M", axle_for_pairs, " bolt with ", bolt_ul, " mm unthre
 desc = (wheel_type == "gt2") ? str("GT2 Pulley ", gt2_teeth, "T (pitch Ø", round(GT2_PD * 100) / 100, " mm) for ", gt2_belt_width, " mm belt")
      : (wheel_type == "v_groove") ? str("V-Groove Wheel Ø", OD, " × ", WID, " mm, ", round(VD * 10) / 10, " mm groove")
      : (wheel_type == "round_belt") ? str("Round-Belt Pulley Ø", OD, " × ", WID, " mm for ", belt_d, " mm belt / O-ring cord")
-     : str("Tire Wheel Ø", OD, " × ", WID, " mm (rim Ø", round(2 * rim_r * 10) / 10, " + ", round(TT * 10) / 10, " mm TPU tire, ", tire_tread, ")");
+     : str("Tire Wheel Ø", OD, " × ", WID, " mm (rim Ø", round(2 * rim_r * 10) / 10, " + ", round(TT * 10) / 10, " mm TPU tire, ", tire_tread, "; ", round((TT - lip_h) * 10) / 10, " mm of tire past the rim)");
 hubdesc = (hub_type == "bearing") ? str(n_bear, "× ", bearing, " pocket", (bearing_count == 2 && n_bear == 1) ? " (too narrow for 2 — using 1)" : "")
         : (hub_type == "bushing") ? str("bushing pocket Ø", bushing_od - 0.1, " mm") : str("Ø", axle_d + 0.3, " mm axle hole", hub_type == "set_screw" ? " + set screw" : "");
 // Largest center that still leaves a solid ring under the groove / teeth / tire channel

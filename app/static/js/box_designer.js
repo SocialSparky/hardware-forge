@@ -2027,9 +2027,9 @@ function renderWheel2D(card, vals) {
   var Htot = bossH + (type === "gt2" ? 1.2 + W - 1.5 + 0.5 + 2.4 : W);
 
   // drawing
-  var SW = 380, SH = 170, maxR = Math.max(OD / 2 + (type === "gt2" ? 1.6 : 0), bossD / 2);
-  var sc = Math.min((SW - 70) / (2 * maxR), (SH - 46) / Htot);
-  var cx = SW / 2 - 18, by = SH - 22;                         // axis x, bed y
+  var SW = 380, SH = type === "tire_wheel" ? 186 : 170, maxR = Math.max(OD / 2 + (type === "gt2" ? 1.6 : 0), bossD / 2);
+  var sc = Math.min((SW - 70) / (2 * maxR), (SH - (type === "tire_wheel" ? 62 : 46)) / Htot);
+  var cx = SW / 2 - 18, by = SH - (type === "tire_wheel" ? 38 : 22);   // axis x, bed y
   var X = function(r) { return cx + r * sc; }, Y = function(z) { return by - z * sc; };
   var rect = function(r0, r1, z0, z1, fill) { return '<rect x="' + X(r0) + '" y="' + Y(z1) + '" width="' + ((r1 - r0) * sc) + '" height="' + ((z1 - z0) * sc) + '" fill="' + fill + '"/>'; };
   var both = function(r0, r1, z0, z1, fill) { return rect(r0, r1, z0, z1, fill) + rect(-r1, -r0, z0, z1, fill); };
@@ -2080,6 +2080,13 @@ function renderWheel2D(card, vals) {
   };
   svg += dimH(-OD / 2, OD / 2, Y(Htot) - 8, (type === "tire_wheel" ? "Outside of tire Ø" : "Outside Ø") + OD.toFixed(1) + " mm", "#fcd34d");
   if (type === "tire_wheel") svg += dimH(-rimR, rimR, by + 16, "Rim Ø" + (2 * rimR).toFixed(1) + " mm  •  tire " + f1(TT) + " mm (orange)", "#fdba74");
+  if (type === "tire_wheel") {   // how much tire stands proud of the rim's lips (what actually touches the ground)
+    var r0 = rimR + lipH, r1 = OD / 2, ty = by + 30, past = r1 - r0, c2 = "#fb923c";
+    svg += '<line x1="' + X(r0) + '" y1="' + Y(z0) + '" x2="' + X(r0) + '" y2="' + (ty + 4) + '" stroke="' + c2 + '" stroke-dasharray="2,2"/>' +
+           '<line x1="' + X(r1) + '" y1="' + Y(z0) + '" x2="' + X(r1) + '" y2="' + (ty + 4) + '" stroke="' + c2 + '" stroke-dasharray="2,2"/>' +
+           '<line x1="' + X(r0) + '" y1="' + ty + '" x2="' + X(r1) + '" y2="' + ty + '" stroke="' + c2 + '" stroke-width="2"/>' +
+           '<text x="' + (X(r0) - 4) + '" y="' + (ty + 4) + '" fill="' + c2 + '" font-size="10" font-weight="bold" text-anchor="end" font-family="sans-serif">' + f1(past) + ' mm of tire past the rim</text>';
+  }
   if (wallLeft > 0) {
     var wy = Y(z0 + W * 0.5);
     var wc = (wallLeft < WALL - 1e-6) ? "#f87171" : "#4ade80";
