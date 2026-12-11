@@ -2,7 +2,7 @@
 
 All notable changes to **Hardware Forge** are documented in this file.
 
-## [v1.6.0] - Unreleased
+## [v1.6.0] - 2026-12-11
 
 ### Added
 - **Gridfinity (new category 34)**, built to the published spec so it works with Gridfinity parts from anywhere. That means a 42 mm grid, 7 mm height units, and bins 0.5 mm under size with 3.75 mm corners. The foot (0.8 / 1.8 / 2.15 mm), baseplate (0.7 / 1.8 / 2.15 mm) and stacking-lip (0.7 / 1.8 / 1.9 mm, on top of the units) profiles match gridfinity-rebuilt-openscad.
@@ -103,6 +103,9 @@ All notable changes to **Hardware Forge** are documented in this file.
 - **Light theme and model color (🎨 under the buttons).** Dark stays the default. The 2D drawings keep their dark background in either theme. The model color picker changes the 3D preview color (↺ resets it to blue). Both are saved with your other preferences.
 - **Slicer choice.** The 🚀 buttons can open **OrcaSlicer** or **Bambu Studio**, or just download the .3MF. The choice is saved on the server. The optional per-part print settings work in both slicers.
 
+### Changed
+- **README rewritten:** categories are grouped the way the menu is, the feature list is shorter, troubleshooting covers the slicer buttons, render timeouts and updates, and the release steps moved to `RELEASING.md`.
+
 ### Fixed
 - **Drawing sliders now change slider settings.** A slider under a drawing moved the main form's slider but not the number box beside it, and the number box is what gets rendered, so the change was dropped.
 - **Hooks & Hangers, reworked after a real look.** Every screw on every hanger is now checked with a ray-cast "can a screwdriver reach it" test.
@@ -124,7 +127,7 @@ All notable changes to **Hardware Forge** are documented in this file.
 - Text in `[SPEC]` lines that contains an inch mark (") is no longer cut off.
 - The knurled thumbwheel and wing knob collars now get their chamfers (BOSL2 `cylinder()` ignores them; they now use `cyl()`).
 
-## [v1.5.0] - Unreleased
+## [v1.5.0] - 2026-12-10
 
 ### Added
 - **Printer Profiles (fit calibration).** A new **Printer Calibration Test Print** in Gauges & Jigs (now the default there) is a plate with nine holes, labelled 0.00–0.50 mm gap per side, plus a 10 mm test peg. You note the tightest hole the peg stays in (snug) and the first one it spins freely in (free), and save them as a named profile from the new 🖨️ bar at the top of the left panel, next to Auto-Preview (📏 Calibrate Printer, ✏️ edit, 🗑️ delete). The active profile is stored on the server in `output/printer_profiles.json`, so it stays set across browsers and restarts.

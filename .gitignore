@@ -1,11 +1,9 @@
-output/*.stl
-output/*.3mf
-output/*.zip
+# Renders, previews, profiles, preferences and uploaded logos (all written at run time)
+output/
+library/
 __pycache__/
 *.pyc
 .DS_Store
 
 # Local settings and personal data
 .env
-output/presets.json
-output/presets.json.tmp

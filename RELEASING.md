@@ -1,0 +1,10 @@
+# Releasing
+
+Releases are published automatically from `CHANGELOG.md` by `.github/workflows/release.yml`.
+
+1. Keep adding to the top section while you work. While its heading says `## [vX.Y.Z] - Unreleased`, pushes don't create a release.
+2. When you're ready, change the heading to a date, for example `## [v1.6.0] - 2026-12-11`, then commit and push.
+3. GitHub tags that commit (`v1.6.0`) and publishes it as the **Latest** release, using that section of the changelog as the notes. You can watch it run under the repo's **Actions** tab.
+4. For the next round of work, add a new `## [v1.6.1] - Unreleased` (or `v1.7.0`) heading above it.
+
+Only the top version in the changelog is checked, and a version that already has a release is never published twice.
