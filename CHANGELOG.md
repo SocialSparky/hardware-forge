@@ -2,6 +2,12 @@
 
 All notable changes to **Hardware Forge** are documented in this file.
 
+## [v1.6.1] - 2026-12-11
+
+### Fixed
+- **The 3D preview frames the part.** The camera used to stay where it started, so big parts (baseplates, trays, long pulleys) loaded too close and you had to zoom out every time. It now frames the part when you switch categories or load a kit, and again whenever a part stops fitting the view or shrinks to a speck. Small setting changes keep your zoom and angle, and a new **⤢ Fit** button next to Cutaway X-Ray reframes the whole part.
+- **The floor grid grows with the part:** 10 mm squares up to 200 mm, then 50 mm squares for anything bigger. It follows the light or dark theme.
+
 ## [v1.6.0] - 2026-12-11
 
 ### Added
