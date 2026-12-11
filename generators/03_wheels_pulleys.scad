@@ -31,6 +31,9 @@ tire_thickness = 5;
 // Tire Tread [smooth:Smooth, ribbed:Ribbed (Circumferential Grooves), knobby:Knobby (Cross Grooves — Off-Road)] @show_if(wheel_type=tire_wheel)
 tire_tread = "ribbed";
 
+// Tire Grip — How Much Smaller the Tire Is Inside Than the Rim (Tighter = Harder to Fit) [0.01:1% (Easy On), 0.02:2% (Default), 0.03:3% (Tight)] @show_if(wheel_type=tire_wheel)
+tire_grip = 0.02;
+
 // GT2 Tooth Count [16:16 Teeth, 20:20 Teeth (Standard), 24:24 Teeth, 30:30 Teeth, 36:36 Teeth, 40:40 Teeth, 60:60 Teeth] @show_if(wheel_type=gt2)
 gt2_teeth = 20;
 
@@ -247,11 +250,13 @@ module one_wheel() {
 // TPU tire: ring that stretches over the rim channel
 // ---------------------------------------------------------------------
 module tire() {
-    stretch = 0.03;                                     // 3 % smaller inside, so it grips the rim
-    ir = rim_r * (1 - stretch);
+    ir = rim_r * (1 - tire_grip);                       // smaller inside, so it grips the rim
     tw = WID - 2 * lip_w - 0.3;
+    // The rim's channel has 45° ramps up to the lips, and the tire overlaps them by about lip_h at each edge.
+    // Its inside edges are chamfered to match, so the tire sits flat instead of riding up the ramps.
+    ch = max(0, lip_h - 0.15) * (1 - tire_grip);
     difference() {
-        rotate_extrude() polygon([[ir, 0], [OD / 2 - 0.6, 0], [OD / 2, 0.6], [OD / 2, tw - 0.6], [OD / 2 - 0.6, tw], [ir, tw]]);
+        rotate_extrude() polygon([[ir + ch, 0], [OD / 2 - 0.6, 0], [OD / 2, 0.6], [OD / 2, tw - 0.6], [OD / 2 - 0.6, tw], [ir + ch, tw], [ir, tw - ch], [ir, ch]]);
         if (tire_tread == "ribbed")
             for (z = [tw / 3, 2 * tw / 3]) translate([0, 0, z]) rotate_extrude() translate([OD / 2, 0]) circle(d = 1.2, $fn = 16);
         if (tire_tread == "knobby") {

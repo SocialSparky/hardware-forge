@@ -2,6 +2,12 @@
 
 All notable changes to **Hardware Forge** are documented in this file.
 
+## [v1.6.3] - 2026-12-11
+
+### Fixed
+- **TPU tires sit flat on the rim.** The rim's channel has 45° ramps up to its side lips, but the tire's inside was square-cornered and wider than the flat part of the channel. Its edges rode up the ramps and curled, and it was very tight to fit. The tire's inside edges are now chamfered at 45° to match the ramps.
+- **New Tire Grip setting:** how much smaller the tire is inside than the rim (1%, 2% or 3%). The default drops from 3% to 2%, so it's easier to fit.
+
 ## [v1.6.2] - 2026-12-11
 
 ### Added
