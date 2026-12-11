@@ -1,4 +1,5 @@
 // @title Bottle & Syringe Clip
+// @group Storage & Organization
 // =====================================================================
 //  18_BOTTLE_SYRINGE_CLIP.SCAD — Grip-Nub Bottle Clip with 1–4 Item Clips
 //  Snaps onto a bottle neck and holds syringes, plungers, pens or tubes
@@ -84,8 +85,8 @@ function sep(i, j, a) =
     let (di = dist(i, a), dj = dist(j, a), s = R_OUT[i] + R_OUT[j] + item_gap,
          c = (di * di + dj * dj - s * s) / (2 * di * dj))
     c <= -1 ? 999 : c >= 1 ? 0 : acos(c);
-function spread(a) = N == 1 ? 0 : sumv([for (i = [0 : N - 2]) sep(i, i + 1, a)]);
-function find_arm(a) = (spread(a) <= 2 * THETA_MAX || a >= 80) ? a : find_arm(a + 0.5);
+function clip_spread(a) = N == 1 ? 0 : sumv([for (i = [0 : N - 2]) sep(i, i + 1, a)]);
+function find_arm(a) = (clip_spread(a) <= 2 * THETA_MAX || a >= 80) ? a : find_arm(a + 0.5);
 
 // Shortest arm that keeps every item body_clearance away from the bottle body.
 // (Item surface to body surface = center distance - body/2 - item/2, the same for every item.)
@@ -93,7 +94,7 @@ BODY_D   = max(bottle_body_dia, bottle_neck_dia);
 ARM_BODY = BODY_D / 2 + body_clearance - bottle_neck_dia / 2 - 2 * nub_protrusion - 2 * WT;
 ARM_AUTO = find_arm(max(item_gap, 2, ARM_BODY));
 ARM      = arm_length > 0 ? arm_length : ARM_AUTO;
-SPREAD   = spread(ARM);
+SPREAD   = clip_spread(ARM);
 FITS     = SPREAD <= 2 * THETA_MAX;
 CLEARS   = ARM >= ARM_BODY - 0.01;
 function body_gap(i) = dist(i, ARM) - BODY_D / 2 - DIAS[i] / 2;     // item surface to bottle body surface

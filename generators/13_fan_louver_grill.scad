@@ -1,4 +1,5 @@
 // @title Fan Louver Grill
+// @group Electrical, Cable & Enclosures
 // =====================================================================
 //  13_FAN_LOUVER_GRILL.SCAD — Parametric Louvered Fan Grill & Vent Hood
 // =====================================================================
@@ -220,3 +221,7 @@ module grill() {
 
 echo(str("[SPEC] Fan Grill: ", size, "×", size, " mm | Screw Spacing: ", spacing, " mm | Louvers: ", n_eff, " (R=", round(R*10)/10, " mm)"));
 grill();
+
+// ---- shopping list
+if (screw_holes)
+    echo(str("[BOM] 4|", size <= 70 ? "M3" : "M4 / #6-32", " screw, long enough for the fan + grill, with nut|buy|Long fan screws work; standard fan screws are too short with a grill|", "|"));

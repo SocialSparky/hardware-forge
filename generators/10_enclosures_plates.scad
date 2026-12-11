@@ -1,5 +1,7 @@
 // @title Enclosures & Plates
+// @group Electrical, Cable & Enclosures
 include <BOSL2/std.scad>
+include <lib/hf_text.scad>
 
 /* [1. Enclosure / Mount Type] */
 // Select Electronics Component [project_box:Vented Electronics Project Enclosure (With Corner Lid Bosses & PCB Standoffs), din_clip:35mm DIN-Rail Snap-On Mounting Clip]
@@ -41,9 +43,44 @@ din_width = 18;
 // Mounting Hole Spacing on DIN Clip [20:20 mm, 25:25 mm, 30:30 mm, 35:35 mm] @show_if(enclosure_type=din_clip)
 din_hole_span = 25;
 
+/* [6. Lid Text] */
+// Text on the Lid (Empty = None) @show_if(enclosure_type=project_box)
+lid_text = "";
+
+// Second Line (Optional) @show_if(enclosure_type=project_box)
+lid_text2 = "";
+
+// Lid Text Style — the Lid Prints Outside-Face Down [face_down:Flush Two-Color (Glossy, Printed Text-First), engraved_bottom:Engraved (One Color)] @show_if(enclosure_type=project_box)
+lid_text_style = "face_down";
+
+// Text Depth (mm) [0.4:0.4 mm, 0.6:0.6 mm (Default), 0.8:0.8 mm] @show_if(enclosure_type=project_box)
+lid_text_depth = 0.6;
+
+// Icon / Logo With the Text [none:None, lightning:⚡ Lightning (Electrical), warning:⚠ Warning, ground:⏚ Ground, outlet:Outlet / Receptacle, power:⏻ Power, bulb:Light Bulb, arrow:➜ Arrow, check:✓ Check, home:⌂ Home, star:★ Star, heart:♥ Heart, logo:🖼️ Your Logo (Upload Below)] @show_if(enclosure_type=project_box)
+icon = "none";
+
+// Icon on the Left @show_if(enclosure_type=project_box, icon=lightning|warning|ground|outlet|power|bulb|arrow|check|home|star|heart|logo)
+icon_left = true;
+
+// Icon on the Right @show_if(enclosure_type=project_box, icon=lightning|warning|ground|outlet|power|bulb|arrow|check|home|star|heart|logo)
+icon_right = false;
+
+// Icon on Top @show_if(enclosure_type=project_box, icon=lightning|warning|ground|outlet|power|bulb|arrow|check|home|star|heart|logo)
+icon_top = false;
+
+// Icon on the Bottom @show_if(enclosure_type=project_box, icon=lightning|warning|ground|outlet|power|bulb|arrow|check|home|star|heart|logo)
+icon_bottom = false;
+
+// Your Logo (SVG) — Use the 🖼️ Upload Button @show_if(enclosure_type=project_box, icon=logo)
+logo_file = "";
+
 /* [Hidden] */
+logo_path = "";         // set by the server from logo_file
+color_part = "all";     // the server renders "Base" and "Text" separately for two-color prints
 $fn = 48;
 
+LID_LINES = hf_lines(lid_text, lid_text2);
+LID_HAS_TEXT = hf_has_art(LID_LINES, icon, logo_path) && enclosure_type == "project_box";
 IX = max(30, inner_x);
 IY = max(25, inner_y);
 IZ = max(15, inner_z);
@@ -54,7 +91,7 @@ OY = IY + 2*T;
 echo(str("[SPEC] Electronics: ", enclosure_type, "  |  Interior: ", IX, "×", IY, "×", IZ, " mm"));
 
 if (enclosure_type == "project_box") {
-    if (render_part == "both" || render_part == "base") {
+    if ((render_part == "both" || render_part == "base") && color_part != "Text") {
         bx = (render_part == "both") ? -(OX/2 + 8) : 0;
         translate([bx, 0, 0]) {
             difference() {
@@ -108,7 +145,7 @@ if (enclosure_type == "project_box") {
 
     if (render_part == "both" || render_part == "lid") {
         lx = (render_part == "both") ? (OX/2 + 8) : 0;
-        translate([lx, 0, 0]) {
+        translate([lx, 0, 0]) hf_apply_text(LID_HAS_TEXT ? lid_text_style : "none", lid_text_depth, 0, color_part) {
             difference() {
                 union() {
                     cuboid([OX, OY, T], rounding = 4, edges = "Z", anchor = BOTTOM);
@@ -126,11 +163,14 @@ if (enclosure_type == "project_box") {
                             cylinder(d1 = 6.4, d2 = 3.4, h = 1.8);
                         }
                 if (cooling_vents) {
+                    // with lid text, the vents move to the lower half and the text takes the upper half
                     for (vx = [-IX*0.28 : 6 : IX*0.28])
-                        translate([vx, 0, T/2])
-                            cuboid([2.4, IY * 0.65, T + 4]);
+                        translate([vx, LID_HAS_TEXT ? -IY * 0.18 : 0, T/2])
+                            cuboid([2.4, LID_HAS_TEXT ? IY * 0.3 : IY * 0.65, T + 4]);
                 }
             }
+            // the text art: upper half of the lid if there are vents, otherwise the middle
+            translate([0, cooling_vents ? IY * 0.2 : 0]) hf_art_2d(LID_LINES, IX - 12, cooling_vents ? IY * 0.32 : IY * 0.6, "Liberation Sans:style=Bold", 0, icon, icon_left, icon_right, icon_top, icon_bottom, 0, logo_path);
         }
     }
 
@@ -154,3 +194,13 @@ if (enclosure_type == "project_box") {
         }
     }
 }
+
+// ---- shopping list
+if (enclosure_type == "project_box") {
+    echo(str("[BOM] 4|M3 × 8 mm countersunk screw (lid)|buy|Self-taps into the corner bosses|", "|"));
+    if (mounting_ears) echo(str("[BOM] 4|#6 / M3.5 pan-head screw (mounting ears)|buy||", "|"));
+} else {
+    echo(str("[BOM] 2|M3 × 8 mm screw (device to clip)|buy|", din_hole_span, " mm apart|", "|"));
+}
+if (hf_two_color(lid_text_style, LID_HAS_TEXT)) echo("[COLORS] Base,Text");
+if (LID_HAS_TEXT) echo(str("[SPEC] Lid text: ", lid_text_style == "face_down" ? "flush two-color on the outside face (prints text-first on the bed; give the Text part your second filament)" : "engraved into the outside face", ", ", lid_text_depth, " mm deep"));

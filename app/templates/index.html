@@ -54,6 +54,49 @@
   #gen-search-results .gsr:last-child { border-bottom:none; }
   #gen-search-results .gsr:hover, #gen-search-results .gsr.active { background:#1e3a8a; }
   #gen-search-results .gsr small { display:block; color:#94a3b8; font-size:0.7rem; margin-top:1px; }
+  #bom-box { margin:8px 18px 0 18px; padding:8px 10px; background:rgba(20,83,45,0.25); border:1px solid #16a34a; border-radius:6px; font-size:0.75rem; color:#dcfce7; }
+  #kit-bom { padding:7px 9px; background:rgba(20,83,45,0.25); border:1px solid #16a34a; border-radius:6px; font-size:0.74rem; color:#dcfce7; }
+  .bom-head { display:flex; align-items:center; gap:6px; margin-bottom:4px; color:#86efac; font-weight:600; }
+  .bom-head button { margin-left:auto; width:auto; padding:2px 7px; font-size:0.68rem; background:#14532d; border:1px solid #16a34a; color:#dcfce7; border-radius:4px; cursor:pointer; }
+  .bom-row { display:flex; align-items:baseline; gap:6px; padding:2px 0; border-top:1px dashed rgba(134,239,172,0.2); }
+  .bom-row:first-of-type { border-top:none; }
+  .bom-row .q { color:#fcd34d; font-weight:700; min-width:24px; }
+  .bom-row .it { flex:1; }
+  .bom-row .it small { display:block; color:#94a3b8; font-size:0.68rem; }
+  .bom-row a, .bom-row button { font-size:0.68rem; white-space:nowrap; color:#93c5fd; background:none; border:none; padding:0; width:auto; cursor:pointer; text-decoration:underline; }
+  .bom-sub { color:#86efac; font-size:0.7rem; margin:5px 0 1px; }
+
+  /* ---------- Light theme (dark is the default). The 2D drawings keep their dark background. ---------- */
+  body.light { --bg:#f3f4f6; --panel:#ffffff; --border:#d1d5db; --text:#111827; --muted:#4b5563; --accent:#2563eb; }
+  body.light .section { background:#f9fafb; }
+  body.light #footer { background:#f3f4f6; }
+  body.light textarea { background:#fff; color:#111827; border:1px solid #d1d5db; border-radius:6px; }
+  body.light .btn-secondary { background:#e5e7eb; color:#111827; }
+  body.light .btn-secondary:hover { background:#d1d5db; }
+  body.light .custom-pencil { background:#e5e7eb; border-color:#cbd5e1; color:#111827; }
+  body.light #gen-search-results { background:#fff; }
+  body.light #gen-search-results .gsr { border-color:#e5e7eb; }
+  body.light #gen-search-results .gsr:hover, body.light #gen-search-results .gsr.active { background:#dbeafe; }
+  body.light #gen-search-results .gsr small { color:#4b5563; }
+  body.light #tool-ref-card, body.light #box-designer-card { background:#0f172a !important; }
+  body.light header h1, body.light header h1 * { color:#111827; }
+  body.light #status-bar, body.light #dimensions-box, body.light #xray-box { background:rgba(255,255,255,0.94) !important; color:#111827; }
+  body.light #spec-banner { background:rgba(239,246,255,0.96); color:#1e3a8a; }
+  body.light #kit-panel { background:rgba(255,255,255,0.97); box-shadow:0 10px 25px rgba(0,0,0,0.15); }
+  body.light .kit-header { background:#f3f4f6; }
+  body.light .kit-header h2 { color:#111827; }
+  body.light #bom-box, body.light #kit-bom { background:#f0fdf4; color:#14532d; }
+  body.light .bom-head, body.light .bom-sub { color:#15803d; }
+  body.light .bom-row .it small { color:#4b5563; }
+  body.light .bom-row a, body.light .bom-row button { color:#1d4ed8; }
+  body.light .bom-row .q { color:#b45309; }
+  body.light #share-panel { background:#eff6ff; }
+  body.light #share-panel > div:first-child { color:#1e3a8a !important; }
+  body.light .btn-mini { background:#dbeafe; color:#1e3a8a; }
+  #look-row { display:flex; align-items:center; gap:6px; font-size:0.74rem; color:var(--muted); margin-top:2px; }
+  #look-row select { width:auto; flex:1; font-size:0.74rem; padding:3px 6px; }
+  #look-row input[type=color] { width:34px; height:24px; padding:0; border:1px solid var(--border); border-radius:4px; background:none; cursor:pointer; }
+  #share-panel { margin-top:8px; padding:8px; background:rgba(30,58,138,0.25); border:1px solid #3b82f6; border-radius:6px; }
   #fav-btn.on { color:#fbbf24; border-color:#fbbf24; }
   .fit-badge { margin-left: 6px; padding: 1px 6px; font-size: 0.66rem; font-weight: 600; color: #a7f3d0; background: rgba(16,185,129,0.15); border: 1px solid #10b981; border-radius: 9px; white-space: nowrap; cursor: help; }
   #fit-cal-panel { margin: 0 18px 8px 18px; padding: 10px 12px; background: rgba(15, 23, 42, 0.75); border: 1px solid #10b981; border-radius: 6px; font-size: 0.76rem; color: #d1fae5; }
@@ -198,11 +241,23 @@
       </select>
       <button class="btn-secondary" style="width:auto; padding:5px 9px; font-size:0.74rem;" onclick="savePreset()" title="Save current part configuration">💾 Save Part</button>
       <button class="btn-secondary" id="delete-preset-btn" style="width:auto; padding:5px 9px; font-size:0.74rem;" onclick="deleteSelectedPreset()" title="Delete selected preset">🗑️</button>
+      <button class="btn-secondary" id="share-btn" style="width:auto; padding:5px 9px; font-size:0.74rem;" onclick="toggleSharePanel()" title="Share a part or kit as a settings code, or load one — works between any Hardware Forge installs, fully offline">🔗</button>
+    </div>
+    <div id="share-panel" style="display:none;">
+      <div style="font-size:0.72rem; color:#93c5fd; margin-bottom:4px;">🔗 <strong>Settings codes</strong>: copy a code and paste it into any Hardware Forge install (works offline: email it, text it, put it in a note). Fit settings aren't included, so the other install uses its own printer profile.</div>
+      <div style="display:flex; gap:6px; margin-bottom:5px;">
+        <button class="btn-secondary" style="flex:1; padding:5px; font-size:0.74rem;" onclick="makeShareCode('part')">📋 Code for This Part</button>
+        <button class="btn-secondary" style="flex:1; padding:5px; font-size:0.74rem;" onclick="makeShareCode('kit')">📋 Code for the Kit Cart</button>
+      </div>
+      <textarea id="share-code" rows="3" placeholder="Paste a code here (starts with HF1. or HFK1.) and press Load" style="width:100%; font-family:monospace; font-size:0.7rem; box-sizing:border-box; resize:vertical;"></textarea>
+      <button class="btn-primary" style="margin-top:5px; padding:5px; font-size:0.76rem;" onclick="loadShareCode()">📥 Load Code</button>
     </div>
   </div>
 
   <div id="tool-ref-card"></div>
   <div id="box-designer-card" style="margin:8px 18px 0 18px; padding:10px 12px; background:rgba(15, 23, 42, 0.75); border:1px solid #3b82f6; border-radius:6px; font-size:0.76rem; color:#dbeafe; display:none;"></div>
+
+  <div id="bom-box" style="display:none;"></div>
 
   <div id="controls-container"></div>
 
@@ -218,8 +273,26 @@
     </div>
     <div class="btn-row">
       <button class="btn-secondary" onclick="downloadSTL()">⬇️ Single STL</button>
-      <button class="btn-primary" style="background:#059669;" onclick="openSingleInOrca()">🚀 Slice Part in Orca</button>
+      <button class="btn-primary slice-btn" id="single-slice-btn" style="background:#059669;" onclick="openSingleInOrca()">🚀 Slice Part in Orca</button>
       <button class="btn-success" onclick="saveToLibrary()">📁 Save to Library</button>
+    </div>
+    <div style="display:flex; align-items:center; gap:6px; font-size:0.74rem; color:var(--muted); margin-top:2px;">
+      <span>🚀 Slice button opens:</span>
+      <select id="slicer-select" onchange="setSlicerPref(this.value)" style="flex:1; font-size:0.74rem; padding:3px 6px;">
+        <option value="orca">OrcaSlicer</option>
+        <option value="bambu">Bambu Studio</option>
+        <option value="download">Nothing — just download the .3MF</option>
+      </select>
+    </div>
+    <div id="look-row">
+      <span>🎨 Theme:</span>
+      <select id="theme-select" onchange="setLookPref({ theme: this.value })">
+        <option value="dark">Dark</option>
+        <option value="light">Light</option>
+      </select>
+      <span>Model color:</span>
+      <input type="color" id="model-color" value="#3b82f6" onchange="setLookPref({ model_color: this.value })" title="Color of the 3D model in the preview">
+      <button type="button" class="custom-pencil" onclick="setLookPref({ model_color: '#3b82f6' })" title="Back to the default blue">↺</button>
     </div>
   </div>
 </div>
@@ -245,15 +318,16 @@
       </div>
       <label class="auto-toggle" style="font-size:0.74rem; margin:2px 0 0;" title="Off: the .3MF has only the shapes, and OrcaSlicer uses your own process settings. On: each part also carries recommended per-object settings (e.g. 4 walls and 100% aligned infill for bolts, soft gyroid for TPU tires), shown in OrcaSlicer's object list where you can change or remove them.">
         <input type="checkbox" id="print-settings-3mf" onchange="setPrintSettingsPref(this.checked)">
-        <span>Include recommended print settings in the .3MF (OrcaSlicer)</span>
+        <span>Include recommended print settings in the .3MF (OrcaSlicer / Bambu Studio)</span>
       </label>
 
       <button class="btn-primary" onclick="renderKitPlate()">🖥️ Arrange & Preview Full Kit on Bed</button>
       <div class="btn-row">
         <button class="btn-amber" onclick="downloadKit3MF()" title="Download Multi-Object .3MF (Each part stays separate & selectable in OrcaSlicer!)">🎯 Multi-Obj .3MF</button>
         <button class="btn-secondary" onclick="downloadKitSTL()" title="Download all kit items merged into a single STL">⬇️ .STL</button>
-        <button class="btn-secondary" onclick="downloadKitZIP()" title="Download ZIP pack">📦 .ZIP</button>
+        <button class="btn-secondary" onclick="downloadKitZIP()" title="Download ZIP pack (includes Shopping_List.txt when the kit needs hardware)">📦 .ZIP</button>
       </div>
+      <div id="kit-bom" style="display:none;"></div>
       <div style="display:flex; gap:6px; align-items:center;">
         <select id="kit-recipe-select" onchange="loadKitRecipe(this.value)" style="flex:1; font-size:0.75rem; padding:4px 6px;">
           <option value="">📋 Saved Kit Recipes...</option>
@@ -262,7 +336,7 @@
       </div>
       <div class="btn-row">
         <button class="btn-secondary" onclick="saveKitRecipe()" style="font-size:0.75rem; padding:6px;">💾 Save Kit Recipe</button>
-        <button class="btn-primary" onclick="openInOrcaSlicer()" style="font-size:0.75rem; padding:6px; background:#059669;" title="Open Kit .3MF (or the current single part as a .3MF, each separate piece its own object) directly in OrcaSlicer!">🚀 Slice in OrcaSlicer</button>
+        <button class="btn-primary slice-btn" id="kit-slice-btn" onclick="openInOrcaSlicer()" style="font-size:0.75rem; padding:6px; background:#059669;" title="Open Kit .3MF (or the current single part as a .3MF, each separate piece its own object) directly in OrcaSlicer!">🚀 Slice in OrcaSlicer</button>
       </div>
       <div class="btn-row">
         <button class="btn-success" style="flex:2" onclick="saveKitToLibrary()">📁 Save Kit to Print Library</button>
@@ -287,7 +361,8 @@ let currentGenerator = null;
 let lastFilename = "part.stl";
 let lastKitFilename = "Hardware_Kit.stl";
 let kitCart = [];
-let scene, camera, renderer, controls, currentMesh;
+let scene, camera, renderer, controls, currentMesh, sceneGrid;
+let modelColor = 0x3b82f6;   // preview model color (🎨 Model color)
 let renderTimeout = null;
 
 const STD_SPECS = {
@@ -428,16 +503,19 @@ function summarizeCurrentItem(genFilename, params) {
   const custom = document.getElementById("custom-name").value.trim();
   if (custom) return custom;
   if (genFilename === "01_fasteners.scad") {
-    const t = params.size;
+    const imp = params.unit_system === "imperial";
+    const t = imp ? String(params.size_imperial || "1/4-20").replace("/", "_").replace("#", "No") : params.size;
     const p = params.part;
-    const total = (parseFloat(params.unthreaded_length) || 0) + (parseFloat(params.threaded_length) || 0);
-    if (p === "bolt") return `${t}x${total}mm_${params.head_type}_Bolt`;
+    const u = imp ? "" : "mm";
+    const total = imp ? `${params.inch_length}in`.replace(/^0\./, ".").replace(".", "p") :
+      (parseFloat(params.unthreaded_length) || 0) + (parseFloat(params.threaded_length) || 0);
+    if (p === "bolt") return `${t}x${total}${u}_${params.head_type}_Bolt`;
     if (p === "nut") return `${t}_${params.nut_style || "hex"}_Nut`;
     if (p === "washer") return `${t}_Washer`;
     if (p === "pin_clip" || p === "pin") return `${t}_Axle_Pin_${params.pin_grip_length}mm_${params.pin_retainer}`;
     if (p === "clip") return `${t}_Pin_Clip`;
     if (p === "tool_only") return `${t}_${params.head_type}_Tool`;
-    return `${t}x${total}mm_${params.head_type}_Bolt_Set`;
+    return `${t}x${total}${u}_${params.head_type}_Bolt_Set`;
   }
   if (genFilename === "02_gears.scad") return `${params.gear_style}_Gear_${params.teeth}T_M${params.mod}`;
   if (genFilename === "03_wheels_pulleys.scad") {
@@ -452,6 +530,33 @@ function summarizeCurrentItem(genFilename, params) {
     return `${params.spacer_type}_${t}×${params.height}mm`;
   }
   if (genFilename === "05_install_tools.scad") return `Tool_${params.tool_category}_${params.tip_type || ''}`;
+  if (genFilename === "26_tags_plates.scad") {
+    const first = (params.batch_text || "").trim() ? `Batch_${String(params.batch_text).split(";").filter(x => x.trim()).length}` : (params.line1 || "Tag");
+    return `${params.tag_type === "keychain" ? "Keychain" : params.tag_type === "cable_flag" ? "Cable_Flag" : params.tag_type === "desk_sign" ? "Desk_Sign" : "Label"}_${first}`.replace(/[^A-Za-z0-9_\-]+/g, "_").slice(0, 60);
+  }
+  if (genFilename === "34_gridfinity.scad") return params.item === "baseplate" ? `Gridfinity_Baseplate_` + (params.fit_mode === "drawer" ? `drawer_${params.drawer_w}x${params.drawer_d}` : `${params.grid_x}x${params.grid_y}`) + `_${params.bp_style}` : `Gridfinity_${params.item === "bits" ? "BitHolder" : "Bin"}_${params.grid_x}x${params.grid_y}x${params.height_u}` + (params.item === "bin" && (params.div_x > 1 || params.div_y > 1) ? `_${params.div_x}x${params.div_y}comp` : "") + (params.label ? `_${params.label.replace(/[^A-Za-z0-9]+/g, "_")}` : "");
+  if (genFilename === "33_pegboard.scad") return ["hook", "hook_v", "bracket"].includes(params.item) ? `Pegboard_${params.board}_${params.item}_${params.arm_len}mm` : `Pegboard_${params.board}_${params.item}_${params.span}col` + (params.item === "rack" ? `_${params.openings}${params.openings === "none" ? "" : params.hole}` : params.item === "bin" && params.label ? `_${params.label.replace(/[^A-Za-z0-9]+/g, "_")}` : "");
+  if (genFilename === "32_vbelt_pulleys.scad") return `VBelt_Pulley_${params.section.toUpperCase()}_${params.size_by === "od" ? "OD" : "PD"}${params.dia}_${params.grooves}groove_bore${params.bore}`;
+  if (genFilename === "31_cable_management.scad") return `Cable_${params.item}` + (["strap","snap","multi","comb","marker"].includes(params.item) ? `_${params.cable === "custom" ? params.custom_w + "x" + params.custom_h : params.cable}` : "") + (params.item === "multi" ? `_x${params.count}` : params.item === "comb" ? `_${params.rows}x${params.cols}` : params.item === "j_hook" ? `_${params.bundle}mm` : params.item === "raceway" ? `_${params.race_w}x${params.race_h}x${params.race_len}` : params.item === "desk_tray" ? `_${params.tray_w}x${params.tray_d}x${params.tray_len}` : params.item === "marker" ? `_${(params.marker_text || "").replace(/[^A-Za-z0-9]+/g, "_")}` : "");
+  if (genFilename === "30_appliance_knobs.scad") return `Appliance_Knob_${params.style}_${params.knob_d}mm_${params.shaft === "custom_d" ? params.shaft_d + "D" : params.shaft}_flat${params.flat_angle}`;
+  if (genFilename === "29_hooks_hangers.scad") return `${params.hanger}_${params.hanger === "shelf_bracket" ? params.shelf_depth : params.hanger === "rod_bracket" ? params.rod_d : params.reach}mm`.replace(/^./, c => c.toUpperCase());
+  if (genFilename === "28_camera_mounts.scad") {
+    const k = params.part;
+    if (k === "lens_cap") return `Lens_Cap_${params.lens_od}mm`;
+    if (k === "arca_plate") return `Arca_Plate_${params.arca_len}mm`;
+    if (k === "shoe_foot") return `Cold_Shoe_Foot_${params.shoe_top === "gopro3" ? "GoPro" : "1-4-20"}`;
+    return { gopro_tripod: "GoPro_Mount_to_Tripod", gopro_camera: "GoPro_to_Camera_1-4-20", shoe_receiver: "Cold_Shoe_Receiver", card_holder: `Card_Holder_${params.sd_slots}SD_${params.micro_slots}microSD`, gopro_knob: "GoPro_Thumb_Knob" }[k] || "Camera_Mount";
+  }
+  if (genFilename === "09_knobs_handles.scad") {
+    const imp = params.unit_system === "imperial", k = params.knob_type;
+    const screw = params.mount_style === "machine_screw" ? (imp ? params.cab_imperial : params.cab_metric) : (imp ? params.printed_imperial : params.printed_metric);
+    const sfx = params.mount_style === "printed_screw" && params.print_part === "screws" ? "_Screws_Only" : "";
+    if (k === "cabinet_knob") return `Cabinet_Knob_${params.knob_dia}mm_${screw}${sfx}`;
+    if (k === "bar_pull") return `Bar_Pull_${params.pull_cc}mm_${screw}${sfx}`;
+    if (k === "cup_pull") return `Cup_Pull_${params.cup_width}mm`;
+    if (k === "shaft_knob") return `${params.shaft_knob_style === "appliance" ? "Appliance" : "Shaft"}_Knob_${params.shaft_knob_dia}mm_${params.shaft_type === "custom_d" ? params.custom_shaft_d + "D" : params.shaft_type}`;
+    return `${k}_${imp ? params.imperial_spec : params.metric_spec}_${params.outer_size}mm`;
+  }
   return genFilename.replace(".scad", "");
 }
 
@@ -567,6 +672,7 @@ async function renderKitPlate() {
     loadSTLIntoViewer(data.preview_url);
     setStatus(`✅ Kit Ready (${data.total_parts} parts packed): ${lastKitFilename}`, "#10b981");
 
+    renderKitBom(data.bom);
     const specBanner = document.getElementById("spec-banner");
     specBanner.textContent = "🛒 " + data.specs;
     specBanner.style.display = "block";
@@ -617,7 +723,7 @@ async function saveKitToLibrary() {
 function initThree() {
   const container = document.getElementById("viewport");
   scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x121418);
+  scene.background = new THREE.Color(document.body.classList.contains("light") ? 0xe5e7eb : 0x121418);
 
   camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.05, 3000);
   camera.position.set(55, -80, 55);
@@ -631,6 +737,7 @@ function initThree() {
   controls.enableDamping = true;
 
   const grid = new THREE.GridHelper(200, 20, 0x3b82f6, 0x2e3440);
+  sceneGrid = grid;
   grid.rotation.x = Math.PI / 2;
   scene.add(grid);
 
@@ -781,6 +888,16 @@ function onGeneratorChange() {
           <input type="number" class="slider-val" step="any" value="${p.default}"
             oninput="this.previousElementSibling.value = this.value; onControlUpdated()">
         </div>`;
+    } else if (/logo2?_file$/.test(p.name)) {
+      // uploaded SVG logos: a file button instead of typing a name (the server stores the file and passes its path)
+      wrap.innerHTML = `
+        <label>${p.label}</label>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <input type="text" data-param="${p.name}" value="${p.default}" readonly placeholder="(no logo yet)" style="flex:1; font-size:0.72rem; color:var(--muted);">
+          <label class="btn-secondary" style="width:auto; padding:5px 9px; font-size:0.74rem; cursor:pointer; margin:0;">🖼️ Upload SVG
+            <input type="file" accept=".svg,image/svg+xml" style="display:none" onchange="uploadLogoParam(this, '${p.name}')"></label>
+          <button type="button" class="custom-pencil" title="Remove the logo" onclick="setLogoParam('${p.name}', '')">✕</button>
+        </div>`;
     } else {
       wrap.innerHTML = `
         <label>${p.label}</label>
@@ -914,9 +1031,13 @@ async function renderPart() {
     lastFilename = (friendly && friendly !== currentGenerator.filename.replace(".scad", ""))
       ? String(friendly).replace(/×/g, "x").replace(/[^A-Za-z0-9_\-.]+/g, "_").replace(/_+/g, "_") + (String(friendly).endsWith(".stl") ? "" : ".stl")
       : data.suggested_filename;
-    loadSTLIntoViewer(data.preview_url);
+    const viewerReady = loadSTLIntoViewer(data.preview_url);
     setStatus(`✅ ${lastFilename}`, "#10b981");
+    if (Array.isArray(data.colors) && data.colors.length > 1) {
+      viewerReady.then(() => loadColorParts(data.colors, mySeq));
+    }
 
+    renderBom(data.bom);
     const specBanner = document.getElementById("spec-banner");
     if (data.specs) {
       specBanner.textContent = "🔧 " + data.specs;
@@ -930,9 +1051,11 @@ async function renderPart() {
 }
 
 function loadSTLIntoViewer(url) {
+  return new Promise((resolve) => {
   const loader = new THREE.STLLoader();
   loader.load(url, (geometry) => {
     if (currentMesh) scene.remove(currentMesh);
+    if (colorPartGroup) { scene.remove(colorPartGroup); colorPartGroup = null; }
 
     geometry.computeVertexNormals();
     geometry.computeBoundingBox();
@@ -946,14 +1069,50 @@ function loadSTLIntoViewer(url) {
     geometry.translate(-center.x, -center.y, -box.min.z);
 
     const material = new THREE.MeshStandardMaterial({
-      color: 0x3b82f6, roughness: 0.35, metalness: 0.15, side: THREE.DoubleSide
+      color: modelColor, roughness: 0.35, metalness: 0.15, side: THREE.DoubleSide
     });
     currentMesh = new THREE.Mesh(geometry, material);
     scene.add(currentMesh);
 
     document.getElementById("dimensions-box").textContent =
       `Dimensions: ${size.x.toFixed(2)} × ${size.y.toFixed(2)} × ${size.z.toFixed(2)} mm`;
+    resolve();
+  }, undefined, () => resolve());
   });
+}
+
+// ---------------------------------------------------------------------------
+// Multi-color preview: parts like a tag's Base and Text are loaded separately and shown in their colors
+// in place of the single-color model (the colors are only for the preview; the slicer assigns filaments).
+// ---------------------------------------------------------------------------
+let colorPartGroup = null, colorPartNames = [];
+function previewPartColor(i) {
+  if (currentGenerator && currentGenerator.filename === "26_tags_plates.scad" && typeof TAG_COLORS !== "undefined")
+    return new THREE.Color(TAG_COLORS[i] || "#94a3b8");
+  return new THREE.Color(i === 0 ? modelColor : [0xfbbf24, 0x22c55e, 0xef4444, 0xa855f7][(i - 1) % 4]);
+}
+function recolorPartMeshes() {
+  if (!colorPartGroup) return;
+  colorPartGroup.children.forEach((m, i) => m.material.color.copy(previewPartColor(i)));
+}
+async function loadColorParts(colors, seq) {
+  const off = window.lastStlCenterOffset || { x: 0, y: 0, z: 0 };
+  const loader = new THREE.STLLoader();
+  const load = (c) => new Promise((resolve) => loader.load(`/api/preview_color.stl?part=${encodeURIComponent(c)}&t=${Date.now()}`, resolve, undefined, () => resolve(null)));
+  const geoms = [];
+  for (const c of colors) geoms.push(await load(c));      // one at a time: each may need a render on the server
+  if (seq !== renderSeq || geoms.some(g => !g)) return;    // a newer render took over, or a part failed: keep the plain view
+  const group = new THREE.Group();
+  geoms.forEach((g, i) => {
+    g.computeVertexNormals();
+    g.translate(-off.x, -off.y, -off.z);
+    group.add(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: previewPartColor(i), roughness: 0.35, metalness: 0.15, side: THREE.DoubleSide })));
+  });
+  if (colorPartGroup) scene.remove(colorPartGroup);
+  colorPartGroup = group;
+  colorPartNames = colors;
+  scene.add(group);
+  if (currentMesh) currentMesh.visible = false;
 }
 
 function downloadSTL() {
@@ -1027,16 +1186,292 @@ async function openSingleInOrca() {
 // which left a copy plus a half-finished "Unconfirmed ….crdownload" file behind.) If OrcaSlicer doesn't
 // open, the status bar offers a normal download instead.
 function sendToOrca(fileUrl, fname) {
-  window.location.href = `orcaslicer://open?file=${encodeURIComponent(fileUrl)}`;
   const sb = document.getElementById("status-bar");
+  if (slicerPref === "download") {
+    window.location.href = fileUrl + (fileUrl.includes("?") ? "&" : "?") + "dl=1";
+    setStatus(`⬇️ Downloading ${fname}`, "#10b981");
+    return;
+  }
+  const S = SLICERS[slicerPref] || SLICERS.orca;
+  window.location.href = `${S.scheme}://open?file=${encodeURIComponent(fileUrl)}`;
   sb.style.color = "#10b981";
-  sb.textContent = `🚀 Sent ${fname} to OrcaSlicer. Didn't open? `;
+  sb.textContent = `🚀 Sent ${fname} to ${S.name}. Didn't open? `;
   const a = document.createElement("a");
   a.href = fileUrl;
   a.textContent = "Download the file instead";
   a.style.color = "#93c5fd";
   a.style.textDecoration = "underline";
   sb.appendChild(a);
+}
+
+// ---------------------------------------------------------------------------
+// Settings codes: a part ("HF1.") or a whole kit ("HFK1.") as plain text, to move between installs offline.
+// Only settings that differ from the generator's defaults are stored; fit settings that come from the
+// printer profile are left out so the receiving install applies its own profile.
+// ---------------------------------------------------------------------------
+function toggleSharePanel() {
+  const p = document.getElementById("share-panel");
+  p.style.display = p.style.display === "none" ? "block" : "none";
+}
+function b64urlEncode(str) {
+  const bytes = new TextEncoder().encode(str);
+  let bin = ""; bytes.forEach(b => bin += String.fromCharCode(b));
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+function b64urlDecode(b64) {
+  b64 = b64.replace(/-/g, "+").replace(/_/g, "/");
+  while (b64.length % 4) b64 += "=";
+  const bin = atob(b64), bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new TextDecoder().decode(bytes);
+}
+function changedParams(gen, params, skip) {
+  const out = {}, known = new Set();
+  (gen.parameters || []).forEach(p => {
+    known.add(p.name);
+    if (skip.includes(p.name)) return;
+    if (String(params[p.name]) !== String(p.default)) out[p.name] = params[p.name];
+  });
+  Object.keys(params).forEach(k => { if (!known.has(k)) out[k] = params[k]; });   // e.g. the box designer layout
+  return out;
+}
+async function makeShareCode(which) {
+  let code;
+  if (which === "kit") {
+    if (!kitCart.length) { setStatus("⚠️ The kit cart is empty", "#f59e0b"); return; }
+    const items = kitCart.map(i => {
+      const gen = generators.find(g => g.filename === i.generator);
+      return { g: i.generator, q: i.qty, l: i.label, p: gen ? changedParams(gen, i.params, i.fitAuto || []) : i.params };
+    });
+    code = "HFK1." + b64urlEncode(JSON.stringify({ k: items }));
+  } else {
+    if (!currentGenerator) return;
+    const params = collectParams();
+    const auto = (typeof profileDrivenFitParams === "function") ? profileDrivenFitParams(currentGenerator, params) : [];
+    code = "HF1." + b64urlEncode(JSON.stringify({ g: currentGenerator.filename, p: changedParams(currentGenerator, params, auto) }));
+  }
+  const ta = document.getElementById("share-code");
+  ta.value = code;
+  ta.select();
+  try { await navigator.clipboard.writeText(code); setStatus(`📋 ${which === "kit" ? "Kit" : "Part"} code copied — paste it into any Hardware Forge install`, "#10b981"); }
+  catch (e) { setStatus("📋 Code ready below — press Ctrl+C to copy it", "#10b981"); }
+}
+// Full settings for a generator: defaults, the active printer profile's fits, then the code's settings
+function fullParamsFor(gen, coded) {
+  const params = {}, fitAuto = [];
+  gen.parameters.forEach(p => {
+    params[p.name] = p.default;
+    if (p.fit && !(p.name in coded)) {
+      const v = (typeof expectedFitValue === "function") ? expectedFitValue(p) : null;
+      if (v !== null && v !== undefined) params[p.name] = v;
+      fitAuto.push(p.name);
+    }
+  });
+  Object.assign(params, coded);
+  return { params, fitAuto };
+}
+async function loadShareCode() {
+  const raw = document.getElementById("share-code").value.trim().replace(/\s+/g, "");
+  let data;
+  try {
+    const m = raw.match(/^(HFK?1)\.(.+)$/);
+    if (!m) throw new Error("not a code");
+    data = Object.assign({ kind: m[1] }, JSON.parse(b64urlDecode(m[2])));
+  } catch (e) {
+    setStatus("❌ That isn't a Hardware Forge settings code (they start with HF1. or HFK1.)", "#ef4444");
+    return;
+  }
+  if (data.kind === "HFK1") {
+    let added = 0, missing = 0;
+    (data.k || []).forEach(it => {
+      const gen = generators.find(g => g.filename === it.g);
+      if (!gen) { missing++; return; }
+      const f = fullParamsFor(gen, it.p || {});
+      pushToKitCart(it.g, f.params, Math.max(1, parseInt(it.q) || 1), it.l || summarizeCurrentItem(it.g, f.params), f.fitAuto);
+      added++;
+    });
+    renderKitCartList();
+    setStatus(`📥 Added ${added} kit item${added === 1 ? "" : "s"} to the cart` + (missing ? ` (${missing} skipped: that category isn't in this install)` : ""), missing ? "#f59e0b" : "#10b981");
+    return;
+  }
+  const gIdx = generators.findIndex(g => g.filename === data.g);
+  if (gIdx < 0) { setStatus(`❌ This code is for ${data.g}, which this install doesn't have`, "#ef4444"); return; }
+  window.isRestoringPreset = true;
+  try {
+    document.getElementById("generator-select").value = String(gIdx);
+    await onGeneratorChange();
+    if (typeof restoreDomSnapshot === "function") restoreDomSnapshot(null, data.p || {});
+    updateVisibility();
+    if (typeof updateMaster2DDesigner === "function") updateMaster2DDesigner(false);
+    setStatus(`📥 Loaded ${generators[gIdx].title || data.g} from a settings code`, "#10b981");
+    await renderPart();
+  } finally {
+    setTimeout(() => { window.isRestoringPreset = false; }, 400);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Logo uploads for any generator with a logo_file setting
+// ---------------------------------------------------------------------------
+function setLogoParam(name, value) {
+  const el = document.querySelector(`[data-param="${name}"]`);
+  if (!el) return;
+  el.value = value;
+  onControlUpdated();
+  if (typeof updateMaster2DDesigner === "function") updateMaster2DDesigner(false);
+}
+async function uploadLogoParam(input, name) {
+  const f = input.files && input.files[0];
+  if (!f) return;
+  try {
+    const r = await fetch("/api/logo", { method: "POST", headers: { "Content-Type": "image/svg+xml" }, body: await f.text() });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.detail || "Upload failed");
+    // choosing a logo file also picks "Your Logo" as the icon, when this generator has an icon setting
+    const iconSel = document.querySelector('[data-param="icon"]');
+    if (iconSel && name === "logo_file" && [...iconSel.options].some(o => o.value === "logo")) iconSel.value = "logo";
+    setLogoParam(name, d.logo_file);
+    updateVisibility();
+    setStatus(`🖼️ Logo uploaded: ${f.name}`, "#10b981");
+  } catch (e) {
+    setStatus("❌ " + e.message, "#ef4444");
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Theme and model color (saved on the server with the other preferences)
+// ---------------------------------------------------------------------------
+function applyLook(theme, color) {
+  const light = theme === "light";
+  document.body.classList.toggle("light", light);
+  document.getElementById("theme-select").value = light ? "light" : "dark";
+  if (/^#[0-9a-f]{6}$/i.test(color || "")) {
+    modelColor = parseInt(color.slice(1), 16);
+    document.getElementById("model-color").value = color;
+  }
+  window.modelColor = modelColor;
+  if (scene) {
+    scene.background = new THREE.Color(light ? 0xe5e7eb : 0x121418);
+    if (sceneGrid) {
+      const mats = Array.isArray(sceneGrid.material) ? sceneGrid.material : [sceneGrid.material];
+      if (mats[1]) mats[1].color.set(light ? 0xb6bcc6 : 0x2e3440);
+      else if (mats[0] && sceneGrid.geometry.attributes.color) {
+        // single-material grid: recolor the minor lines
+        const c = sceneGrid.geometry.attributes.color, minor = new THREE.Color(light ? 0xb6bcc6 : 0x2e3440), major = new THREE.Color(0x3b82f6);
+        for (let i = 0; i < c.count; i++) {
+          const isMajor = Math.abs(c.getX(i) - major.r) < 0.02 && Math.abs(c.getY(i) - major.g) < 0.02;
+          if (!isMajor) c.setXYZ(i, minor.r, minor.g, minor.b);
+        }
+        c.needsUpdate = true;
+      }
+    }
+  }
+  if (currentMesh && currentMesh.material && currentMesh.material.color) currentMesh.material.color.set(modelColor);
+  recolorPartMeshes();
+}
+async function setLookPref(change) {
+  const theme = change.theme || document.getElementById("theme-select").value;
+  const color = change.model_color || document.getElementById("model-color").value;
+  applyLook(theme, color);
+  try { await fetch("/api/prefs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(change) }); } catch (e) {}
+}
+
+// ---------------------------------------------------------------------------
+// Slicer choice (saved on the server, so every browser uses the same one)
+// ---------------------------------------------------------------------------
+const SLICERS = { orca: { name: "OrcaSlicer", scheme: "orcaslicer" }, bambu: { name: "Bambu Studio", scheme: "bambustudio" } };
+let slicerPref = "orca";
+function updateSlicerButtons() {
+  const label = slicerPref === "download" ? "⬇️ Download .3MF" : `🚀 Slice in ${(SLICERS[slicerPref] || SLICERS.orca).name}`;
+  const one = document.getElementById("single-slice-btn"), kit = document.getElementById("kit-slice-btn");
+  if (one) one.textContent = slicerPref === "download" ? "⬇️ Part .3MF" : `🚀 Slice Part in ${slicerPref === "bambu" ? "Bambu" : "Orca"}`;
+  if (kit) kit.textContent = label;
+  const sel = document.getElementById("slicer-select");
+  if (sel) sel.value = slicerPref;
+}
+async function setSlicerPref(v) {
+  slicerPref = v;
+  updateSlicerButtons();
+  try { await fetch("/api/prefs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slicer: v }) }); } catch (e) {}
+}
+
+// ---------------------------------------------------------------------------
+// Shopping list: hardware a part needs. "Print it" opens the generator that makes it.
+// ---------------------------------------------------------------------------
+const SHOP_SEARCH_URL = "https://www.amazon.com/s?k=";   // add an affiliate tag here later, e.g. "...?tag=yourtag-20&k="
+let lastBom = [], lastKitBom = [];
+function escHtml(t) { return String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+function bomRowsHtml(list, which) {
+  const buy = list.filter(e => e.kind === "buy" || e.kind === "buy_or_print"), inc = list.filter(e => e.kind === "included"), prt = list.filter(e => e.kind === "print");
+  let h = "";
+  if (buy.length) {
+    h += '<div class="bom-sub">To buy' + (buy.some(e => e.kind === "buy_or_print") ? " (or print)" : "") + ':</div>';
+    buy.forEach((e, i) => {
+      const k = list.indexOf(e);
+      const search = (e.note && /^Search:/i.test(e.note)) ? e.note.replace(/^Search:\s*/i, "") : e.item;
+      const note = (e.note && !/^Search:/i.test(e.note)) ? `<small>${escHtml(e.note)}</small>` : "";
+      h += `<div class="bom-row"><span class="q">${e.qty}×</span><span class="it">${escHtml(e.item)}${note}</span>` +
+           (e.kind === "buy_or_print" && e.generator ? `<button onclick="printBomItem('${which}', ${k})" title="Open the generator that prints this">🖨️ Print it</button>` : "") +
+           `<a href="${SHOP_SEARCH_URL}${encodeURIComponent(search)}" target="_blank" rel="noopener" title="Search for it">🔎 Find</a></div>`;
+    });
+  }
+  if (prt.length) {
+    h += '<div class="bom-sub">Print separately:</div>';
+    prt.forEach(e => {
+      const k = list.indexOf(e);
+      h += `<div class="bom-row"><span class="q">${e.qty}×</span><span class="it">${escHtml(e.item)}${e.note ? `<small>${escHtml(e.note)}</small>` : ""}</span>` +
+           (e.generator ? `<button onclick="printBomItem('${which}', ${k})" title="Open the generator that prints this">🖨️ Print it</button>` : "") + `</div>`;
+    });
+  }
+  if (inc.length) {
+    h += '<div class="bom-sub">Printed with this part:</div>';
+    inc.forEach(e => {
+      h += `<div class="bom-row"><span class="q">${e.qty}×</span><span class="it">${escHtml(e.item)}${e.note ? `<small>${escHtml(e.note)}</small>` : ""}</span></div>`;
+    });
+  }
+  return h;
+}
+function bomPlainText(list) {
+  return list.map(e => `${e.qty} x ${e.item}` + (e.kind === "included" ? " (printed with the part)" : e.kind === "print" ? " (print separately)" : e.kind === "buy_or_print" ? " (buy or print)" : "")).join("\n");
+}
+function renderBom(list) {
+  lastBom = Array.isArray(list) ? list : [];
+  const box = document.getElementById("bom-box");
+  if (!lastBom.length) { box.style.display = "none"; return; }
+  const needsBuy = lastBom.some(e => e.kind !== "included");   // buy, buy_or_print or print
+  box.innerHTML = `<div class="bom-head">🧾 ${needsBuy ? "Hardware needed" : "What's included"}<button onclick="copyBom('single')" title="Copy the list">📋 Copy</button></div>` + bomRowsHtml(lastBom, "single");
+  box.style.display = "block";
+}
+function renderKitBom(list) {
+  lastKitBom = Array.isArray(list) ? list : [];
+  const box = document.getElementById("kit-bom");
+  if (!lastKitBom.length) { box.style.display = "none"; return; }
+  box.innerHTML = `<div class="bom-head">🧾 Kit shopping list<button onclick="copyBom('kit')" title="Copy the list">📋 Copy</button></div>` + bomRowsHtml(lastKitBom, "kit");
+  box.style.display = "block";
+}
+async function copyBom(which) {
+  const txt = bomPlainText(which === "kit" ? lastKitBom : lastBom);
+  try { await navigator.clipboard.writeText(txt); setStatus("📋 Shopping list copied", "#10b981"); }
+  catch (e) { window.prompt("Copy the shopping list:", txt); }
+}
+async function printBomItem(which, k) {
+  const e = (which === "kit" ? lastKitBom : lastBom)[k];
+  if (!e || !e.generator) return;
+  const gIdx = generators.findIndex(g => g.filename === e.generator);
+  if (gIdx < 0) { setStatus(`⚠️ Generator ${e.generator} not found`, "#f59e0b"); return; }
+  window.isRestoringPreset = true;
+  try {
+    const sel = document.getElementById("generator-select");
+    sel.value = String(gIdx);
+    await onGeneratorChange();
+    if (typeof restoreDomSnapshot === "function") restoreDomSnapshot(null, e.params || {});
+    updateVisibility();
+    if (typeof updateMaster2DDesigner === "function") updateMaster2DDesigner(false);
+    setStatus(`🖨️ Set up to print: ${e.item}. Add it to the kit to print it with the rest.`, "#10b981");
+    await renderPart();
+  } finally {
+    setTimeout(() => { window.isRestoringPreset = false; }, 400);
+  }
 }
 
 async function openInOrcaSlicer() {
@@ -1138,12 +1573,18 @@ function printSettingsOn() {
 async function loadPrefs() {
   try {
     const r = await fetch("/api/prefs");
-    if (r.ok) document.getElementById("print-settings-3mf").checked = !!(await r.json()).print_settings_in_3mf;
+    if (r.ok) {
+      const d = await r.json();
+      document.getElementById("print-settings-3mf").checked = !!d.print_settings_in_3mf;
+      slicerPref = d.slicer || "orca";
+      updateSlicerButtons();
+      applyLook(d.theme || "dark", d.model_color || "#3b82f6");
+    }
   } catch (e) {}
 }
 async function setPrintSettingsPref(on) {
   try { await fetch("/api/prefs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ print_settings_in_3mf: !!on }) }); } catch (e) {}
-  setStatus(on ? "⚙️ .3MF files will include recommended OrcaSlicer settings for each part" : "⚙️ .3MF files will include only the shapes (OrcaSlicer uses your own settings)", "#93c5fd");
+  setStatus(on ? "⚙️ .3MF files will include recommended slicer settings for each part" : "⚙️ .3MF files will include only the shapes (your slicer uses your own settings)", "#93c5fd");
 }
 
 // ---------------------------------------------------------------------------
@@ -1174,7 +1615,13 @@ function renderGeneratorOptions() {
     sel.appendChild(grp);
   };
   if (fav.length) addGroup("★ Favorites", fav, true);
-  addGroup(fav.length ? "All Categories" : "Categories", generators.map((g, i) => [g, i]), false);
+  // the rest by group (in this order), alphabetical inside each; the list itself keeps its order, so indexes don't change
+  const ORDER = ["Fasteners & Shop Hardware", "Motion & Mechanisms", "Brackets, Clamps & Mounts", "Knobs, Handles & Repair Parts",
+                 "Storage & Organization", "Electrical, Cable & Enclosures", "Labels, Gauges & Jigs"];
+  const groups = {};
+  generators.forEach((g, i) => { (groups[g.group || "Other"] = groups[g.group || "Other"] || []).push([g, i]); });
+  const names = ORDER.filter(k => groups[k]).concat(Object.keys(groups).filter(k => !ORDER.includes(k)).sort());
+  names.forEach(k => addGroup(k, groups[k].sort((a, b) => a[0].title.localeCompare(b[0].title)), false));
   if (keep !== "") sel.value = keep;
 }
 
@@ -1204,7 +1651,7 @@ async function toggleFavorite() {
 // (so "608" finds Wheels via its bearing list, "M8" finds Fasteners)
 function buildGenSearchIndex() {
   genSearchIndex = generators.map((g, i) => {
-    const bits = [];
+    const bits = [g.group || ""];
     (g.parameters || []).forEach(p => {
       bits.push(p.label);
       (p.options || []).forEach(o => bits.push(String(o.label)));
@@ -1283,6 +1730,6 @@ window.addEventListener("DOMContentLoaded", () => {
 refreshKitRecipes();
 try { initThree(); } catch(e) { console.error(e); }
 </script>
-  <script src="/static/js/box_designer.js?v=1.7.1"></script>
+  <script src="/static/js/box_designer.js?v=2.1.7"></script>
 </body>
 </html>

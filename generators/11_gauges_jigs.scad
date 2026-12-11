@@ -1,4 +1,5 @@
 // @title Gauges, Jigs & Calibration
+// @group Labels, Gauges & Jigs
 include <BOSL2/std.scad>
 include <BOSL2/screws.scad>
 

@@ -1,4 +1,5 @@
 // @title Plant Pot Grid
+// @group Storage & Organization
 // ============================================================
 //  16_PLANT_POT_GRID.SCAD — Plant Pot Soil Guard & Cat-Proof Grid
 // ============================================================

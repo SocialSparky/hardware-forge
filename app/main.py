@@ -255,8 +255,20 @@ def scad_string_literal(value: str) -> str:
     return '"' + str(value).replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
+LOGO_DIR = OUTPUT_DIR / "logos"
+LOGO_NAME_RE = re.compile(r'^[0-9a-f]{16}\.svg$')
+
+
 def build_openscad_cmd(scad_path: Path, params: Dict[str, Any], out_stl: Path) -> List[str]:
     cmd = [SCAD_BIN, "-o", str(out_stl), *SCAD_EXTRA_FLAGS]
+    params = dict(params)
+    # An uploaded logo is passed by its file name only; the server turns it into the real path
+    for slot in ("logo", "logo2"):
+        logo = str(params.pop(f"{slot}_file", "") or "")
+        params.pop(f"{slot}_path", None)
+        if LOGO_NAME_RE.match(logo) and (LOGO_DIR / logo).is_file():
+            params[f"{slot}_path"] = str(LOGO_DIR / logo)
+            params[f"{slot}_file"] = logo
     for k, v in params.items():
         if not PARAM_NAME_RE.match(str(k)):
             raise HTTPException(status_code=400, detail=f"Invalid parameter name: {k!r}")
@@ -443,13 +455,17 @@ def write_orca_3mf(out_3mf_path: Path, placed_objects):
     """Like write_multi_object_3mf, plus per-object settings in Metadata/model_settings.config, laid out the way
     OrcaSlicer's importer reads them (each object is a <components> object wrapping its mesh, and the settings
     file refers to both ids). The Application name is deliberately generic: one starting with "OrcaSlicer-" or
-    "BambuStudio-" makes OrcaSlicer load geometry only and ignore the settings."""
+    "BambuStudio-" makes OrcaSlicer load geometry only and ignore the settings.
+    An object with "parts" (multi-color) gets one mesh per part, each on its own filament ("extruder")."""
     from xml.sax.saxutils import quoteattr
     res, build, cfg = [], [], ['<?xml version="1.0" encoding="UTF-8"?>', "<config>"]
-    for i, obj in enumerate(placed_objects):
-        mesh_id, comp_id = 2 * i + 1, 2 * i + 2
+    next_id = [1]
+
+    def mesh_object(tris):
+        oid = next_id[0]
+        next_id[0] += 1
         v_map, v_list, t_list = {}, [], []
-        for _, verts in obj["tris"]:
+        for _, verts in tris:
             idxs = []
             for vx, vy, vz in verts:
                 key = (round(vx, 4), round(vy, 4), round(vz, 4))
@@ -458,21 +474,34 @@ def write_orca_3mf(out_3mf_path: Path, placed_objects):
                     v_list.append(key)
                 idxs.append(v_map[key])
             t_list.append(idxs)
-        safe_name = re.sub(r'[^a-zA-Z0-9_\-]', '_', obj["name"])
-        res.append(f'  <object id="{mesh_id}" type="model">\n   <mesh>\n    <vertices>\n' +
+        res.append(f'  <object id="{oid}" type="model">\n   <mesh>\n    <vertices>\n' +
                    "\n".join(f'     <vertex x="{x}" y="{y}" z="{z}"/>' for x, y, z in v_list) +
                    '\n    </vertices>\n    <triangles>\n' +
                    "\n".join(f'     <triangle v1="{a}" v2="{b}" v3="{c}"/>' for a, b, c in t_list) +
                    '\n    </triangles>\n   </mesh>\n  </object>')
-        res.append(f'  <object id="{comp_id}" type="model">\n   <components>\n    <component objectid="{mesh_id}" transform="1 0 0 0 1 0 0 0 1 0 0 0"/>\n   </components>\n  </object>')
+        return oid
+
+    for obj in placed_objects:
+        safe_name = re.sub(r'[^a-zA-Z0-9_\-]', '_', obj["name"])
+        parts = obj.get("parts") or [("", obj["tris"], 1)]
+        part_ids = [(mesh_object(pt), pname, ext) for pname, pt, ext in parts]
+        comp_id = next_id[0]
+        next_id[0] += 1
+        res.append(f'  <object id="{comp_id}" type="model">\n   <components>\n' +
+                   "\n".join(f'    <component objectid="{pid}" transform="1 0 0 0 1 0 0 0 1 0 0 0"/>' for pid, _, _ in part_ids) +
+                   '\n   </components>\n  </object>')
         build.append(f'  <item objectid="{comp_id}" transform="1 0 0 0 1 0 0 0 1 {obj["tx"]:.3f} {obj["ty"]:.3f} 0" printable="1"/>')
         cfg.append(f'  <object id="{comp_id}">')
         cfg.append(f'    <metadata key="name" value={quoteattr(safe_name)}/>')
+        cfg.append('    <metadata key="extruder" value="1"/>')
         for k, v in (obj.get("settings") or {}).items():
             cfg.append(f'    <metadata key={quoteattr(k)} value={quoteattr(str(v))}/>')
-        cfg.append(f'    <part id="{mesh_id}" subtype="normal_part">')
-        cfg.append(f'      <metadata key="name" value={quoteattr(safe_name)}/>')
-        cfg.append('    </part>')
+        for pid, pname, ext in part_ids:
+            cfg.append(f'    <part id="{pid}" subtype="normal_part">')
+            cfg.append(f'      <metadata key="name" value={quoteattr(safe_name + ("_" + pname if pname else ""))}/>')
+            if obj.get("parts"):
+                cfg.append(f'      <metadata key="extruder" value="{ext}"/>')
+            cfg.append('    </part>')
         cfg.append('  </object>')
     cfg.append("</config>")
     model_xml = ('<?xml version="1.0" encoding="UTF-8"?>\n'
@@ -616,6 +645,125 @@ def split_into_bodies(triangles):
     return bodies
 
 
+def _echo_payload(line: str, tag: str):
+    """The text of an  ECHO: "[TAG] ..."  line. Reads to the last quote, so inch marks (\\") inside survive."""
+    m = re.search(r'ECHO:\s*"\[' + tag + r'\]\s*(.*)"\s*$', line.strip())
+    return m.group(1).replace('\\"', '"') if m else None
+
+
+def parse_bom(openscad_output: str):
+    """Shopping-list lines:  [BOM] qty|item|kind|note|generator|params
+    kind: buy, included (prints with the part), or buy_or_print (can also be printed in another generator;
+    params are k=v;k=v settings for that generator)."""
+    out = []
+    for line in (openscad_output or "").splitlines():
+        body = _echo_payload(line, "BOM")
+        if body is None:
+            continue
+        f = (body.split("|") + [""] * 6)[:6]
+        try:
+            qty = int(float(f[0]))
+        except ValueError:
+            continue
+        params = {}
+        for kv in filter(None, f[5].split(";")):
+            if "=" in kv:
+                k, v = kv.split("=", 1)
+                params[k.strip()] = v.strip()
+        out.append({"qty": qty, "item": f[1].strip(), "kind": f[2].strip() or "buy", "note": f[3].strip(),
+                    "generator": f[4].strip(), "params": params})
+    return out
+
+
+def merge_bom(entries):
+    """Adds up identical items (same item text and kind)."""
+    merged = {}
+    for e in entries:
+        key = (e["item"], e["kind"])
+        if key in merged:
+            merged[key]["qty"] += e["qty"]
+        else:
+            merged[key] = dict(e)
+    return list(merged.values())
+
+
+def bom_text(entries, title="Shopping list"):
+    lines = [title, "=" * len(title), ""]
+    buy = [e for e in entries if e["kind"] in ("buy", "buy_or_print")]
+    prt = [e for e in entries if e["kind"] == "print"]
+    inc = [e for e in entries if e["kind"] == "included"]
+    if buy:
+        lines.append("To buy:")
+        for e in buy:
+            lines.append(f"  [ ] {e['qty']} x {e['item']}" + (f"  ({e['note']})" if e['note'] else "") +
+                         ("  (or print it with Hardware Forge)" if e['kind'] == "buy_or_print" else ""))
+        lines.append("")
+    if prt:
+        lines.append("Print separately (Hardware Forge):")
+        for e in prt:
+            lines.append(f"  [ ] {e['qty']} x {e['item']}" + (f"  ({e['note']})" if e['note'] else ""))
+        lines.append("")
+    if inc:
+        lines.append("Printed with the parts:")
+        for e in inc:
+            lines.append(f"  {e['qty']} x {e['item']}")
+    return "\n".join(lines) + "\n"
+
+
+def parse_colors(openscad_output: str):
+    """A generator may echo "[COLORS] Base,Text": it can render each color separately (color_part=<name>),
+    and the .3MF gets one object per piece with a part per color, each on its own filament."""
+    m = re.search(r'ECHO:\s*"\[COLORS\]\s*(.*?)"', openscad_output or "")
+    if not m:
+        return []
+    return [c.strip() for c in m.group(1).split(",") if re.fullmatch(r"[A-Za-z0-9_]+", c.strip())]
+
+
+def render_color_bodies(generator: str, params: Dict[str, Any], colors, tmp_dir: Path):
+    """Renders each color on its own, then groups the triangles by the piece (plate) they belong to.
+    Returns (all triangles normalized, sx, sy, sz, bodies) where each body is
+    (triangles, cx, cy, [(color, triangles, filament number), ...]) like split_into_bodies plus its parts."""
+    raw = {}
+    for c in colors:
+        f = tmp_dir / f".color_{c}_{time.time_ns()}.stl"
+        run_openscad_to_file(generator, {**params, "color_part": c}, f)
+        raw[c] = read_stl_triangles(f)
+        try:
+            f.unlink()
+        except OSError:
+            pass
+    every = [t for c in colors for t in raw[c]]
+    if not every:
+        return [], 0, 0, 0, []
+    xs = [v[0] for _, vs in every for v in vs]
+    ys = [v[1] for _, vs in every for v in vs]
+    zs = [v[2] for _, vs in every for v in vs]
+    ox, oy, oz = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2, min(zs)
+    norm = {c: [(n, [[v[0] - ox, v[1] - oy, v[2] - oz] for v in vs]) for n, vs in raw[c]] for c in colors}
+    # The pieces of the first color (the base) decide the objects
+    groups = []
+    for bt, bcx, bcy in split_into_bodies(norm[colors[0]]):
+        bx = [v[0] + bcx for _, vs in bt for v in vs]
+        by = [v[1] + bcy for _, vs in bt for v in vs]
+        groups.append({"cx": bcx, "cy": bcy, "box": (min(bx), max(bx), min(by), max(by)), "parts": {}})
+    if not groups:
+        groups.append({"cx": 0.0, "cy": 0.0, "box": (-1e9, 1e9, -1e9, 1e9), "parts": {}})
+    for c in colors:
+        for n, vs in norm[c]:
+            mx = sum(v[0] for v in vs) / 3
+            my = sum(v[1] for v in vs) / 3
+            g = next((g for g in groups if g["box"][0] - 0.05 <= mx <= g["box"][1] + 0.05 and g["box"][2] - 0.05 <= my <= g["box"][3] + 0.05), None)
+            if g is None:
+                g = min(groups, key=lambda g: (g["cx"] - mx) ** 2 + (g["cy"] - my) ** 2)
+            g["parts"].setdefault(c, []).append((n, [[v[0] - g["cx"], v[1] - g["cy"], v[2]] for v in vs]))
+    bodies = []
+    for g in groups:
+        parts = [(c, g["parts"][c], i + 1) for i, c in enumerate(colors) if g["parts"].get(c)]
+        bodies.append(([t for _, tl, _ in parts for t in tl], g["cx"], g["cy"], parts))
+    all_tris = [t for c in colors for t in norm[c]]
+    return all_tris, max(xs) - min(xs), max(ys) - min(ys), max(zs) - min(zs), bodies
+
+
 def parse_part_names(openscad_output: str):
     """A generator may echo "[PARTS] Wheel,Tire_TPU,..." naming its separate bodies left to right."""
     m = re.search(r'ECHO:\s*"\[PARTS\]\s*(.*?)"', openscad_output or "")
@@ -641,7 +789,18 @@ def body_names(base_name: str, count: int, part_names=None):
 
 def write_split_3mf(out_3mf_path: Path, stl_path: Path, base_name: str, part_names=None, generator: str = "", print_settings: bool = False):
     """Writes one model as a .3MF with each separate body as its own object (same layout as the preview).
-    With print_settings, each object also carries the recommended OrcaSlicer settings."""
+    With print_settings, each object also carries the recommended OrcaSlicer settings.
+    If the last preview was a multi-color part, each piece gets a part per color instead."""
+    meta = read_preview_colors()
+    if len(meta.get("colors", [])) > 1 and meta.get("stl_mtime") == os.path.getmtime(stl_path):
+        with tempfile.TemporaryDirectory(dir=OUTPUT_DIR, prefix=".color_") as tmp:
+            _, _, _, _, cbodies = render_color_bodies(meta["generator"], meta["params"], meta["colors"], Path(tmp))
+        names = body_names(base_name, len(cbodies), part_names)
+        objs = [{"name": names[i], "tris": b[0], "tx": b[1], "ty": b[2], "parts": b[3],
+                 "settings": recommended_settings(generator or meta["generator"], names[i]) if print_settings else None}
+                for i, b in enumerate(cbodies)]
+        write_orca_3mf(out_3mf_path, objs)
+        return len(cbodies) * len(meta["colors"])
     tris, _, _, _ = get_bounds_and_normalize(read_stl_triangles(stl_path))
     bodies = split_into_bodies(tris)
     names = body_names(base_name, len(bodies), part_names)
@@ -656,6 +815,15 @@ def write_split_3mf(out_3mf_path: Path, stl_path: Path, base_name: str, part_nam
 
 
 PREVIEW_PARTS_PATH = OUTPUT_DIR / "preview_parts.json"
+PREVIEW_BOM_PATH = OUTPUT_DIR / "preview_bom.json"
+PREVIEW_COLORS_PATH = OUTPUT_DIR / "preview_colors.json"
+
+
+def read_preview_colors():
+    try:
+        return json.loads(PREVIEW_COLORS_PATH.read_text())
+    except Exception:
+        return {}
 
 
 def read_preview_part_names():
@@ -677,21 +845,32 @@ def kit_signature(items: List[KitItem], spacing: float, print_settings: bool = F
                        "spacing": spacing, "print_settings": bool(print_settings)}, sort_keys=True)
 
 
+_last_kit_bom = []
+
 def pack_kit_meshes(items: List[KitItem], spacing: float, print_settings: bool = False):
-    global _last_kit_signature
+    global _last_kit_signature, _last_kit_bom
     # One kit build at a time, with every intermediate file in a private temp folder
     with _kit_lock, tempfile.TemporaryDirectory(dir=OUTPUT_DIR, prefix=".kit_") as tmp:
         tmp_dir = Path(tmp)
         instances = []
         individual_files = []
+        kit_bom = []
 
         for idx, item in enumerate(items):
             tmp_stl = tmp_dir / f"kit_item_{idx}.stl"
             item_proc = run_openscad_to_file(item.generator, item.params, tmp_stl)
             raw_tris = read_stl_triangles(tmp_stl)
-            norm_tris, sx, sy, sz = get_bounds_and_normalize(raw_tris)
-            bodies = split_into_bodies(norm_tris)   # e.g. wheel + tire become separate objects in the 3MF
+            item_colors = parse_colors(item_proc.stderr + "\n" + item_proc.stdout)
+            if len(item_colors) > 1:
+                # multi-color part: each piece becomes one object with a part per color
+                norm_tris, sx, sy, sz, bodies = render_color_bodies(item.generator, item.params, item_colors, tmp_dir)
+            else:
+                norm_tris, sx, sy, sz = get_bounds_and_normalize(raw_tris)
+                bodies = split_into_bodies(norm_tris)   # e.g. wheel + tire become separate objects in the 3MF
             item_part_names = parse_part_names(item_proc.stderr + "\n" + item_proc.stdout)
+            for e in parse_bom(item_proc.stderr + "\n" + item_proc.stdout):
+                e["qty"] *= max(1, item.qty)
+                kit_bom.append(e)
 
             clean_fname = build_filename(item.generator, item.params, item.label)
             individual_files.append((clean_fname, tmp_stl, max(1, item.qty)))
@@ -737,12 +916,14 @@ def pack_kit_meshes(items: List[KitItem], spacing: float, print_settings: bool =
 
             bodies = inst["bodies"]
             b_names = body_names(inst["name"], len(bodies), inst["part_names"])
-            for b_i, (b_tris, bcx, bcy) in enumerate(bodies):
+            for b_i, body in enumerate(bodies):
+                b_tris, bcx, bcy = body[0], body[1], body[2]
                 placed_objects_3mf.append({
                     "name": b_names[b_i],
                     "tris": b_tris,
                     "tx": px + bcx,
                     "ty": py + bcy,
+                    "parts": body[3] if len(body) > 3 else None,
                     "settings": recommended_settings(inst["generator"], b_names[b_i]) if print_settings else None
                 })
 
@@ -755,7 +936,7 @@ def pack_kit_meshes(items: List[KitItem], spacing: float, print_settings: bool =
         write_binary_stl(tmp_kit_stl, final_tris)
 
         tmp_kit_3mf = tmp_dir / "kit_multi_object.3mf"
-        if print_settings:
+        if print_settings or any(o.get("parts") for o in placed_objects_3mf):
             write_orca_3mf(tmp_kit_3mf, placed_objects_3mf)
         else:
             write_multi_object_3mf(tmp_kit_3mf, placed_objects_3mf)
@@ -764,6 +945,9 @@ def pack_kit_meshes(items: List[KitItem], spacing: float, print_settings: bool =
         with zipfile.ZipFile(tmp_zip, "w", zipfile.ZIP_DEFLATED) as zf:
             zf.write(tmp_kit_3mf, arcname="00_Multi_Object_Build_Plate_Kit.3mf")
             zf.write(tmp_kit_stl, arcname="00_Combined_Build_Plate_Kit.stl")
+            kit_bom = merge_bom(kit_bom)
+            if kit_bom:
+                zf.writestr("Shopping_List.txt", bom_text(kit_bom, "Hardware Forge kit: shopping list"))
             for fname, fpath, qty in individual_files:
                 stem = Path(fname).stem
                 arc = f"{stem}_x{qty}.stl" if qty > 1 else fname
@@ -773,6 +957,7 @@ def pack_kit_meshes(items: List[KitItem], spacing: float, print_settings: bool =
         os.replace(tmp_kit_3mf, KIT_3MF_PATH)
         os.replace(tmp_zip, KIT_ZIP_PATH)
         _last_kit_signature = kit_signature(items, spacing, print_settings)
+        _last_kit_bom = kit_bom
 
     return KIT_STL_PATH, KIT_3MF_PATH, KIT_ZIP_PATH, len(instances), (plate_x, plate_y, plate_z)
 
@@ -795,17 +980,21 @@ def list_generators():
     for f in files:
         try:
             clean_title = re.sub(r'^\d+_', '', f.stem).replace("_", " ").title()
-            # a generator can name itself with a "// @title ..." line near the top
+            group = "Other"
+            # a generator can name itself with "// @title ..." and file itself with "// @group ..." near the top
             with open(f, "r", encoding="utf-8", errors="ignore") as fh:
                 for _ in range(15):
                     line = fh.readline()
                     m = re.match(r'\s*//\s*@title\s+(.+?)\s*$', line)
                     if m:
                         clean_title = m.group(1)
-                        break
+                    m = re.match(r'\s*//\s*@group\s+(.+?)\s*$', line)
+                    if m:
+                        group = m.group(1)
             result.append({
                 "filename": f.name,
                 "title": clean_title,
+                "group": group,
                 "parameters": parse_scad_parameters(f)
             })
         except Exception as e:
@@ -824,6 +1013,29 @@ def build_filename(gen_name: str, params: Dict[str, Any], custom_name: str = "")
     safe_summary = re.sub(r'[^a-zA-Z0-9_\-\.]', '_', "_".join(summary_parts))
     return f"{safe_summary}.stl"
 
+@app.post("/api/logo")
+async def upload_logo(request: Request):
+    """Upload an SVG logo (raw request body). Stored by content hash; generators get it as logo_file."""
+    import hashlib
+    data = await request.body()
+    if len(data) > 2_000_000:
+        raise HTTPException(status_code=413, detail="Logo too big (2 MB max)")
+    head = data[:4096].decode("utf-8", "ignore").lower()
+    if "<svg" not in head:
+        raise HTTPException(status_code=400, detail="That doesn't look like an SVG file")
+    name = hashlib.sha256(data).hexdigest()[:16] + ".svg"
+    LOGO_DIR.mkdir(parents=True, exist_ok=True)
+    (LOGO_DIR / name).write_bytes(data)
+    return {"logo_file": name}
+
+
+@app.get("/api/logo/{name}")
+def get_logo(name: str):
+    if not LOGO_NAME_RE.match(name) or not (LOGO_DIR / name).is_file():
+        raise HTTPException(status_code=404, detail="No such logo")
+    return FileResponse(LOGO_DIR / name, media_type="image/svg+xml")
+
+
 @app.post("/api/render")
 def render_model(req: RenderRequest):
     out_stl = OUTPUT_DIR / "preview.stl"
@@ -833,15 +1045,20 @@ def render_model(req: RenderRequest):
         # 409 tells the browser a newer render replaced this one; it ignores the response
         raise HTTPException(status_code=409, detail="Superseded by a newer render")
 
+    bom = parse_bom(proc.stderr + "\n" + proc.stdout)
+    colors = parse_colors(proc.stderr + "\n" + proc.stdout)
     try:
+        PREVIEW_COLORS_PATH.write_text(json.dumps({"generator": req.generator, "params": req.params, "colors": colors,
+                                                   "stl_mtime": os.path.getmtime(out_stl)}))
         PREVIEW_PARTS_PATH.write_text(json.dumps(parse_part_names(proc.stderr + "\n" + proc.stdout)))
+        PREVIEW_BOM_PATH.write_text(json.dumps(bom))
     except OSError:
         pass
     specs = []
     for line in (proc.stderr + "\n" + proc.stdout).splitlines():
-        m = re.search(r'ECHO:\s*"\[SPEC\]\s*(.*?)"', line)
-        if m:
-            specs.append(m.group(1))
+        body = _echo_payload(line, "SPEC")
+        if body is not None:
+            specs.append(body)
 
     suggested_name = build_filename(req.generator, req.params, req.custom_name)
     return {
@@ -849,6 +1066,8 @@ def render_model(req: RenderRequest):
         "preview_url": f"/api/preview.stl?t={os.path.getmtime(out_stl)}",
         "suggested_filename": suggested_name,
         "specs": "  |  ".join(specs),
+        "bom": bom,
+        "colors": colors,
         "logs": proc.stderr
     }
 
@@ -860,6 +1079,25 @@ def get_preview_stl(download_name: str = ""):
     if download_name:
         return FileResponse(out_stl, media_type="application/octet-stream", filename=download_name)
     return FileResponse(out_stl, media_type="application/octet-stream")
+
+@app.get("/api/preview_color.stl")
+def get_preview_color_stl(part: str):
+    """One color of the current multi-color preview (e.g. the Text part of a tag), for the colored 3D view.
+    Rendered on first request and cached until the next preview render."""
+    meta = read_preview_colors()
+    if part not in meta.get("colors", []):
+        raise HTTPException(status_code=404, detail="The current preview has no such color part")
+    stamp = str(int(meta.get("stl_mtime", 0) * 1000))
+    out = OUTPUT_DIR / f"preview_color_{part}_{stamp}.stl"
+    if not out.exists():
+        for old in OUTPUT_DIR.glob(f"preview_color_{part}_*.stl"):
+            try:
+                old.unlink()
+            except OSError:
+                pass
+        run_openscad_to_file(meta["generator"], {**meta["params"], "color_part": part}, out)
+    return FileResponse(out, media_type="application/octet-stream")
+
 
 @app.get("/api/preview.3mf")
 def get_preview_3mf(download_name: str = "part.3mf", generator: str = "", settings: int = 0):
@@ -893,6 +1131,13 @@ def save_to_library(req: RenderRequest):
         target_dir.mkdir(parents=True, exist_ok=True)
         dest = target_dir / filename
         shutil.copy2(out_stl, dest)
+        # Hardware to buy? Save the shopping list next to the part.
+        try:
+            bom = json.loads(PREVIEW_BOM_PATH.read_text())
+        except (OSError, ValueError):
+            bom = []
+        if any(e.get("kind") != "included" for e in bom):
+            dest.with_name(dest.stem + "_Shopping_List.txt").write_text(bom_text(bom, f"{dest.stem}: shopping list"))
         # Several separate bodies (e.g. wheel + tire)? Also save a .3MF that keeps them as separate objects.
         dest_3mf = dest.with_suffix(".3mf")
         if write_split_3mf(dest_3mf, out_stl, dest.stem, read_preview_part_names()) > 1:
@@ -913,6 +1158,7 @@ def render_kit(req: KitRequest):
         "preview_url": f"/api/kit_preview.stl?t={os.path.getmtime(kit_stl)}",
         "suggested_filename": safe_name,
         "total_parts": total_parts,
+        "bom": _last_kit_bom,
         "specs": f"Combined Build Plate Kit: {total_parts} Total Parts ({len(req.items)} Unique Types)  |  Footprint: {dims[0]:.1f} × {dims[1]:.1f} × {dims[2]:.1f} mm"
     }
 
@@ -1240,7 +1486,17 @@ async def set_favorites(request: Request):
 def get_prefs():
     with _prefs_lock:
         d = _read_prefs()
-    return {"print_settings_in_3mf": bool(d.get("print_settings_in_3mf", False))}
+    return _prefs_out(d)
+
+
+SLICERS = ("orca", "bambu", "download")
+
+def _prefs_out(d):
+    color = d.get("model_color", "")
+    return {"print_settings_in_3mf": bool(d.get("print_settings_in_3mf", False)),
+            "slicer": d.get("slicer") if d.get("slicer") in SLICERS else "orca",
+            "theme": "light" if d.get("theme") == "light" else "dark",
+            "model_color": color if re.fullmatch(r"#[0-9a-fA-F]{6}", color or "") else "#3b82f6"}
 
 
 @app.post("/api/prefs")
@@ -1250,7 +1506,13 @@ async def set_prefs(request: Request):
         d = _read_prefs()
         if isinstance(body, dict) and "print_settings_in_3mf" in body:
             d["print_settings_in_3mf"] = bool(body["print_settings_in_3mf"])
+        if isinstance(body, dict) and body.get("slicer") in SLICERS:
+            d["slicer"] = body["slicer"]
+        if isinstance(body, dict) and body.get("theme") in ("dark", "light"):
+            d["theme"] = body["theme"]
+        if isinstance(body, dict) and re.fullmatch(r"#[0-9a-fA-F]{6}", str(body.get("model_color", ""))):
+            d["model_color"] = body["model_color"]
         tmp = UI_PREFS_FILE.with_suffix(".json.tmp")
         tmp.write_text(json.dumps(d, indent=2), encoding="utf-8")
         os.replace(tmp, UI_PREFS_FILE)
-    return {"print_settings_in_3mf": bool(d.get("print_settings_in_3mf", False))}
+    return _prefs_out(d)

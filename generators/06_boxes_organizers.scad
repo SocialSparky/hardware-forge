@@ -1,8 +1,10 @@
 // @title Boxes & Organizers
+// @group Storage & Organization
 include <BOSL2/std.scad>
+include <lib/hf_text.scad>
 
 /* [1. Container Category & Render Mode] */
-// Select System Style [hinged_box:Hinged Utility Case (8mm Slim Lid + Heavy-Duty Friction Clasp!), slide_box:Slide-On Track Cover Utility Box (Dovetail Rail + Anti-Mix Seal), drawer_system:Modular Drawer Cabinet & Pull-Out Drawers, organizer_tray:Open Drawer / Parts Organizer Tray, gift_box:Fluted / Classic Gift Box with Slip Lid]
+// Select System Style — For Gridfinity Bins and Baseplates, Use the Gridfinity Category [hinged_box:Hinged Utility Case (8mm Slim Lid + Heavy-Duty Friction Clasp!), slide_box:Slide-On Track Cover Utility Box (Dovetail Rail + Anti-Mix Seal), drawer_system:Modular Drawer Cabinet & Pull-Out Drawers, organizer_tray:Open Drawer / Parts Organizer Tray, gift_box:Fluted / Classic Gift Box with Slip Lid]
 box_style = "hinged_box";
 
 // Which Part(s) to Render (Hinged, Slide & Gift Box) [both:Both Base & Lid Side-by-Side, base:Base / Bottom Only, lid:Lid / Cover Only] @show_if(box_style=hinged_box|slide_box|gift_box)
@@ -118,7 +120,26 @@ gift_texture = "fluted";
 // Hinge / Track / Drawer Clearance [0.15:0.15 mm (Snug), 0.20:0.20 mm (Standard PLA/PETG), 0.25:0.25 mm (Easy Fit), 0.30:0.30 mm (Loose)] @fit(free)
 printer_slop = 0.20;
 
+// Icon / Logo With the Lid Text [none:None, lightning:⚡ Lightning (Electrical), warning:⚠ Warning, ground:⏚ Ground, outlet:Outlet / Receptacle, power:⏻ Power, bulb:Light Bulb, arrow:➜ Arrow, check:✓ Check, home:⌂ Home, star:★ Star, heart:♥ Heart, logo:🖼️ Your Logo (Upload Below)] @show_if(lid_label_mode=debossed)
+icon = "none";
+
+// Icon on the Left @show_if(lid_label_mode=debossed, icon=lightning|warning|ground|outlet|power|bulb|arrow|check|home|star|heart|logo)
+icon_left = true;
+
+// Icon on the Right @show_if(lid_label_mode=debossed, icon=lightning|warning|ground|outlet|power|bulb|arrow|check|home|star|heart|logo)
+icon_right = false;
+
+// Icon on Top @show_if(lid_label_mode=debossed, icon=lightning|warning|ground|outlet|power|bulb|arrow|check|home|star|heart|logo)
+icon_top = false;
+
+// Icon on the Bottom @show_if(lid_label_mode=debossed, icon=lightning|warning|ground|outlet|power|bulb|arrow|check|home|star|heart|logo)
+icon_bottom = false;
+
+// Your Logo (SVG) — Use the 🖼️ Upload Button @show_if(lid_label_mode=debossed, icon=logo)
+logo_file = "";
+
 /* [Hidden] */
+logo_path = "";         // set by the server from logo_file
 $fn = 48;
 
 W = max(35, outer_width);
@@ -208,6 +229,20 @@ module lid_inlay_text_2d() {
             text(text = t1, size = lid_text_size, font = lid_font, halign = "center", valign = "center");
         } else if (has_t2) {
             text(text = t2, size = lid_text_size * 0.75, font = lid_font, halign = "center", valign = "center");
+        }
+        // icon / logo around the text (left / right / top / bottom checkboxes)
+        if (icon != "none" && (icon != "logo" || logo_path != "")) {
+            tw = max(has_t1 ? hf_line_em(t1, lid_font) * 1.36 * lid_text_size : 0,
+                     has_t2 ? hf_line_em(t2, lid_font) * 1.36 * lid_text_size * (has_t1 ? 0.68 : 0.75) : 0);
+            th = (has_t1 && has_t2) ? lid_text_size * 2.1 : lid_text_size * 1.05;
+            sz = (has_t1 && has_t2) ? lid_text_size * 1.9 : lid_text_size * 1.3;
+            if (!has_t1 && !has_t2) hf_art_item(icon, lid_text_size * 2.5, logo_path);
+            else {
+                if (icon_left)   translate([-tw / 2 - 2.5 - sz / 2, 0]) hf_art_item(icon, sz, logo_path, icon == "arrow");
+                if (icon_right)  translate([ tw / 2 + 2.5 + sz / 2, 0]) hf_art_item(icon, sz, logo_path);
+                if (icon_top)    translate([0,  th / 2 + 2 + lid_text_size * 0.6]) hf_art_item(icon, lid_text_size * 1.2, logo_path);
+                if (icon_bottom) translate([0, -th / 2 - 2 - lid_text_size * 0.6]) hf_art_item(icon, lid_text_size * 1.2, logo_path);
+            }
         }
     }
 }

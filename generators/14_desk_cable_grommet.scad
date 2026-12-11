@@ -1,4 +1,5 @@
 // @title Desk Cable Grommet
+// @group Electrical, Cable & Enclosures
 // =============================================================================
 //  14_DESK_CABLE_GROMMET.SCAD — Desk Cable Grommet (Ring + Cap + Retainer)
 // =============================================================================
@@ -119,7 +120,7 @@ module ring_bore() {
     translate([0, 0, s0 + taper_h]) cylinder(d = ID_pocket, h = (total_h - (s0 + taper_h)) + eps);
   }
 }
-module ring() {
+module grommet_ring() {
   if (part_on("ring")) color(ring_color)
     difference() {
       ring_outer();
@@ -191,7 +192,7 @@ module retainer_forced() {
 }
 
 module assembled() {
-  ring();
+  grommet_ring();
   translate([0, 0, s0 - lip_h]) cap();
   if (retainer_style == "press") translate([0, 0, protrusion - retainer_t]) retainer();
 }
@@ -221,7 +222,7 @@ module plate() {
     nm = part_names[i];
     tx = positions[i][0] - plate_cx;
     ty = positions[i][1] - plate_cy;
-    if (nm == "ring") translate([tx, ty, total_h]) rotate([180, 0, 0]) ring();
+    if (nm == "ring") translate([tx, ty, total_h]) rotate([180, 0, 0]) grommet_ring();
     else if (nm == "cap") translate([tx, ty, cap_h]) rotate([180, 0, 0]) cap();
     else translate([tx, ty, 0]) retainer();
   }
@@ -229,7 +230,7 @@ module plate() {
 
 if (show == "plate") plate();
 else if (show == "assembled") assembled();
-else if (show == "ring") ring();
+else if (show == "ring") grommet_ring();
 else if (show == "cap") cap();
 else if (show == "retainer") {
   // with no retainer chosen this used to render nothing; say so and show the press-on retainer it would make

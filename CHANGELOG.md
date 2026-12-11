@@ -2,7 +2,129 @@
 
 All notable changes to **Hardware Forge** are documented in this file.
 
-## [v1.5.0] - 2026-12-10
+## [v1.6.0] - Unreleased
+
+### Added
+- **Gridfinity (new category 34)**, built to the published spec so it works with Gridfinity parts from anywhere. That means a 42 mm grid, 7 mm height units, and bins 0.5 mm under size with 3.75 mm corners. The foot (0.8 / 1.8 / 2.15 mm), baseplate (0.7 / 1.8 / 2.15 mm) and stacking-lip (0.7 / 1.8 / 1.9 mm, on top of the units) profiles match gridfinity-rebuilt-openscad.
+  - **Bins:** 1–8 units each way and 2–12 high, with compartments (up to 8 × 4), a scoop at the front of each one, and a label tab with text, icons or your logo (two-color inlay). Optional stacking lip and 6 × 2 mm magnet pockets.
+  - **1/4" hex bit holders:** a solid block with as many bit holes as fit, with an adjustable fit.
+  - **Baseplates:** a light open frame, or a solid floor with magnet pockets and optional screw holes. Size them in grid units, or enter a drawer's inside size to get the most grid squares plus a rim that fills the drawer. Big plates split into pieces that fit your bed and butt together.
+  - Prints as-is: every face is 45° or steeper. The only bridges are the 0.5 mm gaps between feet and the magnet-pocket ceilings. The drawing shows a top view with compartments or the plate's split lines, plus a wall section with the foot and lip.
+  - Boxes & Organizers now points to this category for grid-system bins.
+- **Categories are grouped in the menu.** The menu now has seven groups (Fasteners & Shop Hardware, Motion & Mechanisms, Brackets, Clamps & Mounts, Knobs, Handles & Repair Parts, Storage & Organization, Electrical, Cable & Enclosures, and Labels, Gauges & Jigs), alphabetical inside each, with ★ Favorites still on top. Each generator names its group with a `// @group` line, so file names, saved settings codes and library links don't change. Search also matches group names.
+- **Pegboard (new category 33)** for 1/4" pegboard (9/32" holes), 1/8" pegboard (3/16" holes) and IKEA SKÅDIS, with no hardware:
+  - **Hooks (straight or angled tip) and braced shelf brackets print lying flat**, like classic printed pegboard hooks: no overhangs, and the layers run along the hook. On pegboard, a J-curl at the top goes through the hole and curls up behind the board, and the arm continues past the spine as a stub into the hole below. The pegs are 4 × 4 mm on 1/4" board (about 3/16" steel wire) with a 6 mm curl, and 3 × 2.6 mm with a 3.2 mm curl on 1/8". The size is set by what fits a round hole. Hanging each one on (tip in, feed the curl through, swing down) was checked with a motion search over tilt and position on the actual outline. On SKÅDIS, the tab goes straight into a slot and drops, with its lip hanging down behind the board like IKEA's own hooks.
+  - **Tool racks** (round holes, slots, open-front slots or a plain shelf with a lip) and **bins** (with an optional label and icon) print standing up. On pegboard they have diamond-section pegs, with a thinner top peg whose 35° tip can get through the board. On SKÅDIS the item's back has slots like the board. A Z-shaped connector goes in each one, locked by a key pressed in under its bar, so it becomes a permanent hook like on IKEA's containers. The item then hangs straight into the board slots. An optional lock pin (off by default) goes through a window in the back into the next board slot down, so a rack can't be lifted off when you pull a tool out. The connectors, keys and pin print flat.
+  - The drawings show each item hanging on the board, cut through the holes.
+- **V-Belt Pulleys (new category 32).** Sheaves for 3L, A/4L, B/5L and metric Z, SPZ, SPA, SPB belts, with ISO 4183 groove profiles (34° on small pulleys, 38° on large).
+  - **Size by outside diameter** (what a tape measure reads) **or pitch diameter**, inch and metric, with 1–3 grooves.
+  - **Prints without supports.** A V-groove's walls are only 17–19° off flat, so the pulley splits at the middle of each groove (where the belt never touches) and every ring prints with its wall facing up. The first ring has a hex sleeve that drives the others, and a hub collar slides on last.
+  - **Shafts:** 1/2"–1" and 8–25 mm bores with the standard keyway, and 1–2 set screws (M4–M6 or 1/4-20) through the collar and sleeve with drop-in captive nuts. The set screws also pin the stack, and three through-bolts stiffen it when there's room.
+  - **Drive calculator:** motor RPM and the other pulley give the driven speed, belt length and the nearest belt number (4L410 / A39, etc.).
+  - Wheels & Pulleys now points to this category for motor V-belts.
+- **Cable Management (new category 31).** Nine items, all printing without supports:
+  - **Cable straps** (one or two screws) and **push-in clips**, sized to the actual cable: Romex NM-B 14/2 through 10/3 (Southwire's published flat-oval sizes), Cat5e/6/6A, RG6/RG59, USB, 18/3 and 16/3 cords, 12/2 MC, or your own measurement. Flat cable can lie flat or on edge.
+  - **Multi-cable clips** (2–8 side by side) and **cable combs** (rows × columns, with slits so cables snap in from the edge) for neat parallel runs into a panel or rack.
+  - **Zip-tie mounts** with the screw head flush under crossed tunnels (45° roofs, no bridges). **Low-voltage J-hooks** from 3/4" to 4", with both screws above the lip for a straight driver shot and an estimated Cat6 count.
+  - **Under-desk trays** with diamond windows, **surface raceway** with a lid that snaps over ridges on the base, and **snap-on wire markers** with text, icons or your logo (two-color inlay).
+  - Straps, clips, J-hooks, trays and markers print standing on their end, so every layer is the same outline. Every screw passed the screwdriver-access check.
+  - NM straps warn about NEC 334.30 support spacing and that printed straps aren't listed fittings. The shopping list gives the right screw length (5/8" under desks).
+- **Appliance Knobs (new category 30).** Five common replacement-knob shapes, chosen to match the knob you lost:
+  - **Grip fin** (washer and dryer dials), **fluted** (round with finger grooves, stove and oven), **chicken-head** (tapered pointer), **skirted grip** (scalloped grip on a wide skirt) and **dome** (a low dome with a raised bar).
+  - **The shaft's flat can face any direction.** "Flat angle" (0–359°, clockwise from the pointer) lets the knob point at OFF when the shaft is at OFF. The drawing shows the D-hole turning live as you slide it, along with the side view and the shaft depth.
+  - **Shafts:** 1/4" D, 6 mm D, double-D, 1/4" and 6 mm round (with an M3 set screw) or a custom D. Optional crush ribs and a clip slot for spring-clip shafts. Pointer: line, raised, arrow or none. Text and icons on top of the fluted and skirted styles.
+  - Every style prints base-down with no supports.
+- **The round shaft knob in Knobs & Handles also gets a flat angle**, and its appliance style now points to the new category for more shapes.
+- **Icons and logos wherever there's text, with left / right / top / bottom checkboxes** (for example ⚡ HIGH VOLTAGE ⚡): knob tops, enclosure lids, lens caps, card holders and box lids. The text shrinks to make room. "Your Logo" uses an uploaded SVG, and any category with a logo setting now gets a 🖼️ Upload SVG button. (Tags keep their two art slots.)
+- **Printed screws are split & fold bolts with a washer.** Cabinet knobs, drawer bar pulls and the G-clamp now default to the split bolt from Fasteners, the strongest printed bolt. The shopping list's 🖨️ Print it opens Fasteners already set to the right size, ISO/UNC thread, knurled thumb head, exact length and one washer. The washer fits snugly and holds the head halves together. The old one-piece screw is still an option.
+- **Text on more parts, from a shared text library** (`generators/lib/hf_text.scad`). It uses the per-letter sizing from Tags, multi-line layout and one helper for engraved, raised, inlaid, face-down and engraved-from-the-bed text, including the two-color Base/Text split.
+  - **Knobs & Handles:** text on top of cabinet knobs and round shaft knobs ("DRAWER", "VOL"…), inlaid, raised or engraved, in 3 fonts. Cabinet knobs switch to a flat top when there's text, and the shaft knob's pointer becomes a short tick to make room.
+  - **Enclosures:** text on the lid's outside face, flush two-color or engraved (the lid prints face-down). The vents move to the lower half to make room.
+  - **Camera Mounts:** the lens cap's text can now be flush two-color as well as engraved, and the card holder can have a label on top.
+  - Two-color text gets the colored 3D preview and the Base + Text .3MF automatically. Boxes, Tags and Gauges already had text.
+- **Hooks & Hangers (new category 29).** Wall hooks, two-arm coat hooks, under-desk headphone hangers, over-the-door hooks (35 or 44.5 mm doors), under-shelf hooks (clip on a shelf edge), closet-rod end flanges (closed + open-top pair, 1"–1-5/16" rods), shelf brackets (open truss, 4"–10" deep) and tool / screwdriver racks.
+  - **Printing:** hooks print lying on their side, so every layer is the outline (no supports) and the layers follow the curve of the hook, the strong direction.
+  - **Screw holes:** horizontal holes are teardrops, with 45° countersinks on the face you see. Every screw can be reached with a driver; the shelf bracket's middle screw is reached through an access hole in its brace.
+  - **Load and mounting:** a load estimate for your material (with a 2× margin) and screws or an adhesive strip.
+  - **Drawings:** the 2D drawing traces the same outline that prints.
+- **Camera Mounts & Accessories (new category 28).** All eight parts are laid out to print without supports (checked with an overhang test in print orientation):
+  - **GoPro 3-prong mount → tripod:** a 1/4"-20 nut is pressed into the base, with one thin printed layer above it that the tripod screw pushes through. The outer finger holds an M5 nut under a 45° peaked roof.
+  - **GoPro 2-prong → camera:** a steel 1/4"-20 × 3/8" bolt slides into a side slot, and 5 mm sticks out for the camera.
+  - **Cold-shoe foot:** fits a standard 18.6 mm shoe. On top: a 1/4"-20 nut that slides in from the side, or a GoPro 3-prong. A 45° flare above the neck means nothing hangs over air.
+  - **Cold-shoe receiver:** prints standing on end. The 1/4"-20 flat-head or 2 × M3 countersunk screws sit flush with the channel floor.
+  - **Arca-Swiss quick-release plate:** 38 mm wide with a 45° dovetail and an adjustable or centered camera screw, counterbored from below. It prints camera-face down.
+  - **Slip-on lens cap:** sized from the measured barrel, with crush ribs, grip ridges and optional engraved text.
+  - **SD / microSD card holder.**
+  - **GoPro thumb knob:** for an M5 bolt.
+  - Each part has a 2D drawing, its fits follow the printer profile, and the hardware goes on the shopping list.
+- **Pivots, Ball Joints & Flexures (new category 27).**
+  - **Lockable ball joint:** a ball stud, a threaded socket cup and a clamp nut. The ball tilts about ±29° and turns 360°; screw the nut down and give it about a quarter turn past snug to lock it. The stud end can be a 1/4"-20 screw for cameras, a 1/4"-20 hole or a tapped screw boss. The socket base can be a flat plate with 3 screw holes or a 1/4"-20 tripod hole (both print flat). The nut prints lip-down and the socket bowl-up, so nothing needs supports. I checked the assembly: the threads engage, the nut clears the cup, and tightening clamps the ball.
+  - **Split ball for support-free printing,** two ways:
+    - **Across the middle:** two hemispheres that print flat side down on a full ball-width footprint. With the **steel 1/4"-20 bolt** end (recommended for cameras), the bolt's head sits across the split and keys the halves together, the shank runs through the whole stem and carries the bending load, and 5 mm sticks out for the camera. The stem length is nudged to the nearest standard bolt length, which goes on the shopping list. Without the bolt, a small printed hex key lines the halves up.
+    - **Lengthwise, like the split bolts:** both halves print lying on the cut face, so the layers run along the stem (about twice as strong in bending), with two 1.75 mm filament pins and CA glue.
+    - Either way, the socket seat and the clamp nut's lip squeeze the ball halves together.
+    - The clamp nut's grip ribs have 45° tapered ends (no mid-air ledges). Tilt is now about ±29°.
+  - **Zigzag compression spring:** prints lying on its side, so every layer is the same zigzag outline (no overhangs), and the beams bend along the printed lines.
+  - **Flat serpentine spring:** prints flat.
+  - Both springs show estimated stiffness (N/mm), travel, force and bending strain for the material you choose (PLA, PETG, ABS/ASA, nylon, TPU, PP), with a warning when the strain is more than the material can take.
+  - **Thin-film living hinge,** with a warning for PLA.
+  - **Lattice flex panel** (kerf-style slots).
+  - **Snap pivot pin:** split, barbed and printed lying on its flat sides, sized from the hole diameter and the thickness it joins.
+  - Each type has its own 2D drawing (assembled cross-section, side or top view).
+- **Tags: two art slots.** Each slot takes any icon or its own uploaded SVG logo (Logo 1 and Logo 2), placed left, right, on both sides, top center or bottom center. Slot 1 can also be "art only" with no text. Text and auto-width make room for the art, and arrows on the left side point outward. There's an optional fixed art size, a warning when top or bottom art leaves too little room for text, and 🖼️ Logo 1 / Logo 2 upload buttons in the visual that also put the logo in its slot.
+- **Tags, Labels & Plates (new category 26).** Keychain and bag tags, label plates (equipment, panels, shelves and doors; tape, 2 countersunk screws or 2 magnet pockets), cable flags that zip-tie onto a wire (slot spacing set by the cable size), and desk signs (plate + leaning stand).
+  - **Text styles:** raised, inlaid flush, face-down flush (prints text-first, so the glossy bed side is the front), or engraved. Two lines, five fonts, auto-fit text, and an optional border.
+  - **Batch mode:** type `KITCHEN;BATH;GARAGE|20A` to make many different tags at once, plus copies of each.
+  - **Icons:** lightning, warning, ground, outlet, power, bulb, arrow, check, home, star and heart.
+  - **Your own SVG logo:** upload it with 🖼️ in the visual panel. Logos are stored in `output/logos` by content hash and passed to OpenSCAD by the server.
+  - **True two-color .3MF:** each tag is one object with a **Base** part and a **Text** part already on filament 2. This works for single parts, library saves and kits; kits can mix multi-color tags with ordinary parts.
+  - The visual shows the plate to scale with your text, icon or logo and border in two preview colors you pick.
+- **Colored 3D preview for multi-color parts.** Tags show their Base and Text parts in color in the 3D view, not just in the 2D drawing. The colors you pick in the visual panel update both views at once, and the X-ray cutaway still works. Other parts show in the single model color as before.
+- **Multi-color generators.** A generator that echoes `[COLORS] Base,Text` and supports `color_part=<name>` gets that multi-part, multi-filament .3MF automatically.
+- **2D visuals for every knob style:** the U-handle (side view with bolts through the panel and finger room), and star knobs, thumbwheels and wing knobs (top view + cross-section with the nut pocket).
+- **Knobs & Handles, expanded.** Four new styles, plus inch sizes throughout:
+  - **Cabinet / drawer knob** (mushroom shape with a 45° underside, so no supports).
+  - **Drawer bar pull** with standard hole spacings from 64 mm to 256 mm (3", 3-3/4", 4", 5"…). It prints front-face-down with the posts up.
+  - **Cup / bin pull** that prints standing on its open edge, with no supports, and mounts with two countersunk wood screws.
+  - **Shaft knob** for 6 mm and 1/4" D or round shafts (set-screw hole for round). It has an **appliance style** with a skirt, an arrow and a grip fin for washer, dryer and stove knobs, a **custom D-shaft** option (measure the shaft and across the flat), and optional crush ribs that grip without a spring clip.
+- **Screws sized to the drawer face.** Cabinet knobs and bar pulls ask for the drawer or door face thickness and work out the screw length. You can choose:
+  - A **printed screw** with a tool-free knurled head, cut to the exact length, plus the drill size for the hole.
+  - The next standard **store-bought machine screw** length (M3–M5 or #6-32–#10-24). It either cuts its own thread or goes into a brass heat-set insert.
+
+  A new visual shows the cross-section through the drawer face with the screw, the grip length and warnings.
+- **Shopping lists.** Generators can list the hardware a part needs (`[BOM] qty|item|kind|note|generator|params`), and the app shows it under the visual:
+  - Each item has a 🔎 Find link and a 📋 Copy button.
+  - Items you can also print have a **🖨️ Print it** button, which opens the right generator already set up (for example, the matching nut in Fasteners).
+  - The kit cart adds up the whole kit's list. The kit ZIP includes `Shopping_List.txt`, and Save to Library saves `<part>_Shopping_List.txt` when there's something to buy.
+- **Settings codes (🔗 next to Save Part).** Copy a part or the whole kit cart as a short text code (`HF1.…` / `HFK1.…`) and paste it into any Hardware Forge install, fully offline: email it, text it or keep it in a note. Codes store only the settings you changed. Fit settings that come from the printer profile are left out, so the receiving install applies its own profile.
+- **Inch fasteners.** Fasteners has a Metric / Inch (UNC) switch with #4-40 through 3/4"-10. Bolt lengths are in inches. Nuts use standard inch hex sizes, washers are SAE and inch fender, and Standard thread mode fits real UNC nuts and bolts. The 2D bolt visual has inch length sliders.
+- **More inch sizes.** Hinge pin bolts now include #6-32, #8-32, #10-24 and 1/4"-20 (with matching nut pockets). Leveling feet now include 1/4"-20, 5/16"-18, 3/8"-16 and 1/2"-13 threads. Knob shopping lists can print inch nuts.
+- **Shopping lists in more categories:** wheels (bearings, axle pin, set screw + nut), spacers and shaft collars, brackets, enclosures, fan grills, cable duct, gussets, hinges (wood screws, pin bolt or printable axle pin), feet (screws, magnets, tape, leveling-foot plate screws), extrusion accessories (screws, nuts, inserts, T-nuts) and latches (screws, magnets). A new "Print separately" group shows parts made in another category, with a 🖨️ Print it button.
+- **Light theme and model color (🎨 under the buttons).** Dark stays the default. The 2D drawings keep their dark background in either theme. The model color picker changes the 3D preview color (↺ resets it to blue). Both are saved with your other preferences.
+- **Slicer choice.** The 🚀 buttons can open **OrcaSlicer** or **Bambu Studio**, or just download the .3MF. The choice is saved on the server. The optional per-part print settings work in both slicers.
+
+### Fixed
+- **Drawing sliders now change slider settings.** A slider under a drawing moved the main form's slider but not the number box beside it, and the number box is what gets rendered, so the change was dropped.
+- **Hooks & Hangers, reworked after a real look.** Every screw on every hanger is now checked with a ray-cast "can a screwdriver reach it" test.
+  - **Wall and coat hooks:** the screws sit above the curl and below the fillet (one was hidden behind the hook).
+  - **Headphone hanger:** the desk plate runs back from the drop, with the screws there where nothing is below them. The saddle starts at the drop, so the stray tail is gone.
+  - **Over-door and under-shelf hooks:** the stray triangle (a fillet with no plate under it) is gone.
+  - **Closet-rod brackets:** now proper end flanges that screw to the closet's end walls, sold as a pair: one closed socket and one open-top (with an UP arrow). They print flat.
+  - **Shelf bracket:** the top screws into the shelf are reachable (one past the end of the brace, one through an access hole in it), and the brace access holes are long enough for a driver.
+  - **Drawings:** updated to match.
+- **Fasteners:** "Bolt Only" ignored the washers-per-bolt setting; it now prints the washer, snug on the bolt.
+- **Name clashes with BOSL2.** A helper called `arc` shadowed BOSL2's own `arc`, which BOSL2's `stroke()` then called by mistake. This caused library warnings and could distort round ends. It's renamed, along with `nut`, `ring`, `spread` and `snap_pin` in four other generators (their output is unchanged).
+- **Ratchet zip clip redesigned (Clamps & Mounts → band clamp, "Tool-Free Spiral Ratchet Band").** The old clip's strap teeth had nothing holding them against the catch, so it couldn't lock.
+  - **New shape:** the band winds about 1¼ turns. After one turn the outer layer lies just outside the inner one, and sawtooth teeth on the facing surfaces mesh. It prints flat, already engaged, in one piece.
+  - **Locking:** band tension pulls the layers together, so the teeth stay locked under load.
+  - **Using it:** squeeze the two tabs to tighten (the ramps let it click tighter); lift the outer tip to release.
+- **Drawer bar pull threads were left-handed.** The posts were flipped for printing with a mirror, which turned their thread left-handed, so the printed right-hand screws wouldn't thread in. They now use a 180° rotation. I checked every generator for the same mistake; no others flip a thread.
+- The heavy-duty U-handle's legs now end in flat mounting pads, so it sits flat on the panel and the bolt holes go all the way through. Before, the rounded leg ends covered the holes.
+- Feet with screw mounting showed the screw as "#3.5 / M3.5"; they now show the proper name ("#6 / M3.5").
+- Text in `[SPEC]` lines that contains an inch mark (") is no longer cut off.
+- The knurled thumbwheel and wing knob collars now get their chamfers (BOSL2 `cylinder()` ignores them; they now use `cyl()`).
+
+## [v1.5.0] - Unreleased
 
 ### Added
 - **Printer Profiles (fit calibration).** A new **Printer Calibration Test Print** in Gauges & Jigs (now the default there) is a plate with nine holes, labelled 0.00–0.50 mm gap per side, plus a 10 mm test peg. You note the tightest hole the peg stays in (snug) and the first one it spins freely in (free), and save them as a named profile from the new 🖨️ bar at the top of the left panel, next to Auto-Preview (📏 Calibrate Printer, ✏️ edit, 🗑️ delete). The active profile is stored on the server in `output/printer_profiles.json`, so it stays set across browsers and restarts.

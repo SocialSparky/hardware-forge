@@ -1,4 +1,5 @@
 // @title Aluminum Extrusion Accessories
+// @group Brackets, Clamps & Mounts
 // =====================================================================
 //  23_EXTRUSION_ACCESSORIES.SCAD — Accessories for Aluminum T-Slot / V-Slot Extrusion
 //  T-nuts, corner brackets, end caps, slot covers, cable clips and panel clips
@@ -354,3 +355,16 @@ for (i = [0 : quantity - 1]) translate([(i % cols) * cell()[0], floor(i / cols) 
     else if (accessory == "slot_cover") slot_cover();
     else if (accessory == "cable_clip") cable_clip();
     else panel_clip();
+
+// ---- shopping list
+NUT_P = str("part=nut;unit_system=metric;thread_type=iso;size=M", M);
+if (IS_TNUT) {
+    echo(str("[BOM] ", quantity, "|M", M, " socket or button-head screw (your part + ", ceil(SZ * 0.3), " mm)|buy||", "|"));
+    if (HOLD == "nut") echo(str("[BOM] ", quantity, "|M", M, " hex nut|buy_or_print|Presses into the T-nut|01_fasteners.scad|", NUT_P));
+    if (HOLD == "insert") echo(str("[BOM] ", quantity, "|M", M, " brass heat-set insert|buy||", "|"));
+    if (HOLD == "clearance") echo(str("[BOM] ", quantity, "|M", M, " hex nut (behind the T-nut)|buy||", "|"));
+} else if (accessory == "corner_bracket" || accessory == "panel_clip") {
+    per = accessory == "corner_bracket" ? 2 : 1;
+    echo(str("[BOM] ", per * quantity, "|M", M, " socket or button-head screw, ", ceil(SZ * 0.4) + 4, " mm|buy||", "|"));
+    echo(str("[BOM] ", per * quantity, "|", profile, " T-nut for M", M, "|buy_or_print|Slide-in T-nuts from this category|23_extrusion_accessories.scad|accessory=t_nut_slide;profile=", profile));
+}

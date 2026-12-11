@@ -1,4 +1,5 @@
 // @title Slotted Cable Duct
+// @group Electrical, Cable & Enclosures
 // =====================================================================
 //  15_SLOTTED_CABLE_DUCT.SCAD — Slotted Finger Wiring Duct + Snap Lid
 // =====================================================================
@@ -286,3 +287,8 @@ else if (part == "assembly") {
                        outer_width * 1.5 + 26 + i * (key_tip_width + 4), 0])
                 key();
 }
+function wood_name(d) = d < 2.8 ? "#2 / M2.5" : d < 3.3 ? "#4 / M3" : d < 3.8 ? "#6 / M3.5" : d < 4.6 ? "#8 / M4" : d < 5.6 ? "#10 / M5" : d < 7 ? "1/4\" / M6" : d < 9 ? "5/16\" / M8" : "3/8\" / M10";
+
+// ---- shopping list
+if (mounting_hole_count > 0)
+    echo(str("[BOM] ", mounting_hole_count * mounting_hole_rows, "|", wood_name(screw_diameter), " × 5/8\" (16 mm) countersunk screw|buy|Or double-sided tape|", "|"));

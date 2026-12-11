@@ -1,4 +1,5 @@
 // @title Install Tools (Drivers & Wrenches)
+// @group Fasteners & Shop Hardware
 include <BOSL2/std.scad>
 include <BOSL2/screws.scad>
 

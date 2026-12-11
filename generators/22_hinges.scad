@@ -1,4 +1,5 @@
 // @title Hinges
+// @group Motion & Mechanisms
 // =====================================================================
 //  22_HINGES.SCAD — Parametric Butt Hinges
 //  Print-in-place (45° cone pivots, no pin to insert) or separate leaves
@@ -13,7 +14,7 @@ pin_style = "print_in_place";
 // Filament Diameter for the Pin [1.75:1.75 mm, 2.85:2.85 mm] @show_if(pin_style=filament)
 filament_d = 1.75;
 
-// Bolt / Axle Pin Size [3:M3, 4:M4, 5:M5, 6:M6, 8:M8] @show_if(pin_style=bolt|clip_pin)
+// Bolt / Axle Pin Size [3:M3, 3.505:#6-32, 4:M4, 4.166:#8-32, 4.826:#10-24, 5:M5, 6:M6, 6.35:1/4"-20, 8:M8] @show_if(pin_style=bolt|clip_pin)
 pin_size = 4;
 
 /* [2. Hinge Size] */
@@ -68,7 +69,11 @@ bore_loose = (pin_style == "filament") ? filament_d + 0.35 : pin_size + 0.3;
 bore_tight = (pin_style == "filament") ? filament_d + 0.1  : bore_loose;   // filament: grips in leaf A, turns in leaf B
 
 // Nut for the bolt style: [across flats, thickness]; the end knuckle must be big enough to hold it
-nut   = (pin_size == 3) ? [5.5, 2.4] : (pin_size == 4) ? [7, 3.2] : (pin_size == 5) ? [8, 4.7] : (pin_size == 6) ? [10, 5.2] : [13, 6.8];
+// metric nuts, then inch hex nuts (#6, #8, #10, 1/4") in mm
+NUTS  = [[3, 5.5, 2.4], [3.505, 7.94, 2.78], [4, 7, 3.2], [4.166, 8.73, 3.18], [4.826, 9.53, 3.18], [5, 8, 4.7], [6, 10, 5.2], [6.35, 11.11, 5.56], [8, 13, 6.8]];
+nut_row = [for (r = NUTS) if (abs(r[0] - pin_size) < 0.01) r];
+nut   = len(nut_row) ? [nut_row[0][1], nut_row[0][2]] : [pin_size * 1.7, pin_size * 0.8];
+PIN_NAME = abs(pin_size - 3.505) < 0.01 ? "#6-32" : abs(pin_size - 4.166) < 0.01 ? "#8-32" : abs(pin_size - 4.826) < 0.01 ? "#10-24" : abs(pin_size - 6.35) < 0.01 ? "1/4\"-20" : str("M", pin_size);
 nut_r = (pin_style == "bolt") ? (nut[0] + 0.3) / cos(30) / 2 : 0;   // nut pocket corner radius
 
 // Pivot axis sits at leaf-thickness height, so the hinge closes flat (leaf on leaf).
@@ -237,6 +242,21 @@ if (OFFSET_CAPPED) echo(str("[SPEC] WARNING: Holes ", hole_offset, " mm from the
 if (HOLES_PAST_END) echo(str("[SPEC] WARNING: ", screw_holes, " holes ", hole_spacing, " mm apart don't fit on a ", L, " mm hinge", CR > 0 ? " with these corners" : "",
                              ": the end holes break out. Make the hinge at least ", ceil(LEN_NEEDED), " mm long", CR > 0 ? " or use smaller corners" : "", "."));
 if (HOLES_CROWDED) echo(str("[SPEC] WARNING: ", screw_holes, " screw holes are crowded on a ", L, " mm hinge with these corners. Use fewer holes, smaller corners or a longer hinge."));
+// ---- shopping list
+WOOD = screw_size == 3 ? ["#4", "M3"] : screw_size == 3.5 ? ["#6", "M3.5"] : screw_size == 4 ? ["#8", "M4"] : ["#10", "M5"];
+if (screw_holes > 0)
+    echo(str("[BOM] ", 2 * screw_holes, "|", WOOD[0], " × 5/8\" (", WOOD[1], " × 16 mm) countersunk wood screw|buy|Use machine screws + nuts for metal or plastic|", "|"));
+PIN_IMP = abs(pin_size - round(pin_size)) > 0.01;
+if (!PIP && pin_style == "bolt")
+    echo(str("[BOM] 1|", PIN_NAME, " bolt, ", L, " mm long", PIN_IMP ? str(" (", ceil(L / 25.4 * 4) / 4, "\")") : "", " — or a shoulder bolt + nut|buy_or_print|The smooth part is the pivot|01_fasteners.scad|",
+             PIN_IMP ? str("part=both;unit_system=imperial;size_imperial=", PIN_NAME == "1/4\"-20" ? "1/4-20" : PIN_NAME, ";inch_length=", ceil(L / 25.4 * 4) / 4, ";washers_per_bolt=0")
+                     : str("part=both;unit_system=metric;size=M", pin_size, ";unthreaded_length=", L - bolt_tl, ";threaded_length=", bolt_tl, ";washers_per_bolt=0")));
+if (!PIP && pin_style == "clip_pin")
+    echo(str("[BOM] 1|", PIN_NAME, " axle pin + retaining clip, ", next_len(L), " mm grip|print|Fasteners → Axle Pin + Retaining Clip|01_fasteners.scad|",
+             PIN_IMP ? str("part=pin_clip;unit_system=imperial;size_imperial=", PIN_NAME == "1/4\"-20" ? "1/4-20" : PIN_NAME, ";pin_grip_length=", next_len(L))
+                     : str("part=pin_clip;unit_system=metric;size=M", pin_size, ";pin_grip_length=", next_len(L))));
+if (!PIP && pin_style == "filament")
+    echo(str("[BOM] 1|", filament_d, " mm filament, ", L + 2, " mm piece|included|From your spool: push through, trim, melt the ends to lock|", "|"));
 if (PIP) {
     echo(str("[SPEC] Print-in-Place Hinge: ", L, " × ", 2 * W, " mm open, ", t, " mm leaves, ", n, " knuckles", CR > 0 ? str(", ", round(CR * 10) / 10, " mm corners") : "", " | Gap: ", g,
              " mm | After printing, flex it back and forth a few times to break it free. Too stiff or fused? Reprint 0.05 mm looser."));
@@ -247,9 +267,9 @@ if (PIP) {
     note = (pin_style == "filament") ?
              str("Pin: a ", L + 2, " mm piece of ", filament_d, " mm filament (push through, trim, melt the ends with a lighter or soldering iron to lock it)")
          : (pin_style == "bolt") ?
-             str("Pin: M", pin_size, " bolt with ", L - bolt_tl, " mm unthreaded + ", bolt_tl, " mm threaded (", L, " mm total; the smooth part is the pivot) + M", pin_size,
+             str("Pin: ", PIN_NAME, " bolt with ", L - bolt_tl, " mm unthreaded + ", bolt_tl, " mm threaded (", L, " mm total; the smooth part is the pivot) + ", PIN_NAME,
                  " nut pressed into the end pocket — set those two lengths in Fasteners (use ✏️ for exact values) or use a metal shoulder bolt")
-           : str("Pin: Fasteners → Axle Pin + Retaining Clip, size M", pin_size, ", grip length ", next_len(L), " mm (add a washer if there is extra length)");
+           : str("Pin: Fasteners → Axle Pin + Retaining Clip, size ", PIN_NAME, ", grip length ", next_len(L), " mm (add a washer if there is extra length)");
     echo(str("[SPEC] Hinge (", pin_style, "): ", L, " × ", 2 * W, " mm open, ", t, " mm leaves, ", n, " knuckles, ", CR > 0 ? str(round(CR * 10) / 10, " mm corners, ") : "", round(2 * R * 10) / 10, " mm knuckle diameter | ", note,
              zc > t ? str(" | Closes with a ", round(2 * (zc - t) * 10) / 10, " mm gap between the leaves (room for the pin)") : ""));
     leaf_a_pinned();

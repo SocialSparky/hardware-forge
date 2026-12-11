@@ -1,4 +1,5 @@
 // @title Cabinet Shelf Pin
+// @group Fasteners & Shop Hardware
 // =====================================================================
 //  17_CABINET_SHELF_PIN.SCAD — Crush-Ribbed Cabinet Shelf Support Pin
 //  Prints lying on its side so shelf load runs parallel to layer lines!

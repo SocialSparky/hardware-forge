@@ -1,4 +1,5 @@
 // @title Gusset L-Bracket
+// @group Brackets, Clamps & Mounts
 // =====================================================================
 //  19_GUSSET_L_BRACKET.SCAD — Parametric Rounded L-Bracket with Gusset
 // =====================================================================
@@ -134,3 +135,8 @@ module cut_holes() {
         cylinder(h=cs_depth, d1=screw_diameter, d2=countersink_diameter);
     }
 }
+function wood_name(d) = d < 2.8 ? "#2 / M2.5" : d < 3.3 ? "#4 / M3" : d < 3.8 ? "#6 / M3.5" : d < 4.6 ? "#8 / M4" : d < 5.6 ? "#10 / M5" : d < 7 ? "1/4\" / M6" : d < 9 ? "5/16\" / M8" : "3/8\" / M10";
+
+// ---- shopping list
+if (include_holes)
+    echo(str("[BOM] 2|", wood_name(screw_diameter - 0.2), countersink ? " countersunk" : " pan-head", " screw|buy|One per arm|", "|"));

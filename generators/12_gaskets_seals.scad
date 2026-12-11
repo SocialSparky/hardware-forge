@@ -1,4 +1,5 @@
 // @title Gaskets & Seals
+// @group Knobs, Handles & Repair Parts
 include <BOSL2/std.scad>
 
 /* [1. Gasket / Seal Style] */

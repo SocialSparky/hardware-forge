@@ -1,4 +1,5 @@
 // @title Clamps & Mounts
+// @group Brackets, Clamps & Mounts
 include <BOSL2/std.scad>
 include <BOSL2/screws.scad>
 
@@ -9,7 +10,7 @@ profile_shape = "round";
 // 2. Select Clamp / Mount Style [worm_band:Adjustable Tangential Band Clamp (Split & Fold Bolt + Nut!), saddle_2hole:2-Hole Conduit / Tube Saddle Strap, p_clip_1hole:1-Hole Split-Ear P-Clip (Spreads Open & Tightens with Screw), snap_clip:Open Snap-In Conduit / Tube Clip, split_block:2-Piece Bolted Split Clamp Block, c_clamp:Heavy-Duty Threaded G-Clamp / C-Clamp]
 clamp_type = "worm_band";
 
-// 3. Band Clamp Bolt Style [split:Split & Fold Bolt + Print-Thread Nut (Recommended — Super Strong!), flat:One-Piece Flat-Sided Bolt + Nut, ratchet_zip:Tool-Free Squeeze Ratchet Zip-Clip (No Bolt)] @show_if(clamp_type=worm_band)
+// 3. Band Clamp Bolt Style [split:Split & Fold Bolt + Print-Thread Nut (Recommended — Super Strong!), flat:One-Piece Flat-Sided Bolt + Nut, ratchet_zip:Tool-Free Spiral Ratchet Band (No Bolt — Squeeze to Tighten)] @show_if(clamp_type=worm_band)
 worm_fastener_type = "split";
 
 // 4. Thread Pitch Type [print:Coarse Print Thread (Recommended — Deep Teeth, Won't Strip!), iso:Standard ISO Metric Thread (Fits Metal Nuts)] @show_if(clamp_type=worm_band)
@@ -60,6 +61,9 @@ clearance_tweak = 0.0;
 /* [5. C-Clamp Specific Options] */
 // C-Clamp Throat Depth [20:20 mm, 30:30 mm, 40:40 mm, 50:50 mm, 65:65 mm, 80:80 mm] @show_if(clamp_type=c_clamp)
 throat_depth = 35;
+
+// C-Clamp Screw [split:Split & Fold Bolt + Washer from Fasteners (Strongest — Recommended), onepiece:One-Piece Screw Printed Here] @show_if(clamp_type=c_clamp)
+c_screw_print = "split";
 
 // C-Clamp Frame Thickness [8:8 mm (Compact), 12:12 mm (Standard), 16:16 mm (Heavy Duty), 20:20 mm (Beast Mode)] @show_if(clamp_type=c_clamp)
 c_frame_thick = 12;
@@ -397,6 +401,42 @@ module drill_mounting_hole(pos_x, top_y, z_mid, depth_down) {
     }
 }
 
+function rz_in(a, r0, k, s0)  = r0 + k * (a - s0);
+function rz_saw(a, h, dt, s0) = h * ((a - s0) / dt - floor((a - s0) / dt));
+function rz_pt(a, r) = [r * cos(a), r * sin(a)];
+module ratchet_band() {
+    // Spiral ratchet band (redesigned): the band winds about 1¼ turns, so after one turn the outer layer lies
+    // just outside the inner one. Sawtooth teeth on the facing surfaces mesh (printed with clearance, already
+    // engaged); band tension pulls the outer layer onto the inner one, so they stay locked under load.
+    // Squeeze the two tabs to tighten (the ramps let it slide); lift the outer tip to release.
+    rz_b  = max(1.6, min(2.4, T));                 // band thickness (thin enough to flex)
+    rz_h  = 0.8;                                    // tooth height
+    rz_c  = 0.35;                                   // print clearance between the meshing teeth
+    rz_k  = (rz_b + rz_h + rz_c) / 360;             // radius growth per degree (one turn = one layer)
+    rz_r0 = D / 2 + 0.4;                            // inner radius where the band starts
+    rz_ov = 75;                                     // overlap (degrees): the tightening range is most of this
+    rz_s  = 100;                                    // start angle (the inner end sits under the outer layer)
+    rz_e  = rz_s + 360 + rz_ov;
+    rz_p  = 1.6;                                    // tooth pitch along the band (mm)
+    rz_dt = rz_p / (rz_r0 + rz_b) * 180 / PI;       // tooth pitch in degrees
+    n_t = floor(rz_ov / rz_dt);
+    // outer boundary: plain spiral, with teeth on the inner layer's overlap (rising ramps, vertical drops)
+    outer = concat(
+        [for (i = [0 : n_t - 1], j = [0 : 1]) let(a = rz_s + i * rz_dt + (j == 0 ? 0 : rz_dt - 0.001)) rz_pt(a, rz_in(a, rz_r0, rz_k, rz_s) + rz_b + (j == 0 ? 0 : rz_h))],
+        [for (a = [rz_s + n_t * rz_dt : 3 : rz_e]) rz_pt(a, rz_in(a, rz_r0, rz_k, rz_s) + rz_b)],
+        [rz_pt(rz_e, rz_in(rz_e, rz_r0, rz_k, rz_s) + rz_b)]);
+    // inner boundary (walked back): plain spiral, with matching teeth on the outer layer's overlap
+    inner = concat(
+        [rz_pt(rz_e, rz_in(rz_e, rz_r0, rz_k, rz_s) - rz_h)],
+        [for (i = [n_t - 1 : -1 : 0], j = [1 : -1 : 0]) let(a = rz_s + 360 + i * rz_dt + (j == 0 ? 0 : rz_dt - 0.001)) rz_pt(a, rz_in(a, rz_r0, rz_k, rz_s) - rz_h + (j == 0 ? 0 : rz_h))],
+        [for (a = [rz_s + 357 : -3 : rz_s]) rz_pt(a, rz_in(a, rz_r0, rz_k, rz_s))]);
+    linear_extrude(height = W) {
+        polygon(concat(outer, inner));
+        // pinch tabs: one on the outer tip, one on the inner layer just past the overlap
+        for (a = [rz_e - 4, rz_s + rz_ov + 10])
+            hull() { translate(rz_pt(a, rz_in(a, rz_r0, rz_k, rz_s) + rz_b * 0.5)) circle(d = rz_b, $fn = 16); translate(rz_pt(a, rz_in(a, rz_r0, rz_k, rz_s) + rz_b + 6)) circle(d = 3, $fn = 16); }
+    }
+}
 if (clamp_type == "worm_band") {
     flex_t   = min(T, max(1.6, min(D, HY) * 0.07));
     gap_span = max(3.5, D * 0.14);
@@ -405,47 +445,9 @@ if (clamp_type == "worm_band") {
     top_y    = HY / 2;
 
     if (worm_fastener_type == "ratchet_zip") {
-        linear_extrude(height = W) {
-            difference() {
-                if (profile_shape == "square") {
-                    offset(r = flex_t * 1.2) square([D, HY], center = true);
-                } else {
-                    circle(d = D + flex_t * 2);
-                }
-                if (profile_shape == "square") {
-                    square([D, HY], center = true);
-                    for (sx = [-D/2, D/2]) for (sy = [-HY/2, HY/2]) translate([sx, sy]) circle(r = 1.0, $fn = 20);
-                } else {
-                    circle(d = D);
-                }
-                translate([0, top_y + flex_t])
-                    square([gap_span + 2, flex_t * 4], center = true);
-            }
-
-            translate([-(gap_span/2 + 6), top_y + flex_t * 0.2]) {
-                polygon([
-                    [0, 0], [0, 2.4], [gap_span + 12, 2.4],
-                    [gap_span + 16, 4.8], [gap_span + 17.2, 3.4], [gap_span + 12.5, 0.4],
-                    [gap_span + 11.2, 0.4], [gap_span + 10.2, -1.1], [gap_span + 10.2, 0.4],
-                    [gap_span + 8.6,  0.4], [gap_span + 7.6,  -1.1], [gap_span + 7.6,  0.4],
-                    [gap_span + 6.0,  0.4], [gap_span + 5.0,  -1.1], [gap_span + 5.0,  0.4],
-                    [gap_span + 3.4,  0.4], [gap_span + 2.4,  -1.1], [gap_span + 2.4,  0.4],
-                    [gap_span + 1.0,  0.4], [gap_span + 0.0,  -1.1], [gap_span + 0.0,  0.4]
-                ]);
-            }
-
-            translate([gap_span/2 - 0.5, top_y]) {
-                polygon([
-                    [0, 0], [7.5, 0], [7.5, 1.4],
-                    [4.2, 1.4], [4.2, 2.7], [3.0, 1.4],
-                    [1.6, 1.4], [1.6, 2.7], [0.4, 1.4], [0, 1.4]
-                ]);
-                // (A keeper bar above the strap used to be drawn here, but it wasn't joined to anything and
-                // printed as a loose separate piece, so it has been removed.)
-                square([8.0, 1.4]);
-            }
-        }
-
+        ratchet_band();
+        echo(str("[SPEC] Ratchet band: prints flat with the teeth already engaged. Spring it open, put it around the ", D, " mm part, squeeze the two tabs to tighten (clicks), lift the outer tip to release. Tightens about ",
+                 round(PI * D * (rz_ov - 20) / 360), " mm of circumference. Best in PETG or nylon."));
     } else {
         if (worm_render_part == "all" || worm_render_part == "clamp_only")
         difference() {
@@ -545,7 +547,12 @@ if (clamp_type == "worm_band") {
                 screw(spec = c_screw, head = "none", length = beam_w + 4, thread = true, bevel = false, anchor = CENTER);
     }
 
-    screw_len = jaw_open + beam_w + 6;
+    screw_len = ceil(jaw_open + beam_w + 6);
+    if (c_screw_print == "split") {
+        echo(str("[BOM] 1|", c_screw, " × ", screw_len, " mm split & fold bolt, knurled head, + washer|print|Fasteners → split bolt (strongest printed bolt); the washer holds the head halves together|01_fasteners.scad|part=bolt;bolt_style=split;unit_system=metric;size=",
+                 c_screw, ";thread_type=iso;head_type=knurled;unthreaded_length=0;threaded_length=", screw_len, ";washers_per_bolt=1;washer_size=standard"));
+        echo(str("[SPEC] C-clamp frame: print the ", c_screw, " × ", screw_len, " mm split bolt + washer in Fasteners (use the 🖨️ Print it button in the shopping list)."));
+    } else
     translate([outer_w/2 + 24, 0, 0]) {
         cyl(d = 26, h = 12, chamfer = 1.2, anchor = BOTTOM);
         for (a = [0 : 20 : 340])

@@ -1,4 +1,5 @@
 // @title Spacers, Standoffs & Bushings
+// @group Fasteners & Shop Hardware
 include <BOSL2/std.scad>
 include <BOSL2/screws.scad>
 
@@ -145,4 +146,16 @@ if (spacer_type == "unthreaded_round") {
     nut(spec = spec_str, shape = "hex", nutwidth = od, thickness = height, bevel = true, anchor = BOTTOM);
     up(height)
         screw(spec = spec_str, tolerance = (unit_system == "metric" ? "6h" : "3A"), head = "none", length = stud_length, bevel = true, anchor = BOTTOM);
+}
+
+// ---- shopping list
+if (spacer_type == "shaft_collar") {
+    echo(str("[BOM] 1|", set_screw, " × 6 mm set screw (grub screw)|buy||", "|"));
+    echo(str("[BOM] 1|", set_screw, " hex nut|buy_or_print|Goes in the captive pocket|01_fasteners.scad|part=nut;unit_system=metric;thread_type=iso;size=", set_screw));
+} else if (spacer_type == "female_hex" || spacer_type == "female_round") {
+    echo(str("[BOM] 2|", spec_str, " screw (length = your part + ~5 mm)|buy|One into each end|", "|"));
+} else if (spacer_type == "male_female_hex") {
+    echo(str("[BOM] 1|", spec_str, " screw or nut for the female end|buy||", "|"));
+} else if (spacer_type == "unthreaded_round" || spacer_type == "unthreaded_hex") {
+    echo(str("[BOM] 1|", spec_str, " bolt (through the spacer) + nut|buy||", "|"));
 }

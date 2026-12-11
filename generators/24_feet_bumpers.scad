@@ -1,4 +1,5 @@
 // @title Feet & Bumpers
+// @group Fasteners & Shop Hardware
 // =====================================================================
 //  24_FEET_BUMPERS.SCAD — Feet, Bumpers, Leg Caps & Leveling Feet
 //  Print bumpers, pads and leg caps in TPU (95A) for grip and quiet;
@@ -54,7 +55,7 @@ cap_floor = 3;
 felt_recess = 0;
 
 /* [4. Leveling Foot] */
-// Thread Size [6:M6, 8:M8 (Default), 10:M10, 12:M12] @show_if(foot_type=leveling_foot)
+// Thread Size [6:M6, 8:M8 (Default), 10:M10, 12:M12, 6.35:1/4"-20, 7.938:5/16"-18, 9.525:3/8"-16, 12.7:1/2"-13] @show_if(foot_type=leveling_foot)
 level_thread = 8;
 
 // Adjustment Range — How Much Thread Sticks Up (mm) [10:10 mm, 15:15 mm, 20:20 mm (Default), 30:30 mm, 40:40 mm] @show_if(foot_type=leveling_foot)
@@ -161,7 +162,12 @@ module leg_cap() {
 
 // Leveling foot: pad + threaded stud, receiver plate with internal thread, knurled lock nut
 LT = level_thread;
-LP = LT == 6 ? 1.0 : LT == 8 ? 1.25 : LT == 10 ? 1.5 : 1.75;
+// [dia, pitch, name]: metric coarse, then UNC
+LTHREADS = [[6, 1.0, "M6"], [8, 1.25, "M8"], [10, 1.5, "M10"], [12, 1.75, "M12"],
+            [6.35, 1.27, "1/4\"-20"], [7.938, 1.411, "5/16\"-18"], [9.525, 1.588, "3/8\"-16"], [12.7, 1.954, "1/2\"-13"]];
+LT_ROW = [for (r = LTHREADS) if (abs(r[0] - LT) < 0.01) r];
+LP = len(LT_ROW) ? LT_ROW[0][1] : 1.25;
+LT_NAME = len(LT_ROW) ? LT_ROW[0][2] : str("M", LT);
 PAD_H = 6;
 module knurled_disc(d, h) {
     union() {
@@ -206,7 +212,8 @@ cols = max(1, ceil(sqrt(quantity)));
 cell = foot_type == "leg_cap" ? max(LEG_A, LEG_B) + 2 * CAP_WALL + 8 :
        foot_type == "leveling_foot" ? max(level_pad_d, PLATE_D) + 6 : D + 4;
 
-mount_txt = mount == "screw" ? str(", countersunk hole for a #", screw_size, " / M", screw_size, " screw") :
+WOOD = screw_size == 2.5 ? "#2 / M2.5" : screw_size == 3 ? "#4 / M3" : screw_size == 3.5 ? "#6 / M3.5" : screw_size == 4 ? "#8 / M4" : "#10 / M5";
+mount_txt = mount == "screw" ? str(", countersunk hole for a ", WOOD, " screw") :
             mount == "magnet" ? str(", pocket for a ", magnet_d, " × ", magnet_t, " mm magnet") : ", flat back for tape or glue";
 echo(str("[SPEC] ",
     foot_type == "dome_bumper" ? str("Dome bumper Ø", D, " × ", H, " mm", mount_txt, " | Print in TPU, flat side down") :
@@ -214,12 +221,23 @@ echo(str("[SPEC] ",
     foot_type == "square_pad" ? str("Square foot ", D, " × ", D, " × ", H, " mm", mount_txt, " | Print in TPU") :
     foot_type == "leg_cap" ? str("Leg cap for a ", leg_shape == "round" ? str("Ø", LEG_A) : str(LEG_A, " × ", LEG_B), " mm leg, ", cap_depth, " mm deep, ", cap_floor, " mm floor pad",
                                  felt_recess > 0 ? str(", ", felt_recess, " mm felt recess") : "", " | TPU grips best; with PLA / PETG use the Easy fit") :
-    str("Leveling foot M", LT, ": ", level_travel, " mm of adjustment, Ø", level_pad_d, " mm pad | Screw the plate under the furniture (3 × #8 / M4 countersunk), thread the foot in, lock with the knurled nut | Print in PETG or PLA"),
+    str("Leveling foot ", LT_NAME, ": ", level_travel, " mm of adjustment, Ø", level_pad_d, " mm pad | Screw the plate under the furniture (3 × #8 / M4 countersunk), thread the foot in, lock with the knurled nut | Print in PETG or PLA"),
     " | Qty: ", quantity));
 if (mount == "screw" && (foot_type == "dome_bumper" || foot_type == "round_pad" || foot_type == "square_pad") && (CS_D > D - 2 || H < CS_H + 1))
-    echo(str("[SPEC] WARNING: A #", screw_size, " countersink (Ø", fmt(CS_D), ", ", fmt(CS_H), " mm deep) is too big for a ", D, " × ", H, " mm foot. Use a bigger or taller foot, or a smaller screw."));
+    echo(str("[SPEC] WARNING: A ", WOOD, " countersink (Ø", fmt(CS_D), ", ", fmt(CS_H), " mm deep) is too big for a ", D, " × ", H, " mm foot. Use a bigger or taller foot, or a smaller screw."));
 if (mount == "magnet" && (foot_type == "dome_bumper" || foot_type == "round_pad" || foot_type == "square_pad") && (MAG_D > D - 2 || MAG_T > H - 0.8))
     echo(str("[SPEC] WARNING: A ", magnet_d, " × ", magnet_t, " mm magnet doesn't fit a ", D, " × ", H, " mm foot (needs at least Ø", fmt(MAG_D + 2), " × ", fmt(MAG_T + 0.8), " mm)."));
+
+// ---- shopping list
+PADS = foot_type == "dome_bumper" || foot_type == "round_pad" || foot_type == "square_pad";
+if (PADS && mount == "screw")
+    echo(str("[BOM] ", quantity, "|", WOOD, " × 5/8\" (16 mm) countersunk wood screw|buy||", "|"));
+if (PADS && mount == "magnet")
+    echo(str("[BOM] ", quantity, "|", magnet_d, " × ", magnet_t, " mm neodymium disc magnet|buy|Search: ", magnet_d, "x", magnet_t, "mm neodymium disc magnets|", "|"));
+if (PADS && mount == "adhesive")
+    echo(str("[BOM] ", quantity, "|Double-sided foam tape or glue dot (Ø", D, " mm)|buy||", "|"));
+if (foot_type == "leveling_foot")
+    echo(str("[BOM] ", 3 * quantity, "|#8 × 5/8\" (M4 × 16 mm) countersunk wood screw|buy|3 per receiver plate|", "|"));
 
 // Object names for the .3MF, left to right (one set only; more sets are numbered)
 if (foot_type == "leveling_foot" && quantity == 1 && level_parts == "all") echo("[PARTS] Leveling_Foot,Receiver_Plate,Lock_Nut");

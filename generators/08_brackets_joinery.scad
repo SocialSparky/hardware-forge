@@ -1,4 +1,5 @@
 // @title Brackets & Joinery
+// @group Brackets, Clamps & Mounts
 include <BOSL2/std.scad>
 
 /* [1. Bracket / Joinery Style] */
@@ -255,3 +256,9 @@ if (bracket_type == "l_ribbed") {
             }
     }
 }
+function wood_name(d) = d < 2.8 ? "#2 / M2.5" : d < 3.3 ? "#4 / M3" : d < 3.8 ? "#6 / M3.5" : d < 4.6 ? "#8 / M4" : d < 5.6 ? "#10 / M5" : d < 7 ? "1/4\" / M6" : d < 9 ? "5/16\" / M8" : "3/8\" / M10";
+
+// ---- shopping list
+BR_ARMS = (bracket_type == "t_plate" || bracket_type == "corner_3way") ? 3 : 2;
+if (bracket_type != "extrusion_gusset")
+    echo(str("[BOM] ", BR_ARMS * holes_per_arm, "|", wood_name(hole_diam - 0.2), " screw or bolt (", hole_diam, " mm holes)|buy|Wood screws for wood; bolts + nuts for metal|", "|"));

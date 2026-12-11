@@ -1,4 +1,5 @@
 // @title Fasteners (Bolts, Nuts, Washers & Pins)
+// @group Fasteners & Shop Hardware
 // =====================================================================
 //  01_FASTENERS.SCAD — Powered by the Split & Fold Bolt Engine
 //  Strong bolts printed lying on the plate (M3 - M24), nuts, washers & optional tools!
@@ -15,11 +16,17 @@ part = "both";
 include_tool = false;
 
 /* [2. Thread Size & Type] */
-// Thread Profile Type [print:Print Thread — Coarse & Deep Teeth (Recommended for 3D Printing!), iso:ISO Metric Thread — Fits Real Metal Nuts]
+// Thread Profile Type [print:Print Thread — Coarse & Deep Teeth (Recommended for 3D Printing!), iso:Standard Thread — Fits Real Metal Nuts & Bolts (ISO Metric / UNC Inch)]
 thread_type = "print";
 
-// Metric Size [M3:M3, M4:M4, M5:M5, M6:M6, M8:M8, M10:M10, M12:M12, M14:M14, M16:M16, M20:M20, M24:M24]
+// Measurement System [metric:Metric, imperial:Inch (UNC)]
+unit_system = "metric";
+
+// Metric Size [M3:M3, M4:M4, M5:M5, M6:M6, M8:M8, M10:M10, M12:M12, M14:M14, M16:M16, M20:M20, M24:M24] @show_if(unit_system=metric)
 size = "M8";
+
+// Inch Size (UNC Coarse) [#4-40:#4-40, #6-32:#6-32, #8-32:#8-32, #10-24:#10-24, 1/4-20:1/4"-20, 5/16-18:5/16"-18, 3/8-16:3/8"-16, 7/16-14:7/16"-14, 1/2-13:1/2"-13, 5/8-11:5/8"-11, 3/4-10:3/4"-10] @show_if(unit_system=imperial)
+size_imperial = "1/4-20";
 
 // Thread Direction [right:Right-Hand (Standard), left:Left-Hand (Reverse)]
 thread_hand = "right";
@@ -31,11 +38,17 @@ custom_pitch = 0;
 // Head Type [hex:Hex Head (Wrench Flats), socket:Socket Head (Allen Key), knurled:Knurled Thumb Wheel (Hand Grip), none:No Head (Threaded Stud / Rod)]
 head_type = "hex";
 
-// Unthreaded Shank Length (mm) — Smooth Section Next to the Head [0:0 mm (Fully Threaded), 2:2 mm, 5:5 mm, 8:8 mm, 10:10 mm, 15:15 mm, 20:20 mm, 25:25 mm, 30:30 mm, 40:40 mm, 50:50 mm] @show_if(part=both|full_set|bolt)
+// Unthreaded Shank Length (mm) — Smooth Section Next to the Head [0:0 mm (Fully Threaded), 2:2 mm, 5:5 mm, 8:8 mm, 10:10 mm, 15:15 mm, 20:20 mm, 25:25 mm, 30:30 mm, 40:40 mm, 50:50 mm] @show_if(part=both|full_set|bolt, unit_system=metric)
 unthreaded_length = 0;
 
-// Threaded Length (mm) — Total Bolt Length = Unthreaded + Threaded [6:6 mm, 8:8 mm, 10:10 mm, 12:12 mm, 16:16 mm, 20:20 mm, 25:25 mm, 30:30 mm, 35:35 mm, 40:40 mm, 50:50 mm, 60:60 mm, 75:75 mm, 100:100 mm] @show_if(part=both|full_set|bolt)
+// Threaded Length (mm) — Total Bolt Length = Unthreaded + Threaded [6:6 mm, 8:8 mm, 10:10 mm, 12:12 mm, 16:16 mm, 20:20 mm, 25:25 mm, 30:30 mm, 35:35 mm, 40:40 mm, 50:50 mm, 60:60 mm, 75:75 mm, 100:100 mm] @show_if(part=both|full_set|bolt, unit_system=metric)
 threaded_length = 30;
+
+// Bolt Length Under the Head (Inch) [0.375:3/8", 0.5:1/2", 0.625:5/8", 0.75:3/4", 1:1", 1.25:1-1/4", 1.5:1-1/2", 1.75:1-3/4", 2:2", 2.5:2-1/2", 3:3", 3.5:3-1/2", 4:4"] @show_if(part=both|full_set|bolt, unit_system=imperial)
+inch_length = 1;
+
+// Smooth Shank Next to the Head (Inch) [0:None (Fully Threaded), 0.25:1/4", 0.5:1/2", 0.75:3/4", 1:1", 1.5:1-1/2", 2:2"] @show_if(part=both|full_set|bolt, unit_system=imperial)
+inch_shank = 0;
 
 // Add Washer Thickness to the Unthreaded Length (Each Washer Above Lengthens the Smooth Section, So Threads Still Start Where You Set Them) @show_if(part=both|full_set|bolt)
 add_washer_thickness = false;
@@ -126,7 +139,11 @@ quality = 64;
 spacing = 6;
 eps = 0.01;
 
-table = [
+IMP = unit_system == "imperial";
+SIZE = IMP ? size_imperial : size;
+
+// [name, major dia, pitch, nut across flats, nut height, hex head height, socket key across flats]
+table_mm = [
   ["M3",  3,  0.5,  5.5,  2.4,  2.0,  2.5],
   ["M4",  4,  0.7,  7,    3.2,  2.8,  3  ],
   ["M5",  5,  0.8,  8,    4.7,  3.5,  4  ],
@@ -139,21 +156,47 @@ table = [
   ["M20", 20, 2.5,  30,   18.0, 12.5, 17 ],
   ["M24", 24, 3.0,  36,   21.5, 15.0, 19 ]
 ];
+// UNC coarse: pitch = 25.4 / threads per inch; nut and key sizes are the standard inch ones, in mm
+table_in = [
+  ["#4-40",   2.845, 0.635, 6.35,  2.38,  2.0,  2.38],
+  ["#6-32",   3.505, 0.794, 7.94,  2.78,  2.4,  2.78],
+  ["#8-32",   4.166, 0.794, 8.73,  3.18,  2.8,  3.57],
+  ["#10-24",  4.826, 1.058, 9.53,  3.18,  3.2,  3.97],
+  ["1/4-20",  6.35,  1.27,  11.11, 5.56,  4.4,  4.76],
+  ["5/16-18", 7.938, 1.411, 12.7,  6.75,  5.6,  6.35],
+  ["3/8-16",  9.525, 1.588, 14.29, 8.33,  6.4,  7.94],
+  ["7/16-14", 11.11, 1.814, 17.46, 9.53,  7.5,  9.53],
+  ["1/2-13",  12.7,  1.954, 19.05, 11.11, 8.0,  9.53],
+  ["5/8-11",  15.875,2.309, 23.81, 13.89, 9.9,  12.7],
+  ["3/4-10",  19.05, 2.54,  28.58, 16.27, 11.9, 15.88]
+];
+table = IMP ? table_in : table_mm;
 
 // Fender washers, DIN 9021: [hole, outer diameter, thickness] for M3 ... M24
-fender_table = [
+fender_mm = [
   [3.2,  9, 0.8], [4.3, 12, 1.0], [5.3, 15, 1.2], [6.4, 18, 1.6],
   [8.4, 24, 2.0], [10.5, 30, 2.5], [13, 37, 3.0], [15, 44, 3.0],
   [17,  50, 3.0], [22, 60, 4.0], [26, 72, 5.0]
 ];
 
-washer_table = [
+washer_mm = [
   [3.2,  7,  0.5], [4.3,  9,  0.8], [5.3, 10, 1.0], [6.4, 12, 1.6],
   [8.4, 16,  1.6], [10.5, 20, 2.0], [13,  24, 2.5], [15,  28, 2.5],
   [17,  30,  3.0], [21,  37, 3.0], [25,  44, 4.0]
 ];
+// SAE flat washers and inch fender washers, for #4 ... 3/4"
+washer_in = [
+  [3.2, 7.9, 0.8], [4.0, 9.5, 0.8], [4.8, 11.1, 1.2], [5.6, 12.7, 1.2], [7.1, 15.9, 1.6], [8.7, 17.5, 1.6],
+  [10.3, 20.6, 1.6], [11.9, 23.8, 1.6], [13.5, 27.0, 2.4], [16.7, 33.3, 2.4], [20.6, 37.3, 3.0]
+];
+fender_in = [
+  [3.2, 12.7, 0.8], [4.0, 19.0, 0.8], [4.8, 19.0, 0.9], [5.6, 25.4, 1.0], [7.1, 25.4, 1.6], [8.7, 31.8, 1.6],
+  [10.3, 38.1, 1.6], [11.9, 38.1, 1.6], [13.5, 50.8, 2.0], [16.7, 50.8, 2.4], [20.6, 63.5, 2.4]
+];
+washer_table = IMP ? washer_in : washer_mm;
+fender_table = IMP ? fender_in : fender_mm;
 
-idx = [for (i = [0:len(table)-1]) if (table[i][0] == size) i][0];
+idx = [for (i = [0:len(table)-1]) if (table[i][0] == SIZE) i][0];
 row = table[is_undef(idx) ? 4 : idx];
 
 D       = row[1];
@@ -173,8 +216,8 @@ W_COUNT = (part == "full_set") ? 2 : washers_per_bolt;                          
 W_ROW_SEL = (washer_size == "fender" ? fender_table : washer_table)[is_undef(idx) ? 4 : idx];          // [hole, OD, thickness]
 WT_ONE  = washer_thickness > 0 ? washer_thickness : max(1.0, W_ROW_SEL[2]);                                // one washer's thickness
 UL_ADD  = add_washer_thickness ? W_COUNT * WT_ONE : 0;                                           // washers added to the smooth section
-UL      = max(0, unthreaded_length) + UL_ADD;  // smooth shank next to the head
-TL      = max(1, threaded_length);            // threaded section at the tip
+UL      = max(0, IMP ? inch_shank * 25.4 : unthreaded_length) + UL_ADD;  // smooth shank next to the head
+TL      = max(1, IMP ? max(inch_length - inch_shank, 0.125) * 25.4 : threaded_length);            // threaded section at the tip
 L       = UL + TL;                            // total length under the head
 
 T_DEPTH = PRINT_THREAD ? 0.45 * P : 0.5413 * P;
@@ -182,7 +225,7 @@ T_DEPTH = PRINT_THREAD ? 0.45 * P : 0.5413 * P;
 AUTO_CL = max(0.15, min(0.6, 0.32 * P));
 BOLT_CL = clearance_mode == "auto" ? max(0, AUTO_CL + clearance_tweak) : bolt_clearance;
 NUT_CL  = clearance_mode == "auto" ? max(0, AUTO_CL + clearance_tweak) : nut_clearance;
-if (!(part == "pin_clip" || part == "pin" || part == "clip")) echo(str("[SPEC] ", size, PRINT_THREAD ? " (Print Thread)" : " (ISO)", " P=", P, " mm | Head: ", head_type, (cell_washers > 0 ? str(" | Washer: ", washer_size == "fender" ? "fender " : washer_size == "custom" ? "custom " : "", "Ø", W_OUT, " × ", W_T, " mm, hole Ø", W_HOLE, W_SNUG ? " (snug on the printed bolt)" : " (standard)") : ""), " | Length: ", UL, " unthreaded", UL_ADD > 0 ? str(" (", unthreaded_length, " + ", W_COUNT, " washer", W_COUNT > 1 ? "s" : "", " × ", WT_ONE, ")") : "", " + ", TL, " threaded = ", L, " mm",
+if (!(part == "pin_clip" || part == "pin" || part == "clip")) echo(str("[SPEC] ", SIZE, PRINT_THREAD ? " (Print Thread)" : (IMP ? " (UNC)" : " (ISO)"), " P=", P, " mm | Head: ", head_type, (cell_washers > 0 ? str(" | Washer: ", washer_size == "fender" ? "fender " : washer_size == "custom" ? "custom " : "", "Ø", W_OUT, " × ", W_T, " mm, hole Ø", W_HOLE, W_SNUG ? " (snug on the printed bolt)" : " (standard)") : ""), " | Length: ", UL, " unthreaded", UL_ADD > 0 ? str(" (", unthreaded_length, " + ", W_COUNT, " washer", W_COUNT > 1 ? "s" : "", " × ", WT_ONE, ")") : "", " + ", TL, " threaded = ", L, " mm",
     ((nut_style == "acorn" || nut_style == "knurled_acorn") && (part == "both" || part == "full_set" || part == "nut")) ? " | Acorn nut: print dome-up; the closed end limits how far the bolt can go in, so keep the bolt tip within the nut body plus a few threads" : ""));
 
 module thread_ribbon(R, len) {
@@ -361,7 +404,7 @@ module nut_body(h) {
   if (KNURLED_NUT) knurled_body(KNURL_D, h); else hex_body(S, h);
 }
 
-module nut() {
+module fastener_nut() {
   Rn = (D + NUT_CL) / 2;
   r0 = Rn - T_DEPTH;
   c  = Rn - r0 + 0.2;
@@ -409,13 +452,13 @@ module acorn_nut() {
 }
 
 module any_nut() {
-  if (nut_style == "acorn" || nut_style == "knurled_acorn") acorn_nut(); else nut();
+  if (nut_style == "acorn" || nut_style == "knurled_acorn") acorn_nut(); else fastener_nut();
 }
 
 WROW    = W_ROW_SEL;
 // Printed bolts are thinner than metal ones (thread clearance), so a standard washer hole is sloppy on them.
 // Snug = the printed bolt's outside diameter + 0.35 mm (horizontal holes print slightly small).
-W_SNUG  = washer_fit == "snug" || (washer_fit == "auto" && (part == "both" || part == "full_set"));
+W_SNUG  = washer_fit == "snug" || (washer_fit == "auto" && (part == "both" || part == "full_set" || part == "bolt"));   // a washer printed with its bolt fits it snugly (it holds a split bolt's head halves together)
 W_HOLE  = W_SNUG ? (D - BOLT_CL) + 0.35 : WROW[0] + washer_hole_clearance;
 W_OUT   = max(washer_outer > 0 ? washer_outer : (washer_size == "custom" ? washer_custom_od : WROW[1]), W_HOLE + 2);
 W_T     = washer_thickness > 0 ? washer_thickness : max(1.0, WROW[2]);
@@ -594,11 +637,11 @@ module retaining_clip() {
 
 PIN_MODE = (part == "pin_clip" || part == "pin" || part == "clip");
 if (PIN_MODE)
-  echo(str("[SPEC] Axle Pin ", size, " (Ø", PIN_D, " mm) | Grip length: ", PIN_L, " mm (head to retainer) | Retainer: ",
+  echo(str("[SPEC] Axle Pin ", SIZE, " (Ø", PIN_D, " mm) | Grip length: ", PIN_L, " mm (head to retainer) | Retainer: ",
            USE_XH ? str("cross hole Ø", XHOLE_D, " mm — use 1.75 mm filament", D >= 10 ? ", a 3 mm cotter pin or an R-clip" : " or a cotter pin")
                   : str("groove + snap clip (", CLIP_T, " mm thick)"),
            (pin_retainer == "cross_hole" && D < 5) ? " (cross hole needs 5 mm+ pins, using a groove)" : "",
-           " | Drill/print mating holes Ø", D + 0.3, " mm | Pairs with: ", size, " washers (Fasteners), ", size, " bushings (Spacers & Standoffs)"));
+           " | Drill/print mating holes Ø", D + 0.3, " mm | Pairs with: ", SIZE, " washers (Fasteners), ", SIZE, " bushings (Spacers & Standoffs)"));
 
 head_width = head_type == "socket" ? 1.5 * D : (head_type == "knurled" ? KNURL_D : (head_type == "none" ? D : S / cos(30)));
 LYING      = true;
@@ -609,7 +652,7 @@ washer_width = W_OUT;
 
 cell_bolts   = (part == "both" || part == "full_set" || part == "bolt") ? 1 : 0;
 cell_nuts    = (part == "both" || part == "full_set" || part == "nut") ? nuts_per_bolt : 0;
-cell_washers = (part == "both" || part == "full_set") ? W_COUNT : part == "washer" ? max(1, washers_per_bolt) : 0;
+cell_washers = (part == "both" || part == "full_set" || part == "bolt") ? W_COUNT : part == "washer" ? max(1, washers_per_bolt) : 0;
 cell_w = cell_bolts * (bolt_fx + spacing) + cell_nuts * (nut_width + spacing) + cell_washers * (washer_width + spacing);
 cell_d = max(cell_bolts > 0 ? bolt_fy : 0, cell_nuts > 0 ? nut_width : 0, cell_washers > 0 ? washer_width : 0) + spacing;
 

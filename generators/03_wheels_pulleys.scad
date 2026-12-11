@@ -1,4 +1,5 @@
 // @title Wheels & Pulleys
+// @group Motion & Mechanisms
 // =====================================================================
 //  03_WHEELS_PULLEYS.SCAD — Wheels, TPU Tires & Pulleys
 //  V-groove wheels, tire wheels (with a separate TPU tire), GT2 timing
@@ -7,7 +8,7 @@
 // =====================================================================
 
 /* [1. Wheel / Pulley Type] */
-// Type [v_groove:V-Groove Wheel (Rope, Angle Track, V-Rail), tire_wheel:Tire Wheel (Rim + Separate TPU Tire), gt2:GT2 Timing Belt Pulley, round_belt:Round Belt / O-Ring Pulley]
+// Type — For Motor V-Belts (3L, A/4L, B/5L, SPZ…) Use the V-Belt Pulleys Category [v_groove:V-Groove Wheel (Rope, Angle Track, V-Rail), tire_wheel:Tire Wheel (Rim + Separate TPU Tire), gt2:GT2 Timing Belt Pulley, round_belt:Round Belt / O-Ring Pulley]
 wheel_type = "tire_wheel";
 
 // Which Part(s) to Print (Tire Wheels) [both:Wheel + Tire, wheel:Wheel / Rim Only, tire:TPU Tire Only] @show_if(wheel_type=tire_wheel)
@@ -309,4 +310,16 @@ echo(str("[PARTS] ", repeat_names(quantity)));
 for (q = [0 : quantity - 1]) translate([q * cell * (show_wheel && show_tire ? 2 : 1), 0, 0]) {
     if (show_wheel) translate([OD / 2, OD / 2, 0]) one_wheel();
     if (show_tire) translate([(show_wheel ? cell : 0) + OD / 2, OD / 2, 0]) tire();
+}
+
+// ---- shopping list
+if (hub_type == "bearing")
+    echo(str("[BOM] ", n_bear * quantity, "|", bearing, " ball bearing (", B[0], " × ", B[1], " × ", B[2], " mm)|buy|Search: ", bearing, " bearing|", "|"));
+if (hub_type == "plain")
+    echo(str("[BOM] ", quantity, "|", axle_d, " mm axle: bolt, rod or printed axle pin|buy_or_print|Fasteners → Axle Pin + Retaining Clip|01_fasteners.scad|part=pin_clip;unit_system=metric;size=M", axle_d));
+if (hub_type == "bushing")
+    echo(str("[BOM] ", quantity, "|Printed bushing for a ", axle_d, " mm axle|print|Spacers & Standoffs → Plain Bushing|04_spacers_standoffs.scad|spacer_type=bushing;unit_system=metric;metric_spec=M", axle_d));
+if (hub_type == "set_screw") {
+    echo(str("[BOM] ", quantity, "|M", set_screw, " × 6 mm set screw (grub screw)|buy||", "|"));
+    echo(str("[BOM] ", quantity, "|M", set_screw, " hex nut|buy_or_print|Goes in the captive pocket|01_fasteners.scad|part=nut;unit_system=metric;thread_type=iso;size=M", set_screw));
 }

@@ -1,4 +1,5 @@
 // @title Latches & Snap-Fits
+// @group Motion & Mechanisms
 // =====================================================================
 //  25_LATCHES_SNAPFITS.SCAD — Snap-Fits, Barrel Bolts, Turn Buttons,
 //  Magnet Holders and Friction Catches for boxes, doors and lids
@@ -321,3 +322,15 @@ if (latch_type == "snap_fit") {
         translate([45, BC_W / 2, 0]) bump_strike();
     }
 }
+
+// ---- shopping list
+L_SCREWS = latch_type == "snap_fit" ? (snap_parts == "both" ? 3 : snap_parts == "hook" ? 1 : 2)
+         : latch_type == "barrel_bolt" ? (bolt_parts == "all" ? 6 : bolt_parts == "housing" ? 4 : bolt_parts == "keeper" ? 2 : 0)
+         : latch_type == "turn_button" ? 1
+         : latch_type == "magnet_holder" ? 2 * (magnet_pair ? 2 : 1)
+         : latch_type == "bump_catch" ? 3 : 0;
+L_WOOD = screw_size == 2.5 ? "#2 / M2.5" : screw_size == 3 ? "#4 / M3" : screw_size == 3.5 ? "#6 / M3.5" : "#8 / M4";
+if (L_SCREWS > 0)
+    echo(str("[BOM] ", L_SCREWS * quantity, "|", L_WOOD, " × 1/2\" (12 mm) ", latch_type == "turn_button" ? "pan-head" : "countersunk", " screw|buy||", "|"));
+if (latch_type == "magnet_holder")
+    echo(str("[BOM] ", magnet_count * (magnet_pair ? 2 : 1) * quantity, "|", magnet_d, " × ", magnet_t, " mm neodymium disc magnet|buy|Search: ", magnet_d, "x", magnet_t, "mm neodymium disc magnets|", "|"));
