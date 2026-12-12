@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parent.parent
 GEN = ROOT / "generators" / "01_fasteners.scad"
 
 # name -> settings. Several custom diameters, metric and inch, print and ISO/UNC threads, both hands,
-# hex and acorn nuts, and threaded-end rods (the nut on the rod's thread).
+# hex and acorn nuts, threaded-end rods (the nut on the rod's thread), and upright bolts (45° thread).
 CASES = {
     "custom 2 mm, print thread":                {"size": "custom", "custom_diameter": 2, "threaded_length": 12},
     "custom 7 mm, print thread":                {"size": "custom", "custom_diameter": 7},
@@ -36,6 +36,10 @@ CASES = {
     "custom 12 mm, pitch override 3 mm":        {"size": "custom", "custom_diameter": 12, "custom_pitch": 3},
     "rod Ø17.3 + M16 end + acorn nut":          {"part": "rod_set", "size": "M16", "rod_diameter": 17.3, "rod_length": 120, "nut_style": "acorn"},
     "rod Ø10, both ends, custom 12 mm thread":  {"part": "rod", "rod_ends": "both", "rod_diameter": 10, "size": "custom", "custom_diameter": 12, "rod_length": 80},
+    "upright M8 (45° flanks)":                  {"size": "M8", "bolt_style": "upright"},
+    "upright inch 1/4-20, socket head":         {"unit_system": "imperial", "bolt_style": "upright", "head_type": "socket"},
+    "upright custom 40 mm, knurled acorn":      {"size": "custom", "custom_diameter": 40, "threaded_length": 60, "bolt_style": "upright", "nut_style": "knurled_acorn"},
+    "upright rod Ø20, M16 both ends":           {"part": "rod_set", "size": "M16", "rod_diameter": 20, "rod_ends": "both", "bolt_style": "upright"},
     "M8 menu size (reference)":                 {"size": "M8"},
 }
 

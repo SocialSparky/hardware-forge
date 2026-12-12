@@ -12,9 +12,14 @@ All notable changes to **Hardware Forge** are documented in this file.
   - **Big print threads switch to 45° flanks** (above a 6 mm pitch), so the nut's thread prints without supports at any size. Big parts also get a little extra clearance (they shrink more) and smoother facets.
   - **Links from other generators** that ask for an odd size, such as an M7 axle, now get that size instead of M8.
 - **Fasteners: threaded-end rod.** A plain rod at any diameter with a thread on one or both ends, for example a 17.3 mm rod with an M16 end and an acorn nut. Choose Threaded-End Rod Only, or Rod + a Nut on Each Threaded End. A thicker rod steps down to the thread at a shoulder the nut stops against; a thinner one gets a wider (upset) thread end. It prints as a split & fold rod (glue the halves; the nut clamps the threaded end) or flat-sided.
+- **Fasteners: upright one-piece bolts.** A new Printing Style stands the bolt on its head (a stud or threaded-end rod on its end) and prints it in one round piece, with no seam and nothing to glue. It's the easy way to print big bolts.
+  - **It prints without supports:** the threads get 45° flanks (with a matching nut), a socket head's key hole ends in a 49° point instead of a flat ceiling, and a rod threaded at both ends gets a 45° cone under its lower shoulder.
+  - **The spec explains the trade-off:** the layers run across the bolt, so it's weakest when pulled along its length. For small, highly loaded bolts, Split & Fold is still the strongest.
+  - **Warnings** for parts that are tall and thin (more than 12× their thickness: use a brim) or taller than 250 mm.
+  - **A nut made on its own with this style** gets the same 45° thread, so it fits an upright bolt.
 - **Fasteners: "won't fit the bed" warnings.** A new Print Bed Size setting (256 mm by default). The spec warns when a piece only fits corner to corner, when it won't fit at all (and when the flat style would), when the whole plate is too big, and when a part is taller than 250 mm. The 2D drawing shows the same warnings.
 - **Fasteners 2D drawing:** custom sizes (with what was scaled from where), a side view of the threaded-end rod with its nuts, and a cross-section of the acorn nut as printed.
-- **Thread-fit check** (`tools/check_thread_fit.py`, also run on every pull request): screws each nut onto its bolt in the real OpenSCAD and checks that the threads don't collide and that they engage, at several custom sizes (2 to 150 mm, metric and inch, print and ISO threads, left-hand, acorn nuts and threaded-end rods). A half-pitch-off control proves the check sees collisions.
+- **Thread-fit check** (`tools/check_thread_fit.py`, also run on every pull request): screws each nut onto its bolt in the real OpenSCAD and checks that the threads don't collide and that they engage, at several custom sizes (2 to 150 mm, metric and inch, print and ISO threads, left-hand, acorn nuts, threaded-end rods and upright bolts). A half-pitch-off control proves the check sees collisions.
 - **Typing inches into a setting that's in inches** (like the custom inch diameter) now works: the unit menu starts on inches there, and a typed `"` or `in` (or `mm`) overrides the menu in any custom-value box.
 
 ### Changed
@@ -23,6 +28,7 @@ All notable changes to **Hardware Forge** are documented in this file.
 - **Head Type** only shows for parts that have a head.
 
 ### Fixed
+- **Fasteners: knurled nuts' grip ribs now start on the bed.** Their undersides used to hang 0.5 mm above it.
 - **Fasteners: the printed Allen key lies flat.** Its short arm stood on a corner and dipped below the bed (by about an eighth of the key size), which lifted the whole key off the plate in the slicer. Both arms now lie on a flat.
 
 ## [v1.7.5] - 2026-12-12

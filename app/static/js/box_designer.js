@@ -3161,6 +3161,8 @@ function renderFastener2D(card, vals) {
   var hType = vals.head_type || "hex";
   var part = vals.part || "both";
   var isRod = part === "rod" || part === "rod_set";
+  var upright = vals.bolt_style === "upright";
+  var upInfo = upright ? VIS.info("Upright: prints standing on its " + (isRod || hType === "none" ? "end" : "head") + ", in one round piece with 45° thread flanks, so no supports and no seam. It's weakest pulled along its length (the layers run across it): great for big bolts; for small, highly loaded bolts Split & Fold is stronger.") : "";
   var tweak = parseFloat(vals.clearance_tweak) || 0;
   var bed = parseFloat(vals.bed_size) || 256;
   var incTool = Boolean(vals.include_tool === true || String(vals.include_tool) === "true");
@@ -3218,11 +3220,14 @@ function renderFastener2D(card, vals) {
     svg += VIS.dimH(X(0), X(RL), Math.min(H - 4, cy + maxD / 2 * sc + 14), "Rod " + VIS.f1(RL) + " mm overall", "#fcd34d") + '</svg>';
     if (Dr < D * 0.75) warn.push("The rod is much thinner than its thread, so the thread end is wider than the rod (an upset end).");
     var rw = ((vals.bolt_style || "split") === "split" ? 2 : 1) * Math.max(Dr, D) + ((vals.bolt_style || "split") === "split" ? (parseFloat(vals.hinge_gap) || 2) : 0);
-    if (Math.max(RL, rw) > bed) warn.push("The rod lies " + VIS.f1(RL) + " × " + VIS.f1(rw) + " mm on the plate: " + ((RL + rw) / Math.SQRT2 <= bed ? "it only fits a " + bed + " mm bed turned 45°." : "too big for a " + bed + " mm bed."));
+    if (upright) {
+      if (RL > 250) warn.push("Standing up, the rod is " + VIS.f1(RL) + " mm tall: check your printer's height.");
+      if (RL / Math.min(Dr, D) > 12) warn.push("Standing up it's " + VIS.f1(RL / Math.min(Dr, D)) + "× taller than it is thick: use a brim, or print it lying (Split & Fold).");
+    } else if (Math.max(RL, rw) > bed) warn.push("The rod lies " + VIS.f1(RL) + " × " + VIS.f1(rw) + " mm on the plate: " + ((RL + rw) / Math.SQRT2 <= bed ? "it only fits a " + bed + " mm bed turned 45°." : "too big for a " + bed + " mm bed."));
     html += VIS.title(spec + " threaded-end rod — Ø" + VIS.f1(Dr) + " × " + VIS.f1(RL) + " mm, thread on " + (both ? "both ends" : "one end") + (withNut ? ", + " + (acorn ? "acorn" : vals.nut_style || "hex") + " nut" + (both ? "s" : "") : "")) +
       sizeNote + svg + VIS.warn(warn) +
       VIS.info((Dr > D + 0.05 ? "The nut stops at the shoulder where the rod steps down to the thread. " : "") +
-               ((vals.bolt_style || "split") === "split" ? "Split & fold: glue the two halves together; a nut on the thread clamps that end." : "Flat style: prints in one piece with flats top and bottom.")) +
+               (upright ? "" : (vals.bolt_style || "split") === "split" ? "Split & fold: glue the two halves together; a nut on the thread clamps that end." : "Flat style: prints in one piece with flats top and bottom.")) + upInfo +
       VIS.slider('Rod length (mm)', 'rod_length', 20, 300, 5, RL, '#fcd34d') + VIS.slider('Thread (0 = auto ' + VIS.f1(TLr) + ')', 'rod_thread_length', 0, 80, 1, parseFloat(vals.rod_thread_length) || 0, '#6ee7b7');
   } else if (part === "both" || part === "full_set" || part === "bolt") {
     var inL = parseFloat(vals.inch_length) || 1, inS = parseFloat(vals.inch_shank) || 0;
@@ -3270,12 +3275,17 @@ function renderFastener2D(card, vals) {
     var split = (vals.bolt_style || "split") === "split", gap = parseFloat(vals.hinge_gap) || 2;
     var bl = headL + total, bw = split ? 4 * halfW + gap : 2 * halfW;
     var fitsBed = function(a, b) { return Math.max(a, b) <= bed ? 2 : (a + b) / Math.SQRT2 <= bed ? 1 : 0; };
-    var fb = fitsBed(bl, bw);
-    if (fb < 2) warn.push("The bolt lies " + VIS.f1(bl) + " × " + VIS.f1(bw) + " mm on the plate: " + (fb ? "it only fits a " + bed + " mm bed turned 45°." : "too big for a " + bed + " mm bed.") +
+    var hw = hType === "socket" ? 1.5 * D : hType === "knurled" ? Math.max(12, 2.2 * D) + Math.max(1.5, 0.22 * D) : hType === "none" ? D : FS.S / Math.cos(Math.PI / 6);
+    var fb = upright ? (hw <= bed ? 2 : 0) : fitsBed(bl, bw);
+    if (upright) {
+      if (bl > 250) warn.push("Standing up, the bolt is " + VIS.f1(bl) + " mm tall: check your printer's height.");
+      if (bl / D > 12) warn.push("Standing up it's " + VIS.f1(bl / D) + "× taller than it is thick: use a brim, or print it lying (Split & Fold).");
+      if (!fb) warn.push("The head (" + VIS.f1(hw) + " mm) is wider than a " + bed + " mm bed.");
+    } else if (fb < 2) warn.push("The bolt lies " + VIS.f1(bl) + " × " + VIS.f1(bw) + " mm on the plate: " + (fb ? "it only fits a " + bed + " mm bed turned 45°." : "too big for a " + bed + " mm bed.") +
                           (split && fitsBed(bl, 2 * halfW) === 2 ? " Flat-Sided style is half as wide and fits." : ""));
 
     var wOpts = [0, 1, 2].map(function(n) { return '<option value="' + n + '"' + (n === nW ? ' selected' : '') + '>' + n + (n === 1 ? ' washer' : ' washers') + '</option>'; }).join("");
-    html += '<div style="margin-bottom:5px; color:#60a5fa;"><strong>📐 ' + spec + ' Bolt — ' + (IMPF ? (inL + '" long (' + total + ' mm)' + (inS > 0 ? ', ' + inS + '" smooth' : '')) : (UL + ' unthreaded + ' + TL + ' threaded = ' + total + ' mm')) + ' (' + hType.toUpperCase() + ' head)</strong></div>' + sizeNote + svg + VIS.warn(warn) +
+    html += '<div style="margin-bottom:5px; color:#60a5fa;"><strong>📐 ' + spec + ' Bolt — ' + (IMPF ? (inL + '" long (' + total + ' mm)' + (inS > 0 ? ', ' + inS + '" smooth' : '')) : (UL + ' unthreaded + ' + TL + ' threaded = ' + total + ' mm')) + ' (' + hType.toUpperCase() + ' head)</strong></div>' + sizeNote + svg + VIS.warn(warn) + upInfo +
       '<div style="display:flex; align-items:center; gap:8px; margin:6px 0 2px; font-size:0.71rem; color:#93c5fd;">' +
       '<select style="width:auto; padding:2px 4px; font-size:0.71rem;" title="' + (part === "full_set" ? 'This set always has 2 washers' : 'Washers per bolt') + '"' + (part === "full_set" ? ' disabled' : '') + ' onchange="setParamFromVisual(\'washers_per_bolt\', this.value)">' + wOpts + '</select>' +
       '<label style="display:flex; align-items:center; gap:5px; cursor:pointer;"><input type="checkbox" ' + (addW ? 'checked' : '') + (nW === 0 ? ' disabled' : '') +

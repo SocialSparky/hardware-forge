@@ -23,7 +23,7 @@ It runs entirely offline in Docker. OpenSCAD (with the BOSL2 library) builds the
 ## Categories
 
 **Fasteners & Shop Hardware**
-- **Fasteners:** metric and inch bolts (including split & fold bolts), nuts, acorn (cap) nuts, washers, threaded rod, threaded-end rods (a plain rod of any diameter with a thread on one or both ends), shoulder bolts, and axle pins with clips. Any custom diameter, from tiny up to 150 mm and beyond: pitch, thread depth, head, nut, washer and tool all scale from the nearest standard size, and it warns when a part won't fit your bed.
+- **Fasteners:** metric and inch bolts (split & fold, flat, or upright in one piece), nuts, acorn (cap) nuts, washers, threaded rod, threaded-end rods (a plain rod of any diameter with a thread on one or both ends), shoulder bolts, and axle pins with clips. Any custom diameter, from tiny up to 150 mm and beyond: pitch, thread depth, head, nut, washer and tool all scale from the nearest standard size, and it warns when a part won't fit your bed.
 - **Spacers, Standoffs & Bushings:** spacers, threaded standoffs, bushings and shaft collars.
 - **Install Tools:** wrenches, adjustable spanners, hex bits, screwdrivers, T-handles, L-keys and nut drivers.
 - **Dowels**, **Cabinet Shelf Pins**, **Shims & Wedges**, and **Feet & Bumpers** (including leveling feet).
