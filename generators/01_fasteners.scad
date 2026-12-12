@@ -449,7 +449,10 @@ SPLIT_OFF = HALF_W + hinge_gap / 2;
 //   Built standing on z = 0; the top end is always threaded, the bottom one too with "Both Ends".
 // ---------------------------------------------------------------------
 R_BT     = (D - BOLT_CL) / 2;                                   // printed thread's outside radius
-ROD_RP   = rod_diameter > 0 ? rod_diameter / 2 : R_BT;           // plain part's radius
+// plain part's radius; "same as the thread" (or a size within 0.05 mm of it) sits 0.05 mm under the thread's
+// crests, because surfaces that match exactly leave zero-size slivers in the mesh
+ROD_RP_ASK = rod_diameter > 0 ? rod_diameter / 2 : R_BT;
+ROD_RP   = abs(ROD_RP_ASK - R_BT) < 0.05 ? R_BT - 0.05 : ROD_RP_ASK;
 ROD_BOTH = rod_ends == "both";
 ROD_TL_ASK = rod_thread_length > 0 ? rod_thread_length : hf_r(max(1.5 * D, 3 * P), 0.5);
 ROD_L    = max(rod_length, 2);
@@ -458,7 +461,8 @@ ROD_Z0   = ROD_BOTH ? ROD_TL : 0;                               // plain part: R
 ROD_Z1   = ROD_L - ROD_TL;
 ROD_RMAX = max(ROD_RP, R_BT);
 // edge chamfers on the plain part: a full one on a plain end, a small one on a shoulder, none where the thread is wider
-function rod_end_ch(threaded) = threaded ? (ROD_RP > R_BT + 0.05 ? min(0.6, ROD_RP - R_BT) : 0) : min(0.8, ROD_RP * 0.2);
+// (a shoulder chamfer stops halfway to the thread's crest, never exactly on it)
+function rod_end_ch(threaded) = threaded ? (ROD_RP > R_BT + 0.05 ? min(0.6, (ROD_RP - R_BT) / 2) : 0) : min(0.8, ROD_RP * 0.2);
 ROD_CB   = rod_end_ch(ROD_BOTH);
 ROD_CT   = rod_end_ch(true);
 ROD_INNER_CH = ROD_RP < R_BT - T_DEPTH;                         // thinner than the thread core: chamfer the thread's inner end
