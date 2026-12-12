@@ -28,6 +28,14 @@
   #printer-profile-bar button { width: auto; padding: 5px 9px; font-size: 0.74rem; white-space: nowrap; }
   header h1 { font-size: 1.15rem; font-weight: 700; color: #fff; }
   header p { font-size: 0.73rem; color: var(--muted); margin-top: 2px; }
+  header .hf-version { margin-left: 6px; padding: 0 6px; border: 1px solid var(--border); border-radius: 9px; color: var(--muted); text-decoration: none; font-size: 0.68rem; white-space: nowrap; }
+  header .hf-version:hover { color: var(--text); border-color: var(--accent); }
+  header .hf-update-btn { width: auto; margin-left: 4px; padding: 0 6px; background: none; border: none; color: var(--muted); font-size: 0.68rem; cursor: pointer; text-decoration: underline dotted; }
+  header .hf-update-btn:hover { color: var(--text); }
+  header .hf-update-btn:disabled { cursor: wait; opacity: 0.6; }
+  #hf-update-msg { margin-left: 4px; font-size: 0.68rem; }
+  #hf-update-msg a { color: inherit; }
+  #hf-update-msg.ok { color: #10b981; } #hf-update-msg.new { color: #fbbf24; } #hf-update-msg.err { color: #f87171; }
   
   .auto-toggle { display: flex; align-items: center; gap: 6px; font-size: 0.76rem; color: var(--muted); cursor: pointer; }
   .auto-toggle input { accent-color: var(--accent); width: 15px; height: 15px; cursor: pointer; }
@@ -207,7 +215,9 @@
   <header>
     <div>
       <h1>⚙️ Hardware Forge</h1>
-      <p>Offline Parametric Part & Kit Builder</p>
+      <p>Offline Parametric Part & Kit Builder <a class="hf-version" href="https://github.com/SocialSparky/hardware-forge/blob/main/CHANGELOG.md" target="_blank" rel="noopener" title="What's new (changelog)">v{{HF_VERSION}}</a>
+        <button type="button" class="hf-update-btn" id="hf-update-btn" data-version="{{HF_VERSION}}" onclick="hfCheckUpdates()" title="Ask GitHub for the newest release (only when you click)">⟳ Check for updates</button>
+        <span id="hf-update-msg"></span></p>
     </div>
     <label class="auto-toggle" title="Automatically re-render when any dropdown or custom number changes">
       <input type="checkbox" id="auto-render" checked>
@@ -400,6 +410,46 @@ const STD_SPECS = {
 };
 
 // The unit a number setting is stored in: inches when its name ends in _in (e.g. custom_diameter_in), otherwise mm
+// "Check for updates": asks GitHub for the newest release, only when clicked (the app never phones home on
+// its own). The browser does the asking, so it works even when the server has no internet.
+function hfParseVersion(v) {
+  const m = String(v || "").trim().replace(/^v/i, "").match(/^(\d+)\.(\d+)\.(\d+)(-dev)?/);
+  return m ? { n: [+m[1], +m[2], +m[3]], dev: !!m[4], text: m[0] } : null;
+}
+function hfCompareVersions(a, b) {   // numbers only: -1, 0 or 1
+  for (let i = 0; i < 3; i++) if (a.n[i] !== b.n[i]) return a.n[i] < b.n[i] ? -1 : 1;
+  return 0;
+}
+async function hfCheckUpdates() {
+  const btn = document.getElementById("hf-update-btn"), msg = document.getElementById("hf-update-msg");
+  const cur = hfParseVersion(btn.dataset.version);
+  btn.disabled = true; msg.className = ""; msg.textContent = "Checking…";
+  try {
+    const r = await fetch("https://api.github.com/repos/SocialSparky/hardware-forge/releases/latest", { headers: { "Accept": "application/vnd.github+json" } });
+    if (!r.ok) throw new Error(r.status === 403 ? "GitHub's limit for checks was reached; try again in an hour" : "GitHub answered " + r.status);
+    const rel = await r.json(), latest = hfParseVersion(rel.tag_name);
+    if (!latest) throw new Error("couldn't read the latest version");
+    const link = `<a href="${rel.html_url}" target="_blank" rel="noopener">what's new</a>`;
+    const how = `<a href="https://github.com/SocialSparky/hardware-forge#updating" target="_blank" rel="noopener" title="Docker image: re-pull :latest and recreate the container. Built from Git: git pull, then restart the container.">how to update</a>`;
+    const cmp = cur ? hfCompareVersions(cur, latest) : -1;
+    if (cmp < 0 || (cmp === 0 && cur.dev)) {
+      msg.className = "new";
+      msg.innerHTML = `v${latest.text} is available (${link} · ${how})`;
+    } else if (cmp > 0) {
+      msg.className = "ok";
+      msg.innerHTML = `Newer than the latest release (v${latest.text}): you're running development code`;
+    } else {
+      msg.className = "ok";
+      msg.textContent = "Up to date";
+    }
+  } catch (e) {
+    msg.className = "err";
+    msg.textContent = "Couldn't check: " + (e && e.message && !/fetch/i.test(e.message) ? e.message : "no connection to GitHub");
+  } finally {
+    btn.disabled = false;
+  }
+}
+
 function hfNativeUnit(name) { return /_in$/.test(String(name || "")) ? "in" : "mm"; }
 
 function isNumericCapableSelect(p) {

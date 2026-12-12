@@ -92,6 +92,15 @@ Open `http://localhost:8095` (or the port you set in `.env`). This setup mounts 
 
 **Portainer stack:** paste `docker-compose.yml` into a stack and add the same variables under *Environment variables* (or use *Load variables from .env file*).
 
+### Updating
+
+The version you're running is shown next to the title, with a **⟳ Check for updates** button. It asks GitHub for the newest release only when you click it.
+
+- **Ready-made image** (docker run, Unraid, Portainer App Template): pull `ghcr.io/socialsparky/hardware-forge:latest` again and recreate the container. In Portainer, that's *Recreate* with *Re-pull image* on.
+- **Built from Git:** run `git pull` in your checkout, then restart the container (`docker compose up -d --build`, or *Update the stack* in Portainer). Rebuild the image only if the `Dockerfile` changed.
+
+Your presets, profiles and library live in `/output` and `/library`, so updating never touches them. Hard-refresh the page (Ctrl+Shift+R) afterwards.
+
 ## Configuration
 
 Settings live in `.env` (see `.env.example`). `.env` is git-ignored, so your paths stay private.

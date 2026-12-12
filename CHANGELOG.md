@@ -2,6 +2,13 @@
 
 All notable changes to **Hardware Forge** are documented in this file.
 
+## [v1.8.1] - 2026-12-12
+
+### Added
+- **The version is shown in the page header** (next to the subtitle), linking to the changelog. It reads `app/VERSION`, which ends in `-dev` for code that's newer than the last release. There's also `/api/version`. A check on every pull request and before each release makes sure it matches the changelog.
+- **⟳ Check for updates** next to the version: asks GitHub for the newest release and says whether you're up to date, with links to what's new and how to update. It only checks when you click it, and your browser does the asking, so the server needs no internet.
+- **README: an Updating section** for the ready-made image and for Git builds.
+
 ## [v1.8.0] - 2026-12-12
 
 ### Added

@@ -1,3 +1,4 @@
+import html
 import os
 import re
 import json
@@ -962,10 +963,24 @@ def pack_kit_meshes(items: List[KitItem], spacing: float, print_settings: bool =
 
     return KIT_STL_PATH, KIT_3MF_PATH, KIT_ZIP_PATH, len(instances), (plate_x, plate_y, plate_z)
 
+def app_version() -> str:
+    """The version in app/VERSION (matches the top of CHANGELOG.md; "-dev" while that is still Unreleased).
+    Read on each request, so updating the files without a restart still shows the right number."""
+    try:
+        return (APP_DIR / "VERSION").read_text(encoding="utf-8").strip() or "unknown"
+    except OSError:
+        return "unknown"
+
+
 @app.get("/", response_class=HTMLResponse)
 def index():
     with open(APP_DIR / "templates" / "index.html", "r", encoding="utf-8") as f:
-        return f.read()
+        return f.read().replace("{{HF_VERSION}}", html.escape(app_version()))
+
+
+@app.get("/api/version")
+def get_version():
+    return {"version": app_version()}
 
 @app.get("/favicon.ico", include_in_schema=False)
 def favicon():
