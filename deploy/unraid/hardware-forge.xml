@@ -1,0 +1,21 @@
+<?xml version="1.0"?>
+<!-- Unraid template: Docker → Add Container → Template → paste this file's raw URL in "Template repositories"
+     (Docker tab → Template Repositories), or submit the repo to Community Applications. -->
+<Container version="2">
+  <Name>hardware-forge</Name>
+  <Repository>ghcr.io/socialsparky/hardware-forge:latest</Repository>
+  <Registry>https://github.com/SocialSparky/hardware-forge/pkgs/container/hardware-forge</Registry>
+  <Network>bridge</Network>
+  <Shell>bash</Shell>
+  <Privileged>false</Privileged>
+  <Support>https://github.com/SocialSparky/hardware-forge/issues</Support>
+  <Project>https://github.com/SocialSparky/hardware-forge</Project>
+  <Overview>Design 3D-printable hardware in your browser: bolts and nuts, gears, pulleys, hinges, knobs, brackets, enclosures, cable management, pegboard and Gridfinity storage, and more. Set sizes and fit, see a 2D drawing and 3D preview, and send parts straight to OrcaSlicer or Bambu Studio. Runs offline with OpenSCAD and BOSL2.</Overview>
+  <Category>Tools: Productivity:</Category>
+  <WebUI>http://[IP]:[PORT:8095]/</WebUI>
+  <Icon>https://raw.githubusercontent.com/SocialSparky/hardware-forge/main/docs/images/icon.png</Icon>
+  <Config Name="Web UI port" Target="8095" Default="8095" Mode="tcp" Description="Port for the web interface" Type="Port" Display="always" Required="true" Mask="false">8095</Config>
+  <Config Name="App data" Target="/output" Default="/mnt/user/appdata/hardware-forge" Mode="rw" Description="Presets, printer profiles, preferences and renders" Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/hardware-forge</Config>
+  <Config Name="Library" Target="/library" Default="/mnt/user/appdata/hardware-forge/library" Mode="rw" Description="Where &quot;Save to Library&quot; writes STL/3MF files (in a Hardware_Forge folder)" Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/hardware-forge/library</Config>
+  <Config Name="Render timeout (s)" Target="HF_RENDER_TIMEOUT" Default="300" Mode="" Description="Seconds before a single render is stopped" Type="Variable" Display="advanced" Required="false" Mask="false">300</Config>
+</Container>

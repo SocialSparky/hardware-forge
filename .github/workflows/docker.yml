@@ -1,0 +1,50 @@
+# Builds the Docker image and publishes it to GitHub Container Registry:
+#   ghcr.io/socialsparky/hardware-forge:<version>  and  :latest
+# Runs automatically after each release (called from release.yml), or by hand:
+# Actions -> "Publish Docker image" -> Run workflow (leave the version blank to use the newest
+# version in CHANGELOG.md).
+
+name: Publish Docker image
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        required: true
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version tag, e.g. v1.7.2 (blank = newest in CHANGELOG.md)"
+        type: string
+        required: false
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Work out the version and image name
+        id: v
+        run: |
+          v="${{ inputs.version }}"
+          if [ -z "$v" ]; then v=$(grep -m1 -oE '^## \[v[0-9]+\.[0-9]+\.[0-9]+\]' CHANGELOG.md | sed -E 's/^## \[(v[0-9.]+)\]/\1/'); fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          echo "image=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      - name: Build and push
+        run: |
+          docker build -t "${{ steps.v.outputs.image }}:${{ steps.v.outputs.version }}" -t "${{ steps.v.outputs.image }}:latest" .
+          docker push "${{ steps.v.outputs.image }}:${{ steps.v.outputs.version }}"
+          docker push "${{ steps.v.outputs.image }}:latest"

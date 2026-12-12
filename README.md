@@ -4,6 +4,8 @@ A self-hosted web app for designing 3D-printable hardware: bolts and nuts, gears
 
 It runs entirely offline in Docker. OpenSCAD (with the BOSL2 library) builds the models on your own machine.
 
+![Hardware Forge: a Gridfinity bin growing from 1 to 3 units, with its 2D drawing and 3D preview](docs/images/demo.gif)
+
 ## Highlights
 
 - **34 part categories, grouped in the menu** (listed below). Nearly all have a live 2D drawing with sliders, and the parts are designed to print without supports.
@@ -64,6 +66,21 @@ It runs entirely offline in Docker. OpenSCAD (with the BOSL2 library) builds the
 
 ## Setup
 
+### Quick start (ready-made image)
+
+```bash
+docker run -d --name hardware-forge -p 8095:8095 \
+  -v ./hf-data:/output -v ./hf-library:/library \
+  --restart unless-stopped ghcr.io/socialsparky/hardware-forge:latest
+```
+
+Open `http://localhost:8095`. `/output` keeps your presets, printer profiles and preferences, and `/library` is where **Save to Library** puts files. Use `:latest`, or pin a version such as `:v1.7.3`.
+
+**Unraid:** add `https://github.com/SocialSparky/hardware-forge/tree/main/deploy/unraid` under *Docker → Template Repositories*, then pick **hardware-forge** in *Add Container*.
+**Portainer:** under *Settings → App Templates*, set the URL to `https://raw.githubusercontent.com/SocialSparky/hardware-forge/main/deploy/portainer/templates.json`. Hardware Forge then shows up under *App Templates*.
+
+### Build it yourself
+
 ```bash
 git clone https://github.com/SocialSparky/hardware-forge.git
 cd hardware-forge
@@ -71,9 +88,9 @@ cp .env.example .env     # then edit .env for your machine
 docker compose up -d --build
 ```
 
-Open `http://localhost:8095` (or the port you set in `.env`).
+Open `http://localhost:8095` (or the port you set in `.env`). This setup mounts `./generators`, so edits to the `.scad` files show up without a rebuild.
 
-**Portainer:** paste `docker-compose.yml` into a stack and add the same variables under *Environment variables* (or use *Load variables from .env file*).
+**Portainer stack:** paste `docker-compose.yml` into a stack and add the same variables under *Environment variables* (or use *Load variables from .env file*).
 
 ## Configuration
 
@@ -104,6 +121,10 @@ Large or very detailed parts (big baseplates, long threaded rods, fine text) can
 ### Changes don't show up after an update
 Restart the container and hard-refresh the page (Ctrl+F5) so the browser loads the new version.
 
+## Contributing
+
+New part categories are single `.scad` files, so they're a great first contribution. [CONTRIBUTING.md](CONTRIBUTING.md) covers the settings format, the messages the app reads, the 2D drawings, the design rules, and `tools/check_generators.py`, which also runs on every pull request. Ideas and bug reports are welcome in [Issues](../../issues).
+
 ## Releases
 
-See [CHANGELOG.md](CHANGELOG.md) for what's new in each version. How releases are published is described in [RELEASING.md](RELEASING.md).
+See [CHANGELOG.md](CHANGELOG.md) for what's new in each version. Each release also publishes the Docker image to `ghcr.io/socialsparky/hardware-forge`. How releases are published is described in [RELEASING.md](RELEASING.md).

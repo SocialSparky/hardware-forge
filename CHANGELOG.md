@@ -2,6 +2,16 @@
 
 All notable changes to **Hardware Forge** are documented in this file.
 
+## [v1.7.3] - 2026-12-12
+
+### Added
+- **Ready-made Docker image:** each release now publishes `ghcr.io/socialsparky/hardware-forge` (version tag and `:latest`), with the generators built in, so you can try it with one `docker run`. There are also Unraid and Portainer app templates (`deploy/`).
+- **Contributing guide and checks:** `CONTRIBUTING.md` covers writing a generator (settings format, the messages the app reads, 2D drawings, design rules). `tools/check_generators.py` renders generators and fails on errors, empty models or models that aren't closed solids, and reports warnings and overhangs. A GitHub Actions check runs it on every pull request with the pinned OpenSCAD. There are also issue and pull-request templates, and a `CLAUDE.md` for AI-assisted sessions.
+- **README:** a demo GIF, quick-start instructions for the ready-made image, and Unraid and Portainer setup.
+
+### Fixed
+- The ⤢ Fit button no longer squeezes "Cutaway X-Ray" onto two lines.
+
 ## [v1.7.2] - 2026-12-12
 
 ### Fixed

@@ -1,0 +1,19 @@
+name: Part or feature idea
+description: Suggest a new generator, a new option for an existing one, or an app feature
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: "What should it make or do?"
+      description: "What it's for, the sizes or standards it should follow (links help), and any photos or sketches."
+    validations:
+      required: true
+  - type: dropdown
+    id: help
+    attributes:
+      label: "Would you like to build it?"
+      options:
+        - "I'd like someone else to"
+        - "I might try (see CONTRIBUTING.md)"
+        - "I'm working on a pull request"

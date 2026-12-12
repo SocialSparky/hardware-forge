@@ -1,0 +1,22 @@
+{
+  "version": "2",
+  "templates": [
+    {
+      "type": 1,
+      "title": "Hardware Forge",
+      "name": "hardware-forge",
+      "description": "Design 3D-printable hardware in your browser (OpenSCAD + BOSL2): bolts, gears, pulleys, hinges, knobs, enclosures, pegboard, Gridfinity and more.",
+      "categories": ["Tools", "3D printing"],
+      "platform": "linux",
+      "logo": "https://raw.githubusercontent.com/SocialSparky/hardware-forge/main/docs/images/icon.png",
+      "image": "ghcr.io/socialsparky/hardware-forge:latest",
+      "ports": ["8095:8095/tcp"],
+      "volumes": [
+        {"container": "/output", "bind": "/opt/hardware-forge/output"},
+        {"container": "/library", "bind": "/opt/hardware-forge/library"}
+      ],
+      "env": [{"name": "HF_RENDER_TIMEOUT", "label": "Render timeout (seconds)", "default": "300"}],
+      "restart_policy": "unless-stopped"
+    }
+  ]
+}

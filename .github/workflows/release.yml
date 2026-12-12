@@ -7,7 +7,8 @@
 # and push. This workflow then tags that commit v1.5.0 and publishes a release
 # named v1.5.0 (marked Latest) with that section of the changelog as its notes.
 # Headings still marked "Unreleased", and versions that already have a release,
-# are skipped, so ordinary pushes never create releases.
+# are skipped, so ordinary pushes never create releases. Each new release also
+# publishes the Docker image to ghcr.io (see docker.yml).
 
 name: Release from changelog
 
@@ -19,10 +20,14 @@ on:
 
 permissions:
   contents: write
+  packages: write
 
 jobs:
   release:
     runs-on: ubuntu-latest
+    outputs:
+      published: ${{ steps.publish.outputs.published }}
+      version: ${{ steps.ver.outputs.version }}
     steps:
       - uses: actions/checkout@v4
 
@@ -57,6 +62,7 @@ jobs:
           fi
 
       - name: Publish the release
+        id: publish
         if: steps.ver.outputs.release == 'true' && steps.exists.outputs.skip == 'false'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -69,3 +75,16 @@ jobs:
             f
           ' CHANGELOG.md > notes.md
           gh release create "$VERSION" --title "$VERSION" --notes-file notes.md --target "$GITHUB_SHA" --latest
+          echo "published=true" >> "$GITHUB_OUTPUT"
+
+  # A release made with the built-in token can't trigger other workflows, so the Docker image is published
+  # from here, right after the release.
+  image:
+    needs: release
+    if: needs.release.outputs.published == 'true'
+    uses: ./.github/workflows/docker.yml
+    with:
+      version: ${{ needs.release.outputs.version }}
+    permissions:
+      contents: read
+      packages: write

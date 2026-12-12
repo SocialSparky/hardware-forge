@@ -1,0 +1,26 @@
+# Renders every generator with its default settings in the same Docker image users run (the pinned
+# OpenSCAD nightly + BOSL2), and fails if a part errors out, comes out empty, or isn't a closed solid.
+# Runs on pull requests and on pushes to main that touch generators, the app, the Dockerfile or the checker.
+
+name: Check generators
+
+on:
+  pull_request:
+    paths: ["generators/**", "app/**", "Dockerfile", "tools/**"]
+  push:
+    branches: [main]
+    paths: ["generators/**", "app/**", "Dockerfile", "tools/**"]
+  workflow_dispatch:
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the app image
+        run: docker build -t hf-check .
+      - name: Render and check every generator
+        run: |
+          docker run --rm -v "$PWD:/repo" -w /repo hf-check sh -c \
+            "pip3 install -q --break-system-packages trimesh numpy scipy && python3 tools/check_generators.py --overhangs"

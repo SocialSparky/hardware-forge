@@ -4,6 +4,9 @@ services:
   hardware-forge:
     build: .
     image: hardware-forge:local
+    # To use the ready-made image instead of building, replace the two lines above with:
+    #   image: ghcr.io/socialsparky/hardware-forge:latest
+    # (and remove the ./generators volume below, since the image includes them)
     container_name: hardware-forge
     restart: unless-stopped
     ports:

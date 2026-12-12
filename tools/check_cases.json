@@ -1,0 +1,8 @@
+{
+  "_comment": "Extra settings to check per generator, beyond the defaults. Keys are file names without .scad; each case is a name and the settings to override (as in the generator's own variables).",
+  "01_fasteners": {"inch 1/4-20 split bolt": {"unit_system": "imperial", "part": "bolt"}, "axle pin + clip": {"part": "pin_clip"}},
+  "03_wheels_pulleys": {"tire only": {"tire_parts": "tire"}, "GT2": {"wheel_type": "gt2"}},
+  "31_cable_management": {"J-hook": {"item": "j_hook"}, "raceway": {"item": "raceway"}},
+  "33_pegboard": {"SKÅDIS bin": {"board": "skadis", "item": "bin"}, "rack": {"item": "rack"}},
+  "34_gridfinity": {"baseplate": {"item": "baseplate", "grid_x": 3, "grid_y": 2}}
+}

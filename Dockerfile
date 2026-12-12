@@ -32,6 +32,13 @@ ENV PYTHONUNBUFFERED=1
 
 WORKDIR /app
 COPY ./app /app
+# The generators are built in, so the published image works on its own. docker-compose.yml still mounts
+# ./generators over this, so a local checkout uses (and live-reloads) its own copies.
+COPY ./generators /generators
+
+LABEL org.opencontainers.image.source="https://github.com/SocialSparky/hardware-forge" \
+      org.opencontainers.image.description="Self-hosted designer for 3D-printable hardware (OpenSCAD + BOSL2)" \
+      org.opencontainers.image.licenses="NOASSERTION"
 
 EXPOSE 8095
 

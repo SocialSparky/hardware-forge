@@ -1,0 +1,34 @@
+name: Bug report
+description: A part renders wrong, won't print, doesn't fit, or the app misbehaves
+labels: [bug]
+body:
+  - type: input
+    id: category
+    attributes:
+      label: "Category and part"
+      placeholder: "e.g. Pegboard → Hook, 1/4-inch board"
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: "What happened"
+      description: "What you expected and what you got. Photos of prints help a lot."
+    validations:
+      required: true
+  - type: input
+    id: code
+    attributes:
+      label: "Settings code"
+      description: "Click 🔗 Share settings in the app and paste the code, so we can load the exact part."
+      placeholder: "HF1.…"
+  - type: input
+    id: version
+    attributes:
+      label: "Version"
+      placeholder: "e.g. v1.7.3 (top of CHANGELOG.md, or the image tag)"
+  - type: input
+    id: printer
+    attributes:
+      label: "Printer, slicer and material"
+      placeholder: "e.g. Creator 5 Pro, OrcaSlicer, PETG"

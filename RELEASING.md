@@ -8,3 +8,9 @@ Releases are published automatically from `CHANGELOG.md` by `.github/workflows/r
 4. For the next round of work, add a new `## [v1.6.1] - Unreleased` (or `v1.7.0`) heading above it.
 
 Only the top version in the changelog is checked, and a version that already has a release is never published twice.
+
+## Docker image
+
+Each release also builds the Docker image and publishes it as `ghcr.io/socialsparky/hardware-forge:<version>` and `:latest` (`.github/workflows/docker.yml`). To publish one by hand, for example the current version: **Actions → Publish Docker image → Run workflow**.
+
+The first time, GitHub makes the package private. Open your GitHub profile → **Packages → hardware-forge → Package settings → Change visibility → Public** so anyone can pull it.
