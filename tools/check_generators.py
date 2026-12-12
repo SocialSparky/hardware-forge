@@ -25,7 +25,7 @@ CASES = Path(__file__).resolve().parent / "check_cases.json"
 
 
 def render(openscad, scad, defines, out, timeout):
-    cmd = [openscad, "-o", str(out), str(scad)]
+    cmd = [openscad, "-o", str(out), "--export-format", "binstl", str(scad)]
     for k, v in defines.items():
         cmd += ["-D", f"{k}={json.dumps(v) if isinstance(v, str) else str(v).lower() if isinstance(v, bool) else v}"]
     t = time.time()
@@ -85,6 +85,7 @@ def main():
                     err = "empty model"
                 else:
                     mesh = trimesh.load(out, force="mesh")
+                    mesh.merge_vertices(digits_vertex=4)   # weld vertices that STL rounding split apart
                     if mesh.is_empty:
                         err = "empty model"
                     elif not mesh.is_watertight:
