@@ -10,7 +10,7 @@ It runs entirely offline in Docker. OpenSCAD (with the BOSL2 library) builds the
 
 - **34 part categories, grouped in the menu** (listed below). Nearly all have a live 2D drawing with sliders, and the parts are designed to print without supports.
 - **Fits your printer:** print the calibration test print once (📏 Calibrate Printer) and every clearance in the app follows your printer's snug and free fits. You can still override any of them.
-- **Metric and inch:** UNC fasteners from #4-40 to 3/4"-10, inch sizes throughout, and inches can be typed into any custom-size box.
+- **Metric and inch:** ISO metric (M3–M24) and UNC fasteners (#4-40 to 3/4"-10), plus any custom thread diameter from 1 to 300 mm (typed in mm, or in inches as decimals or fractions). Inch sizes throughout, and inches can be typed into any custom-size box.
 - **Text, icons and logos** on tags, knobs, lids, bins and labels: engraved, raised, or inlaid in a second color. Upload your own SVG logo.
 - **Two-color prints:** two-color parts export as .3MF files with Base and Text already assigned to filaments 1 and 2.
 - **Straight to the slicer:** 🚀 sends a part or a whole kit to OrcaSlicer or Bambu Studio, or downloads it as .3MF, .STL or a .ZIP.
@@ -23,7 +23,7 @@ It runs entirely offline in Docker. OpenSCAD (with the BOSL2 library) builds the
 ## Categories
 
 **Fasteners & Shop Hardware**
-- **Fasteners:** metric and inch bolts (including split & fold bolts), nuts, washers, threaded rod, shoulder bolts, and axle pins with clips.
+- **Fasteners:** metric and inch bolts (including split & fold bolts), nuts, acorn (cap) nuts, washers, threaded rod, threaded-end rods (a plain rod of any diameter with a thread on one or both ends), shoulder bolts, and axle pins with clips. Any custom diameter, from tiny up to 150 mm and beyond: pitch, thread depth, head, nut, washer and tool all scale from the nearest standard size, and it warns when a part won't fit your bed.
 - **Spacers, Standoffs & Bushings:** spacers, threaded standoffs, bushings and shaft collars.
 - **Install Tools:** wrenches, adjustable spanners, hex bits, screwdrivers, T-handles, L-keys and nut drivers.
 - **Dowels**, **Cabinet Shelf Pins**, **Shims & Wedges**, and **Feet & Bumpers** (including leveling feet).

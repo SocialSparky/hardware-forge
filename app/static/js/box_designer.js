@@ -122,7 +122,7 @@ function setParamFromVisual(paramName, val) {
         if (custInp) {
           custInp.value = String(val);
           var unitSel = document.querySelector('[data-unit-for="' + paramName + '"]');
-          if (unitSel) unitSel.value = "mm";
+          if (unitSel) unitSel.value = (typeof hfNativeUnit === "function" ? hfNativeUnit(paramName) : "mm");
         }
       }
     }
@@ -3112,42 +3112,131 @@ window.addEventListener("mouseup", function() {
 // ============================================================================
 // OTHER 8 CATEGORY 2D SCHEMATICS
 // ============================================================================
+// Same sizing as 01_fasteners.scad. Rows: [major dia, coarse pitch, hex head height, washer t, fender washer t,
+// nut across flats, nut height]. Menu sizes plus the extra reference sizes a custom diameter scales from.
+var FASTENER_REF = {
+  mm: [[1.6, 0.35, 1.1, 0.3, 0.3, 3.2, 1.3], [2, 0.4, 1.4, 0.3, 0.3, 4, 1.6], [2.5, 0.45, 1.7, 0.5, 0.5, 5, 2.0],
+       [3, 0.5, 2, 0.5, 0.8, 5.5, 2.4], [4, 0.7, 2.8, 0.8, 1.0, 7, 3.2], [5, 0.8, 3.5, 1.0, 1.2, 8, 4.7], [6, 1, 4, 1.6, 1.6, 10, 5.2],
+       [8, 1.25, 5.3, 1.6, 2.0, 13, 6.8], [10, 1.5, 6.4, 2.0, 2.5, 16, 8.4], [12, 1.75, 7.5, 2.5, 3.0, 18, 10.8], [14, 2, 8.8, 2.5, 3.0, 21, 12.8],
+       [16, 2, 10, 3.0, 3.0, 24, 14.8], [20, 2.5, 12.5, 3.0, 4.0, 30, 18], [24, 3, 15, 4.0, 5.0, 36, 21.5],
+       [30, 3.5, 18.7, 4, 6, 46, 25.6], [36, 4, 22.5, 5, 8, 55, 31], [42, 4.5, 26, 8, 8, 65, 34], [48, 5, 30, 8, 8, 75, 38],
+       [56, 5.5, 35, 10, 10, 85, 45], [64, 6, 40, 10, 10, 95, 51]],
+  inch: [[1.524, 0.3175, 1.0, 0.5, 0.5, 3.97, 1.19], [2.184, 0.4536, 1.5, 0.5, 0.8, 4.76, 1.59],
+         [2.845, 0.635, 2.0, 0.8, 0.8, 6.35, 2.38], [3.505, 0.794, 2.4, 0.8, 0.8, 7.94, 2.78], [4.166, 0.794, 2.8, 1.2, 0.9, 8.73, 3.18],
+         [4.826, 1.058, 3.2, 1.2, 1.0, 9.53, 3.18], [6.35, 1.27, 4.4, 1.6, 1.6, 11.11, 5.56], [7.938, 1.411, 5.6, 1.6, 1.6, 12.7, 6.75],
+         [9.525, 1.588, 6.4, 1.6, 1.6, 14.29, 8.33], [11.11, 1.814, 7.5, 1.6, 1.6, 17.46, 9.53], [12.7, 1.954, 8.0, 2.4, 2.0, 19.05, 11.11],
+         [15.875, 2.309, 9.9, 2.4, 2.4, 23.81, 13.89], [19.05, 2.54, 11.9, 3.0, 2.4, 28.58, 16.27],
+         [22.225, 2.822, 14.3, 3.4, 3.0, 33.34, 19.05], [25.4, 3.175, 17.1, 3.4, 3.0, 38.1, 21.8], [31.75, 3.629, 21.4, 4.2, 3.4, 47.6, 27.0],
+         [38.1, 4.233, 25.4, 4.2, 4.0, 57.2, 32.5], [50.8, 5.644, 34.9, 5.5, 5.0, 76.2, 43.7], [76.2, 6.35, 51, 7, 7, 114.3, 65.1],
+         [101.6, 6.35, 68, 8, 8, 152.4, 86.5]],
+  inchNames: {"#4-40": 2.845, "#6-32": 3.505, "#8-32": 4.166, "#10-24": 4.826, "1/4-20": 6.35, "5/16-18": 7.938, "3/8-16": 9.525,
+              "7/16-14": 11.11, "1/2-13": 12.7, "5/8-11": 15.875, "3/4-10": 19.05}
+};
+
+// Thread size from the settings, like the generator: the size itself, or a custom diameter scaled from the nearest standard
+function fastenerSize(vals) {
+  var IMPF = vals.unit_system === "imperial", tab = IMPF ? FASTENER_REF.inch : FASTENER_REF.mm;
+  var sel = IMPF ? (vals.size_imperial || "1/4-20") : (vals.size || "M8");
+  var custom = sel === "custom", D;
+  if (custom) D = IMPF ? (parseFloat(vals.custom_diameter_in) || 1) * 25.4 : (parseFloat(vals.custom_diameter) || 30);
+  else D = IMPF ? (FASTENER_REF.inchNames[sel] || 6.35) : (parseFloat(String(sel).replace(/^M/i, "")) || 8);
+  if (!IMPF && !custom && [3, 4, 5, 6, 8, 10, 12, 14, 16, 20, 24].indexOf(D) < 0) custom = true;   // e.g. "M7" from a link
+  D = Math.max(1, Math.min(300, D));
+  var near = tab[0];
+  tab.forEach(function(r) { if (Math.abs(r[0] - D) < Math.abs(near[0] - D)) near = r; });
+  var ks = custom ? D / near[0] : 1, r2 = function(x, s) { return Math.round(x / s) * s; };
+  var pIso = custom ? Math.max(0.2, r2(near[1] * ks, 0.01)) : near[1];
+  var pPrint = (custom && D < 3) ? Math.max(0.25, r2(D / 3, 0.05)) : D <= 24 ? Math.max(1, Math.round(D * 0.25 * 4) / 4) : r2(2 * pIso, 0.25);
+  var cp = parseFloat(vals.custom_pitch) || 0, tpi = parseFloat(vals.custom_tpi) || 0;
+  var pAsk = cp > 0 ? cp : (IMPF && tpi > 0) ? 25.4 / tpi : (vals.thread_type === "iso" ? pIso : pPrint);
+  var label = custom ? (IMPF ? (Math.round(D / 25.4 * 10000) / 10000) + '" custom' : "Ø" + (Math.round(D * 100) / 100) + " mm custom") : sel;
+  return { IMPF: IMPF, custom: custom, D: D, ks: ks, near: near, label: label, pitch: Math.min(pAsk, 0.45 * D), pitchCapped: pAsk > 0.45 * D + 1e-6,
+           K: custom ? r2(near[2] * ks, 0.1) : near[2], wT: Math.max(1, (vals.washer_size === "fender" ? near[4] : near[3]) * ks),
+           S: custom ? r2(near[5] * ks, 0.1) : near[5], nutH: (parseFloat(vals.nut_height) || 0) > 0 ? parseFloat(vals.nut_height) : (custom ? r2(near[6] * ks, 0.1) : near[6]) };
+}
+
 function renderFastener2D(card, vals) {
   card.style.display = "block";
-  var IMPF = vals.unit_system === "imperial";
-  // inch sizes: [major dia, UNC pitch, hex head height, SAE washer t, fender washer t] (same as 01_fasteners.scad)
-  var INCH = { "#4-40": [2.845, 0.635, 2.0, 0.8, 0.8], "#6-32": [3.505, 0.794, 2.4, 0.8, 0.8], "#8-32": [4.166, 0.794, 2.8, 1.2, 0.9], "#10-24": [4.826, 1.058, 3.2, 1.2, 1.0],
-    "1/4-20": [6.35, 1.27, 4.4, 1.6, 1.6], "5/16-18": [7.938, 1.411, 5.6, 1.6, 1.6], "3/8-16": [9.525, 1.588, 6.4, 1.6, 1.6], "7/16-14": [11.11, 1.814, 7.5, 1.6, 1.6],
-    "1/2-13": [12.7, 1.954, 8.0, 2.4, 2.0], "5/8-11": [15.875, 2.309, 9.9, 2.4, 2.4], "3/4-10": [19.05, 2.54, 11.9, 3.0, 2.4] };
-  var spec = IMPF ? (vals.size_imperial || "1/4-20") : (vals.size || "M8");
-  var IR = IMPF ? (INCH[spec] || INCH["1/4-20"]) : null;
+  var FS = fastenerSize(vals), IMPF = FS.IMPF, D = FS.D, spec = FS.label;
   var hType = vals.head_type || "hex";
   var part = vals.part || "both";
+  var isRod = part === "rod" || part === "rod_set";
   var tweak = parseFloat(vals.clearance_tweak) || 0;
+  var bed = parseFloat(vals.bed_size) || 256;
   var incTool = Boolean(vals.include_tool === true || String(vals.include_tool) === "true");
-  var toolName = (hType === "socket") ? ("Matching " + spec + " Allen Key") : ("Matching " + spec + " Hex Wrench");
-  var D = IMPF ? IR[0] : (parseFloat(String(spec).replace("M", "")) || 8);
+  var toolName = (hType === "socket" && !isRod) ? ("Matching " + spec + " Allen Key") : ("Matching " + spec + " Hex Wrench");
+  var pitch = FS.pitch, warn = [];
+  if (FS.pitchCapped) warn.push("That pitch is too coarse for this diameter; capped at " + VIS.f1(pitch) + " mm.");
+  var acorn = vals.nut_style === "acorn" || vals.nut_style === "knurled_acorn";
+  var sizeNote = FS.custom ? '<div style="font-size:0.7rem; color:#a5b4fc; margin-bottom:4px;">Custom size: pitch ' + (Math.round(pitch * 100) / 100) + ' mm' +
+      (IMPF ? ' (' + (Math.round(25.4 / pitch * 10) / 10) + ' TPI)' : '') + ', head, nut (' + VIS.f1(FS.S) + ' mm across flats), washer and tool scaled ×' +
+      (Math.round(FS.ks * 1000) / 1000) + ' from the nearest standard size (Ø' + FS.near[0] + ' mm).' + (vals.thread_type !== "iso" && pitch > 6 ? ' Print threads this coarse get 45° flanks, so the nut prints without supports.' : '') + '</div>' : "";
 
   var html = "";
-  if (part === "both" || part === "full_set" || part === "bolt") {
+  if (isRod) {
+    // threaded-end rod: side view, to scale, with the nut(s) drawn on for "Rod + Nut"
+    var RL = Math.max(2, parseFloat(vals.rod_length) || 100), both = vals.rod_ends === "both";
+    var Dr = (parseFloat(vals.rod_diameter) || 0) > 0 ? parseFloat(vals.rod_diameter) : D;
+    var tlAsk = (parseFloat(vals.rod_thread_length) || 0) > 0 ? parseFloat(vals.rod_thread_length) : Math.round(Math.max(1.5 * D, 3 * pitch) * 2) / 2;
+    var TLr = Math.min(tlAsk, (RL - 2) / (both ? 2 : 1));
+    if (TLr < tlAsk) warn.push("Threads shortened to " + VIS.f1(TLr) + " mm to leave some plain rod.");
+    var W = 380, H = 120, cy = 58, x0 = 14, withNut = part === "rod_set";
+    var nutLen = withNut ? FS.nutH + (acorn ? Math.max(0.85 * 0.475 * FS.S, 0.6 * D, D / 2 + 1.7) : 0) : 0;
+    var span = RL + (withNut ? (acorn ? (nutLen - FS.nutH) : 0) * (both ? 2 : 1) : 0);
+    var sc = (W - 2 * x0) / span, maxD = Math.max(Dr, D, withNut ? FS.S : 0);
+    sc = Math.min(sc, (H - 44) / maxD);
+    var xl = x0 + (withNut && acorn && both ? (nutLen - FS.nutH) * sc : 0), X = function(z) { return xl + z * sc; };
+    var svg = VIS.svgOpen(W, H);
+    var thr = function(za, zb) {
+      var s = '<rect x="' + X(za) + '" y="' + (cy - D / 2 * sc) + '" width="' + (zb - za) * sc + '" height="' + D * sc + '" fill="#059669"/>';
+      var st = Math.max(3, pitch * sc);
+      for (var x = X(za) + st / 2; x < X(zb) - 1; x += st)
+        s += '<line x1="' + x + '" y1="' + (cy - D / 2 * sc) + '" x2="' + (x + st * 0.6) + '" y2="' + (cy + D / 2 * sc) + '" stroke="#a7f3d0" stroke-width="1"/>';
+      return s;
+    };
+    var zp0 = both ? TLr : 0, zp1 = RL - TLr;
+    svg += '<rect x="' + X(zp0) + '" y="' + (cy - Dr / 2 * sc) + '" width="' + (zp1 - zp0) * sc + '" height="' + Dr * sc + '" fill="#3b82f6"/>';
+    svg += thr(zp1, RL);
+    if (both) svg += thr(0, TLr);
+    var nutAt = function(zFace, dir) {   // nut sits against the shoulder / end of the thread, dome pointing outward
+      var hh = FS.S / 2 * sc, zA = dir > 0 ? zFace : zFace - FS.nutH, s = '<rect x="' + X(zA) + '" y="' + (cy - hh) + '" width="' + FS.nutH * sc + '" height="' + 2 * hh + '" fill="#f59e0b" fill-opacity="0.75" stroke="#fde68a" stroke-width="0.8"/>';
+      if (acorn) {
+        var dh = (nutLen - FS.nutH) * sc, xb = dir > 0 ? X(zA + FS.nutH) : X(zA);
+        s += '<path d="M' + xb + ',' + (cy - hh * 0.95) + ' A' + dh + ',' + (hh * 0.95) + ' 0 0 ' + (dir > 0 ? 1 : 0) + ' ' + xb + ',' + (cy + hh * 0.95) + ' Z" fill="#f59e0b" fill-opacity="0.75" stroke="#fde68a" stroke-width="0.8"/>';
+      }
+      return s;
+    };
+    if (withNut) {
+      // the nut sits flush with the rod's end (an acorn nut's dome then covers the tip)
+      svg += nutAt(RL - FS.nutH, 1);
+      if (both) svg += nutAt(FS.nutH, -1);
+    }
+    var topY = Math.max(12, cy - maxD / 2 * sc - 6);
+    svg += VIS.dimH(X(zp1), X(RL), topY, VIS.f1(TLr) + " mm thread", "#6ee7b7");
+    if (both) svg += VIS.dimH(X(0), X(TLr), topY, VIS.f1(TLr) + " mm", "#6ee7b7");
+    if ((zp1 - zp0) * sc > 60) svg += VIS.dimH(X(zp0), X(zp1), topY, "Ø" + VIS.f1(Dr) + " plain", "#93c5fd");
+    svg += VIS.dimH(X(0), X(RL), Math.min(H - 4, cy + maxD / 2 * sc + 14), "Rod " + VIS.f1(RL) + " mm overall", "#fcd34d") + '</svg>';
+    if (Dr < D * 0.75) warn.push("The rod is much thinner than its thread, so the thread end is wider than the rod (an upset end).");
+    var rw = ((vals.bolt_style || "split") === "split" ? 2 : 1) * Math.max(Dr, D) + ((vals.bolt_style || "split") === "split" ? (parseFloat(vals.hinge_gap) || 2) : 0);
+    if (Math.max(RL, rw) > bed) warn.push("The rod lies " + VIS.f1(RL) + " × " + VIS.f1(rw) + " mm on the plate: " + ((RL + rw) / Math.SQRT2 <= bed ? "it only fits a " + bed + " mm bed turned 45°." : "too big for a " + bed + " mm bed."));
+    html += VIS.title(spec + " threaded-end rod — Ø" + VIS.f1(Dr) + " × " + VIS.f1(RL) + " mm, thread on " + (both ? "both ends" : "one end") + (withNut ? ", + " + (acorn ? "acorn" : vals.nut_style || "hex") + " nut" + (both ? "s" : "") : "")) +
+      sizeNote + svg + VIS.warn(warn) +
+      VIS.info((Dr > D + 0.05 ? "The nut stops at the shoulder where the rod steps down to the thread. " : "") +
+               ((vals.bolt_style || "split") === "split" ? "Split & fold: glue the two halves together; a nut on the thread clamps that end." : "Flat style: prints in one piece with flats top and bottom.")) +
+      VIS.slider('Rod length (mm)', 'rod_length', 20, 300, 5, RL, '#fcd34d') + VIS.slider('Thread (0 = auto ' + VIS.f1(TLr) + ')', 'rod_thread_length', 0, 80, 1, parseFloat(vals.rod_thread_length) || 0, '#6ee7b7');
+  } else if (part === "both" || part === "full_set" || part === "bolt") {
     var inL = parseFloat(vals.inch_length) || 1, inS = parseFloat(vals.inch_shank) || 0;
     var ULset = IMPF ? Math.round(inS * 25.4 * 100) / 100 : Math.max(0, parseFloat(vals.unthreaded_length) || 0);
     var TL = IMPF ? Math.round(Math.max(inL - inS, 0.125) * 25.4 * 100) / 100 : Math.max(1, parseFloat(vals.threaded_length) || 30);
-    // washer thickness per size, same table as 01_fasteners.scad (minimum 1 mm)
-    var wIdx = [3, 4, 5, 6, 8, 10, 12, 14, 16, 20, 24].indexOf(D);
-    var wTable = (vals.washer_size === "fender") ? [0.8, 1.0, 1.2, 1.6, 2.0, 2.5, 3.0, 3.0, 3.0, 4.0, 5.0]   // DIN 9021 fender
-                                                 : [0.5, 0.8, 1.0, 1.6, 1.6, 2.0, 2.5, 2.5, 3.0, 3.0, 4.0];  // ISO 7089 standard
-    var wT = Math.max(1.0, IMPF ? IR[vals.washer_size === "fender" ? 4 : 3] : wTable[wIdx < 0 ? 4 : wIdx]);
+    var wT = Math.round(FS.wT * 10) / 10;
     var nW = (part === "full_set") ? 2 : (parseInt(vals.washers_per_bolt, 10) || 0);
     var addW = Boolean(vals.add_washer_thickness === true || String(vals.add_washer_thickness) === "true");
     var wAdd = addW ? Math.round(nW * wT * 100) / 100 : 0;
     var UL = Math.round((ULset + wAdd) * 100) / 100;
     var total = Math.round((UL + TL) * 100) / 100;
     // head length, same as 01_fasteners.scad
-    var K = IMPF ? IR[2] : {3: 2, 4: 2.8, 5: 3.5, 6: 4, 8: 5.3, 10: 6.4, 12: 7.5, 14: 8.8, 16: 10, 20: 12.5, 24: 15}[D] || D * 0.66;
+    var K = FS.K;
     var headL = (hType === "none") ? 0 : (hType === "socket") ? D : (hType === "knurled") ? Math.max(5.5, K * 1.35) : K;
-    var pitch = (vals.thread_type === "iso") ? (IMPF ? IR[1] : {3: 0.5, 4: 0.7, 5: 0.8, 6: 1, 8: 1.25, 10: 1.5, 12: 1.75, 14: 2, 16: 2, 20: 2.5, 24: 3}[D] || 1)
-                                            : Math.max(1, Math.round(D * 0.25 * 4) / 4);
     // side-view drawing, scaled to fit
     var W = 380, H = 104, x0 = 14, cy = 52;
     var sc = (W - 2 * x0) / (headL + UL + TL);
@@ -3176,21 +3265,43 @@ function renderFastener2D(card, vals) {
     svg += dim(xt, xe, topY, "Threaded " + TL + " mm", "#6ee7b7");
     svg += dim(xu, xe, Math.min(H - 4, cy + hh + 12), "Total under head " + total + " mm", "#fcd34d");
     svg += '</svg>';
+    // footprint on the plate, as in 01_fasteners.scad: lying down, and two halves side by side when split
+    var halfW = hType === "hex" ? FS.S / 2 : hType === "knurled" ? Math.max(12, 2.2 * D) / 2 + 0.5 : hType === "socket" ? 0.75 * D : D / 2;
+    var split = (vals.bolt_style || "split") === "split", gap = parseFloat(vals.hinge_gap) || 2;
+    var bl = headL + total, bw = split ? 4 * halfW + gap : 2 * halfW;
+    var fitsBed = function(a, b) { return Math.max(a, b) <= bed ? 2 : (a + b) / Math.SQRT2 <= bed ? 1 : 0; };
+    var fb = fitsBed(bl, bw);
+    if (fb < 2) warn.push("The bolt lies " + VIS.f1(bl) + " × " + VIS.f1(bw) + " mm on the plate: " + (fb ? "it only fits a " + bed + " mm bed turned 45°." : "too big for a " + bed + " mm bed.") +
+                          (split && fitsBed(bl, 2 * halfW) === 2 ? " Flat-Sided style is half as wide and fits." : ""));
 
     var wOpts = [0, 1, 2].map(function(n) { return '<option value="' + n + '"' + (n === nW ? ' selected' : '') + '>' + n + (n === 1 ? ' washer' : ' washers') + '</option>'; }).join("");
-    html += '<div style="margin-bottom:5px; color:#60a5fa;"><strong>📐 ' + spec + ' Bolt — ' + (IMPF ? (inL + '" long (' + total + ' mm)' + (inS > 0 ? ', ' + inS + '" smooth' : '')) : (UL + ' unthreaded + ' + TL + ' threaded = ' + total + ' mm')) + ' (' + hType.toUpperCase() + ' head)</strong></div>' + svg +
+    html += '<div style="margin-bottom:5px; color:#60a5fa;"><strong>📐 ' + spec + ' Bolt — ' + (IMPF ? (inL + '" long (' + total + ' mm)' + (inS > 0 ? ', ' + inS + '" smooth' : '')) : (UL + ' unthreaded + ' + TL + ' threaded = ' + total + ' mm')) + ' (' + hType.toUpperCase() + ' head)</strong></div>' + sizeNote + svg + VIS.warn(warn) +
       '<div style="display:flex; align-items:center; gap:8px; margin:6px 0 2px; font-size:0.71rem; color:#93c5fd;">' +
       '<select style="width:auto; padding:2px 4px; font-size:0.71rem;" title="' + (part === "full_set" ? 'This set always has 2 washers' : 'Washers per bolt') + '"' + (part === "full_set" ? ' disabled' : '') + ' onchange="setParamFromVisual(\'washers_per_bolt\', this.value)">' + wOpts + '</select>' +
       '<label style="display:flex; align-items:center; gap:5px; cursor:pointer;"><input type="checkbox" ' + (addW ? 'checked' : '') + (nW === 0 ? ' disabled' : '') +
       ' onchange="setParamFromVisual(\'add_washer_thickness\', this.checked ? \'true\' : \'false\')">Add washer thickness to the unthreaded length' + (nW > 0 ? ' (+' + (Math.round(nW * wT * 100) / 100) + ' mm)' : '') + '</label></div>' +
       (IMPF ? (VIS.slider('Length (inch)', 'inch_length', 0.25, 6, 0.125, inL, '#6ee7b7') + VIS.slider('Smooth shank (inch)', 'inch_shank', 0, 3, 0.125, inS, '#93c5fd')) : ('<div style="display:flex; align-items:center; gap:6px; margin:6px 0 4px;"><span style="font-size:0.72rem; color:#93c5fd; width:125px;">Unthreaded: <strong>' + ULset + ' mm</strong>' + (wAdd > 0 ? ' <span style="color:#bfdbfe;">+' + wAdd + '</span>' : '') + '</span><input type="range" min="0" max="60" step="1" value="' + ULset + '" style="flex:1; accent-color:#3b82f6;" oninput="setParamFromVisual(\'unthreaded_length\', this.value)"></div>' +
-      '<div style="display:flex; align-items:center; gap:6px; margin-bottom:4px;"><span style="font-size:0.72rem; color:#6ee7b7; width:125px;">Threaded: <strong>' + TL + ' mm</strong></span><input type="range" min="4" max="100" step="1" value="' + TL + '" style="flex:1; accent-color:#10b981;" oninput="setParamFromVisual(\'threaded_length\', this.value)"></div>'));
+      '<div style="display:flex; align-items:center; gap:6px; margin-bottom:4px;"><span style="font-size:0.72rem; color:#6ee7b7; width:125px;">Threaded: <strong>' + TL + ' mm</strong></span><input type="range" min="4" max="' + Math.max(100, Math.ceil(TL / 10) * 10) + '" step="1" value="' + TL + '" style="flex:1; accent-color:#10b981;" oninput="setParamFromVisual(\'threaded_length\', this.value)"></div>'));
   } else if (part === "pin_clip" || part === "pin") {
     var G = parseFloat(vals.pin_grip_length) || 20;
     html += '<div style="margin-bottom:5px; color:#60a5fa;"><strong>📐 ' + spec + ' Axle Pin — Grip Length ' + G + ' mm (head to retainer)</strong></div>' +
       '<div style="display:flex; align-items:center; gap:6px; margin-bottom:4px;"><span style="font-size:0.72rem; color:#93c5fd; width:125px;">Grip Length: <strong>' + G + ' mm</strong></span><input type="range" min="3" max="100" step="1" value="' + G + '" style="flex:1; accent-color:#3b82f6;" oninput="setParamFromVisual(\'pin_grip_length\', this.value)"></div>';
+  } else if (part === "nut" && acorn) {
+    // acorn nut cross-section, as printed (dome up): thread through the body, then a 45° cone under the dome
+    var Rn = D / 2, re = Rn + 0.5, rd = (vals.nut_style === "knurled_acorn" ? Math.max(12, 2.2 * D) / 2 - 0.6 : 0.475 * FS.S) - 0.15;
+    var hN = FS.nutH, dhN = Math.max(rd * 0.85, 0.6 * D, re + Math.max(1.2, 0.12 * D)), Wn = 300, Hn = 150;
+    var s2 = Math.min((Wn - 60) / (2 * Math.max(rd, FS.S / Math.sqrt(3))), (Hn - 30) / (hN + dhN)), cx = Wn / 2, by = Hn - 14;
+    var Xn = function(r) { return cx + r * s2; }, Yn = function(z) { return by - z * s2; };
+    var hw = (vals.nut_style === "knurled_acorn" ? rd + 0.6 : FS.S / Math.sqrt(3));
+    var svgN = VIS.svgOpen(Wn, Hn, "75%") + '<rect x="' + Xn(-hw) + '" y="' + Yn(hN) + '" width="' + 2 * hw * s2 + '" height="' + hN * s2 + '" fill="#f59e0b"/>' +
+      '<path d="M' + Xn(-rd) + ',' + Yn(hN) + ' A' + rd * s2 + ',' + dhN * s2 + ' 0 0 1 ' + Xn(rd) + ',' + Yn(hN) + ' Z" fill="#f59e0b"/>' +
+      VIS.poly([[Xn(-Rn), Yn(0)], [Xn(Rn), Yn(0)], [Xn(Rn), Yn(hN)], [Xn(0), Yn(hN + Rn)], [Xn(-Rn), Yn(hN)]], VIS.bg) +
+      VIS.bed(Xn(-hw) - 8, Xn(hw) + 8, by) + VIS.dimV(Xn(hw) + 10, Yn(0), Yn(hN), VIS.f1(hN) + " mm thread", "#6ee7b7") +
+      VIS.dimV(Xn(-hw) - 10, Yn(0), Yn(hN + dhN), VIS.f1(hN + dhN) + " mm", "#fcd34d", "left") + '</svg>';
+    html += VIS.title(spec + " acorn nut — cross-section as printed") + sizeNote + svgN +
+      VIS.info("Prints dome-up. The thread runs through the body and a 45° cone closes it under the dome, so nothing inside needs supports. The bolt end has to stop within the " + VIS.f1(hN) + " mm of thread.");
   } else {
-    html += '<div style="margin-bottom:5px; color:#60a5fa;"><strong>📐 ' + spec + ' Fastener Parts</strong></div>';
+    html += '<div style="margin-bottom:5px; color:#60a5fa;"><strong>📐 ' + spec + ' Fastener Parts</strong></div>' + sizeNote;
   }
   html += '<div style="display:flex; align-items:center; gap:6px; margin-bottom:5px;"><span style="font-size:0.72rem; color:#6ee7b7; width:125px;">Fit Tweak: <strong>' + (tweak >= 0 ? "+" : "") + tweak + 'mm</strong></span><input type="range" min="-0.15" max="0.20" step="0.05" value="' + tweak + '" style="flex:1; accent-color:#10b981;" oninput="setParamFromVisual(\'clearance_tweak\', this.value)"></div>' +
     '<label style="display:flex; align-items:center; gap:6px; padding:4px 8px; background:#0f172a; border:1px solid #3b82f6; border-radius:4px; cursor:pointer; font-size:0.71rem; color:#93c5fd;">' +
@@ -3588,7 +3699,7 @@ function restoreDomSnapshot(snap, savedParams) {
           var custInp = document.querySelector('[data-custom-for="' + k + '"]');
           if (custInp) custInp.value = String(val);
           var unitSel = document.querySelector('[data-unit-for="' + k + '"]');
-          if (unitSel) unitSel.value = "mm";
+          if (unitSel) unitSel.value = (typeof hfNativeUnit === "function" ? hfNativeUnit(k) : "mm");
         }
       }
     } else if (el.type === "checkbox") {
@@ -3939,7 +4050,7 @@ function setControlValue(name, val) {
       var inp = document.querySelector('[data-custom-for="' + name + '"]');
       var unit = document.querySelector('[data-unit-for="' + name + '"]');
       if (inp) inp.value = String(val);
-      if (unit) unit.value = "mm";
+      if (unit) unit.value = (typeof hfNativeUnit === "function" ? hfNativeUnit(name) : "mm");
       if (customWrap) customWrap.style.display = "flex";
     }
   } else {

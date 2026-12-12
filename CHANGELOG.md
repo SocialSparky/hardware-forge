@@ -2,6 +2,29 @@
 
 All notable changes to **Hardware Forge** are documented in this file.
 
+## [v1.8.0] - Unreleased
+
+### Added
+- **Fasteners: custom thread sizes, any diameter.** Metric Size and Inch Size now have a Custom Diameter choice, from 1 mm up to 300 mm (try 150 mm). Inch diameters can be typed as decimals or fractions (`7/8`, `1-1/4`, `1.25"`).
+  - **Pitch and thread depth scale from the nearest standard size:** ISO coarse for metric, UNC for inch (the scaling tables now run from M1.6 to M64 and from #0-80 to 4"). Print threads scale too. The menu sizes (M3–M24, #4-40 to 3/4"-10) are unchanged.
+  - **Optional pitch override,** in mm, or in threads per inch for inch sizes.
+  - **Head, nut, washer and tool sizes scale with the diameter,** and Allen keys round to real key sizes (0.5 mm or 1/64"). Big tools grow more slowly, so a 150 mm bolt's wrench isn't a meter long.
+  - **Big print threads switch to 45° flanks** (above a 6 mm pitch), so the nut's thread prints without supports at any size. Big parts also get a little extra clearance (they shrink more) and smoother facets.
+  - **Links from other generators** that ask for an odd size, such as an M7 axle, now get that size instead of M8.
+- **Fasteners: threaded-end rod.** A plain rod at any diameter with a thread on one or both ends, for example a 17.3 mm rod with an M16 end and an acorn nut. Choose Threaded-End Rod Only, or Rod + a Nut on Each Threaded End. A thicker rod steps down to the thread at a shoulder the nut stops against; a thinner one gets a wider (upset) thread end. It prints as a split & fold rod (glue the halves; the nut clamps the threaded end) or flat-sided.
+- **Fasteners: "won't fit the bed" warnings.** A new Print Bed Size setting (256 mm by default). The spec warns when a piece only fits corner to corner, when it won't fit at all (and when the flat style would), when the whole plate is too big, and when a part is taller than 250 mm. The 2D drawing shows the same warnings.
+- **Fasteners 2D drawing:** custom sizes (with what was scaled from where), a side view of the threaded-end rod with its nuts, and a cross-section of the acorn nut as printed.
+- **Thread-fit check** (`tools/check_thread_fit.py`, also run on every pull request): screws each nut onto its bolt in the real OpenSCAD and checks that the threads don't collide and that they engage, at several custom sizes (2 to 150 mm, metric and inch, print and ISO threads, left-hand, acorn nuts and threaded-end rods). A half-pitch-off control proves the check sees collisions.
+- **Typing inches into a setting that's in inches** (like the custom inch diameter) now works: the unit menu starts on inches there, and a typed `"` or `in` (or `mm`) overrides the menu in any custom-value box.
+
+### Changed
+- **Acorn (cap) nuts work at every size and print without supports.** The blind thread now closes with a 45° cone instead of a flat ceiling, and the dome is always tall enough to leave a solid cap over it. The spec says how deep the thread goes, since the bolt has to stop within it.
+- **The optional tool on the plate no longer overlaps big bolts:** it sits below the bolt with room for its full size, and Tool Only places the wrench on the plate.
+- **Head Type** only shows for parts that have a head.
+
+### Fixed
+- **Fasteners: the printed Allen key lies flat.** Its short arm stood on a corner and dipped below the bed (by about an eighth of the key size), which lifted the whole key off the plate in the slicer. Both arms now lie on a flat.
+
 ## [v1.7.5] - 2026-12-12
 
 ### Added

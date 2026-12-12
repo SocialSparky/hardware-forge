@@ -24,3 +24,7 @@ jobs:
         run: |
           docker run --rm -v "$PWD:/repo" -w /repo hf-check sh -c \
             "pip3 install -q --break-system-packages trimesh numpy scipy networkx && python3 tools/check_generators.py --overhangs"
+      - name: Check that printed nuts thread onto printed bolts (Fasteners, custom sizes)
+        run: |
+          docker run --rm -v "$PWD:/repo" -w /repo hf-check sh -c \
+            "pip3 install -q --break-system-packages trimesh numpy scipy networkx && python3 tools/check_thread_fit.py"
