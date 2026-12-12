@@ -29,8 +29,12 @@ def render(openscad, scad, defines, out, timeout):
     for k, v in defines.items():
         cmd += ["-D", f"{k}={json.dumps(v) if isinstance(v, str) else str(v).lower() if isinstance(v, bool) else v}"]
     t = time.time()
+    # same library search path as the app (app/main.py), so BOSL2 is found in the Docker image
+    env = dict(os.environ)
+    env["OPENSCADPATH"] = os.pathsep.join(filter(None, [env.get("OPENSCADPATH"), "/usr/share/openscad/libraries",
+                                                        "/usr/share/openscad-nightly/libraries", os.path.expanduser("~/.local/share/OpenSCAD/libraries")]))
     try:
-        r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, env=env)
     except subprocess.TimeoutExpired:
         return None, f"timed out after {timeout} s", time.time() - t
     return r, None, time.time() - t
