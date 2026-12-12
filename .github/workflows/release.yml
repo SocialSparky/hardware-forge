@@ -61,6 +61,10 @@ jobs:
             echo "skip=false" >> "$GITHUB_OUTPUT"
           fi
 
+      - name: Check the version shown on the page (app/VERSION) matches
+        if: steps.ver.outputs.release == 'true' && steps.exists.outputs.skip == 'false'
+        run: python3 tools/check_version.py
+
       - name: Publish the release
         id: publish
         if: steps.ver.outputs.release == 'true' && steps.exists.outputs.skip == 'false'

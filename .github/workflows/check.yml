@@ -6,10 +6,10 @@ name: Check generators
 
 on:
   pull_request:
-    paths: ["generators/**", "app/**", "Dockerfile", "tools/**"]
+    paths: ["generators/**", "app/**", "Dockerfile", "tools/**", "CHANGELOG.md"]
   push:
     branches: [main]
-    paths: ["generators/**", "app/**", "Dockerfile", "tools/**"]
+    paths: ["generators/**", "app/**", "Dockerfile", "tools/**", "CHANGELOG.md"]
   workflow_dispatch:
 
 jobs:
@@ -18,6 +18,8 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
+      - name: Check the version shown on the page matches CHANGELOG.md
+        run: python3 tools/check_version.py
       - name: Build the app image
         run: docker build -t hf-check .
       - name: Render and check every generator

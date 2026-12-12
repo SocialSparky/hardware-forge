@@ -28,6 +28,8 @@
   #printer-profile-bar button { width: auto; padding: 5px 9px; font-size: 0.74rem; white-space: nowrap; }
   header h1 { font-size: 1.15rem; font-weight: 700; color: #fff; }
   header p { font-size: 0.73rem; color: var(--muted); margin-top: 2px; }
+  header .hf-version { margin-left: 6px; padding: 0 6px; border: 1px solid var(--border); border-radius: 9px; color: var(--muted); text-decoration: none; font-size: 0.68rem; white-space: nowrap; }
+  header .hf-version:hover { color: var(--text); border-color: var(--accent); }
   
   .auto-toggle { display: flex; align-items: center; gap: 6px; font-size: 0.76rem; color: var(--muted); cursor: pointer; }
   .auto-toggle input { accent-color: var(--accent); width: 15px; height: 15px; cursor: pointer; }
@@ -207,7 +209,7 @@
   <header>
     <div>
       <h1>⚙️ Hardware Forge</h1>
-      <p>Offline Parametric Part & Kit Builder</p>
+      <p>Offline Parametric Part & Kit Builder <a class="hf-version" href="https://github.com/SocialSparky/hardware-forge/blob/main/CHANGELOG.md" target="_blank" rel="noopener" title="What's new (changelog)">v{{HF_VERSION}}</a></p>
     </div>
     <label class="auto-toggle" title="Automatically re-render when any dropdown or custom number changes">
       <input type="checkbox" id="auto-render" checked>
