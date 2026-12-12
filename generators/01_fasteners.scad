@@ -871,7 +871,7 @@ CUSTOM_NOTE = CUSTOM ? str(EXACT_REF ? " — standard size" : str(" — scaled �
                           head_type == "socket" && !IS_ROD ? str(", key ", KEY, " mm") : "") : "";
 if (!PIN_MODE) echo(str("[SPEC] ", SIZE, PRINT_THREAD ? " (Print Thread" : (IMP ? " (UNC" : " (ISO"), PROFILE45 ? ", 45° flanks)" : ")",
     " P=", hf_r(P, 0.001), " mm", IMP ? str(" (", hf_r(25.4 / P, 0.1), " TPI)") : "", ", depth ", hf_r(T_DEPTH, 0.01), " mm", CUSTOM_NOTE,
-    IS_ROD ? str(" | Rod: Ø", 2 * ROD_RP, " × ", ROD_L, " mm, ", ROD_TL, " mm of thread on ", ROD_BOTH ? "both ends" : "one end",
+    IS_ROD ? str(" | Rod: Ø", hf_r(2 * ROD_RP, 0.01), " × ", ROD_L, " mm, ", ROD_TL, " mm of thread on ", ROD_BOTH ? "both ends" : "one end",
                  ROD_RP > R_BT + 0.05 ? " (the nut stops at the shoulder)" : "")
            : str(" | Head: ", head_type),
     (cell_washers > 0 ? str(" | Washer: ", washer_size == "fender" ? "fender " : washer_size == "custom" ? "custom " : "", "Ø", hf_r(W_OUT, 0.01), " × ", hf_r(W_T, 0.01), " mm, hole Ø", hf_r(W_HOLE, 0.01), W_SNUG ? " (snug on the printed bolt)" : " (standard)") : ""),
