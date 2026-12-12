@@ -399,6 +399,9 @@ const STD_SPECS = {
   "3/4-10": { s_hex: "5/8\" (15.88mm)", s_num: 15.875, b_hex: "1/2\" (12.70mm)", torx: "T60", ph: "PH4", af: "1-1/8\" (28.58mm)",af_num: 28.575, slot: "4.0 mm", nut_h: "16.3 mm (41/64\")" }
 };
 
+// The unit a number setting is stored in: inches when its name ends in _in (e.g. custom_diameter_in), otherwise mm
+function hfNativeUnit(name) { return /_in$/.test(String(name || "")) ? "in" : "mm"; }
+
 function isNumericCapableSelect(p) {
   if (p.type === "bool" || !p.options) return false;
   if (p.type === "number") return true;
@@ -505,8 +508,14 @@ function summarizeCurrentItem(genFilename, params) {
   if (custom) return custom;
   if (genFilename === "01_fasteners.scad") {
     const imp = params.unit_system === "imperial";
-    const t = imp ? String(params.size_imperial || "1/4-20").replace("/", "_").replace("#", "No") : params.size;
+    const custom = imp ? params.size_imperial === "custom" : params.size === "custom";
+    const t = custom ? (imp ? `${String(params.custom_diameter_in).replace(".", "p")}in` : `D${String(params.custom_diameter).replace(".", "p")}`)
+                     : imp ? String(params.size_imperial || "1/4-20").replace("/", "_").replace("#", "No") : params.size;
     const p = params.part;
+    if (p === "rod" || p === "rod_set") {
+      const rd = parseFloat(params.rod_diameter) > 0 ? `Rod${String(params.rod_diameter).replace(".", "p")}_` : "";
+      return `${rd}${t}_Threaded_Rod_${params.rod_length}mm_${params.rod_ends === "both" ? "2ends" : "1end"}` + (p === "rod_set" ? `_${params.nut_style || "hex"}_Nut` : "");
+    }
     const u = imp ? "" : "mm";
     const total = imp ? `${params.inch_length}in`.replace(/^0\./, ".").replace(".", "p") :
       (parseFloat(params.unthreaded_length) || 0) + (parseFloat(params.threaded_length) || 0);
@@ -915,8 +924,9 @@ function onGeneratorChange() {
             <span>Exact:</span>
             <input type="text" class="custom-num-input" data-custom-for="${p.name}" value="${fallbackVal}" placeholder="e.g. 87 or 7/8" oninput="onControlUpdated()">
             <select class="custom-unit-select" data-unit-for="${p.name}" onchange="onControlUpdated()" style="width:88px; padding:4px 5px; font-size:0.76rem;">
-              <option value="mm">mm</option>
-              <option value="in">in (SAE)</option>
+              ${hfNativeUnit(p.name) === "in"
+                ? `<option value="in">in</option><option value="mm">mm</option>`
+                : `<option value="mm">mm</option><option value="in">in (SAE)</option>`}
             </select>
             <span class="conv-hint" id="conv-hint-${p.name}" style="font-size:0.71rem; color:#10b981;"></span>
           </div>
@@ -968,6 +978,13 @@ function collectParams() {
       const unitSel = document.querySelector(`[data-unit-for="${p.name}"]`);
       const hintEl = document.getElementById(`conv-hint-${p.name}`);
       let txt = (customInp ? customInp.value : "1").trim();
+      // a typed unit wins over the unit menu: 7/8", 1-1/4 in, 22.2 mm
+      let typedUnit = null;
+      if (/(\"|''|in(ch(es)?)?)\s*$/i.test(txt)) typedUnit = "in";
+      else if (/mm\s*$/i.test(txt)) typedUnit = "mm";
+      txt = txt.replace(/\s*(\"|''|in(ch(es)?)?|mm)\s*$/i, "").trim();
+      const native = hfNativeUnit(p.name);
+      const unit = typedUnit || (unitSel ? unitSel.value : native);
 
       let num = 0;
       const mixedMatch = txt.match(/^(\d+)[\s\-]+(\d+)\/(\d+)$/);
@@ -981,12 +998,10 @@ function collectParams() {
       }
       if (isNaN(num)) num = 1;
 
-      if (unitSel && unitSel.value === "in") {
-        num = num * 25.4;
-        if (hintEl) hintEl.textContent = `= ${num.toFixed(2)} mm`;
-      } else {
-        if (hintEl) hintEl.textContent = `(${(num / 25.4).toFixed(3)}")`;
-      }
+      // convert to the setting's own unit (mm, or inches for a setting whose name ends in _in)
+      if (unit !== native) num = unit === "in" ? num * 25.4 : num / 25.4;
+      if (hintEl) hintEl.textContent = native === "in" ? `= ${num.toFixed(4)}" (${(num * 25.4).toFixed(2)} mm)`
+                                     : unit === "in" ? `= ${num.toFixed(2)} mm` : `(${(num / 25.4).toFixed(3)}")`;
       rawVal = String(num);
     } else if (p.ui === "slider") {
       const numBox = el.nextElementSibling;
@@ -1777,6 +1792,6 @@ window.addEventListener("DOMContentLoaded", () => {
 refreshKitRecipes();
 try { initThree(); } catch(e) { console.error(e); }
 </script>
-  <script src="/static/js/box_designer.js?v=2.4.1"></script>
+  <script src="/static/js/box_designer.js?v=2.5.0"></script>
 </body>
 </html>
