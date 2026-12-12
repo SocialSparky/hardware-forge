@@ -128,3 +128,7 @@ New part categories are single `.scad` files, so they're a great first contribut
 ## Releases
 
 See [CHANGELOG.md](CHANGELOG.md) for what's new in each version. Each release also publishes the Docker image to `ghcr.io/socialsparky/hardware-forge`. How releases are published is described in [RELEASING.md](RELEASING.md).
+
+## License
+
+[MIT](LICENSE): free to use, change and share, including in your own projects, as long as the copyright notice stays with it. The app uses [OpenSCAD](https://openscad.org) (GPL-2.0) and [BOSL2](https://github.com/BelfrySCAD/BOSL2) (BSD-2-Clause), which keep their own licenses. Parts you design and print with it are yours.

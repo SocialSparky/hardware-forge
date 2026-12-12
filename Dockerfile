@@ -38,7 +38,7 @@ COPY ./generators /generators
 
 LABEL org.opencontainers.image.source="https://github.com/SocialSparky/hardware-forge" \
       org.opencontainers.image.description="Self-hosted designer for 3D-printable hardware (OpenSCAD + BOSL2)" \
-      org.opencontainers.image.licenses="NOASSERTION"
+      org.opencontainers.image.licenses="MIT"
 
 EXPOSE 8095
 

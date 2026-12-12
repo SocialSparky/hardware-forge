@@ -2,7 +2,10 @@
 
 All notable changes to **Hardware Forge** are documented in this file.
 
-## [v1.7.5] - Unreleased
+## [v1.7.5] - 2026-12-12
+
+### Added
+- **MIT license** (`LICENSE`), so anyone can use, share and contribute.
 
 ### Fixed
 - **The generator check** now uses the same library path as the app, so it finds BOSL2 in the Docker image. When a generator fails, it also shows the end of OpenSCAD's output.
