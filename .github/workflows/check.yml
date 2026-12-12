@@ -23,4 +23,4 @@ jobs:
       - name: Render and check every generator
         run: |
           docker run --rm -v "$PWD:/repo" -w /repo hf-check sh -c \
-            "pip3 install -q --break-system-packages trimesh numpy scipy && python3 tools/check_generators.py --overhangs"
+            "pip3 install -q --break-system-packages trimesh numpy scipy networkx && python3 tools/check_generators.py --overhangs"

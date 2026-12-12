@@ -8,7 +8,7 @@ For each generator (default settings, plus any extra cases in tools/check_cases.
     steeper than 45° that aren't on the build plate, so you can spot parts that need supports
 
 Needs: OpenSCAD (the same nightly as the Dockerfile), BOSL2 on OpenSCAD's library path, and
-  pip install trimesh numpy scipy
+  pip install trimesh numpy scipy networkx
 
 Examples:
   python3 tools/check_generators.py                       # every generator, default settings

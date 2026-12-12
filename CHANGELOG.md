@@ -2,6 +2,11 @@
 
 All notable changes to **Hardware Forge** are documented in this file.
 
+## [v1.7.4] - 2026-12-12
+
+### Fixed
+- **The generator check on GitHub** was missing a Python package (networkx) and stopped before checking anything.
+
 ## [v1.7.3] - 2026-12-12
 
 ### Added

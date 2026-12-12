@@ -110,7 +110,7 @@ Fasteners & Shop Hardware · Motion & Mechanisms · Brackets, Clamps & Mounts ·
 ## Check your work
 
 ```bash
-pip install trimesh numpy scipy
+pip install trimesh numpy scipy networkx
 python3 tools/check_generators.py --only 35_your_file --overhangs
 ```
 
