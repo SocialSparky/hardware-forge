@@ -85,11 +85,16 @@ def main():
                     err = "empty model"
                 else:
                     mesh = trimesh.load(out, force="mesh")
-                    mesh.merge_vertices(digits_vertex=4)   # weld vertices that STL rounding split apart
                     if mesh.is_empty:
                         err = "empty model"
-                    elif not mesh.is_watertight:
-                        err = "not watertight"
+                    else:
+                        # OpenSCAD's manifold engine reports whether the solid is valid; trust that when it's
+                        # there (STL rounding can make a valid solid look open to trimesh), otherwise check the STL.
+                        m = re.search(r"Status:\s*(\w+)", log)
+                        if m and m.group(1) != "NoError":
+                            err = f"OpenSCAD reports an invalid solid ({m.group(1)})"
+                        elif not m and not mesh.is_watertight:
+                            err = "not watertight"
             pieces = len(mesh.split(only_watertight=False)) if mesh is not None and not mesh.is_empty else 0
             extra = f"  {overhang_area(mesh):8.1f} mm²" if args.overhangs and mesh is not None and not mesh.is_empty else ""
             print(f"{name[:58]:58} {'FAIL' if err else 'ok':10} {pieces:6d} {dt:5.0f}s{extra}" + (f"\n    {err}" if err else ""))
