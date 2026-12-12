@@ -2,7 +2,7 @@
 
 All notable changes to **Hardware Forge** are documented in this file.
 
-## [v1.9.0] - Unreleased
+## [v1.8.1] - 2026-12-12
 
 ### Added
 - **The version is shown in the page header** (next to the subtitle), linking to the changelog. It reads `app/VERSION`, which ends in `-dev` for code that's newer than the last release. There's also `/api/version`. A check on every pull request and before each release makes sure it matches the changelog.
