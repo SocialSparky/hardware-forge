@@ -98,7 +98,7 @@ washer_shape = "round";
 // Pin Head [round:Round Flat Head (Clevis Pin), none:Headless (Retainer at Both Ends)] @show_if(part=pin_clip|pin)
 pin_head = "round";
 
-// Axle Pin Grip Length (mm) — Space Between the Head and the Retainer [5:5 mm, 10:10 mm, 15:15 mm, 20:20 mm, 25:25 mm, 30:30 mm, 40:40 mm, 50:50 mm, 60:60 mm, 75:75 mm, 100:100 mm] @show_if(part=pin_clip|pin)
+// Axle Pin Grip Length (mm) — Space Between the Head and the Retainer [5:5 mm, 10:10 mm, 15:15 mm, 20:20 mm, 25:25 mm, 30:30 mm, 35:35 mm, 40:40 mm, 50:50 mm, 60:60 mm, 75:75 mm, 100:100 mm] @show_if(part=pin_clip|pin)
 pin_grip_length = 20;
 
 // How the Pin Is Held In [groove:Groove + Printed Snap-On Clip, cross_hole:Cross Hole for Filament / Cotter Pin / R-Clip (5 mm+ Pins)] @show_if(part=pin_clip|pin)

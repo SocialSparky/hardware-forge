@@ -83,10 +83,15 @@ function ensureDesignerCard() {
   return card;
 }
 
+// The settings panel: index.html renders it as #controls-container (older builds called it #params-container)
+function getParamsPanel() {
+  return document.getElementById("controls-container") || document.getElementById("params-container");
+}
+
 function ensureParamInputExists(paramName, defaultVal) {
   var el = document.querySelector('[data-param="' + paramName + '"]');
   if (!el) {
-    var cont = document.getElementById("params-container");
+    var cont = getParamsPanel();
     if (cont) {
       el = document.createElement("input");
       el.type = "hidden";
@@ -798,10 +803,10 @@ function renderWallBrace2D(card, vals) {
   card.style.display = "block";
   var n = function(k, d) { return VIS.num(vals, k, d); }, B = function(k) { return vals[k] === true || vals[k] === "true"; };
   var IN = vals.units === "inch", T = IN ? n("desk_thickness_in", 1) * 25.4 : n("desk_thickness", 25), GAP = IN ? n("wall_gap_in", 2.375) * 25.4 : n("wall_gap", 60);
-  var PAD = n("pad_thickness", 0), PADE = B("pad_desk_edge") ? PAD : 0, pre = n("preload", 0.5), wedge = (vals.clamp_lock || "wedge") === "wedge";
-  var ax = vals.axle || "pin16", bear = ax.indexOf("b608") === 0, R = n("wheel_od", 40) / 2, WW = bear ? Math.max(15, n("wheel_width", 15)) : n("wheel_width", 15);
-  var tpu = vals.tire === "tpu", AXD = ax === "pin16" ? 16 : ax === "pin20" ? 20 : ax === "b608_m8" ? 8 : 7.94, HOLE = AXD + n("axle_clear", 0.3);
-  var SLOT = bear ? WW + 3.4 : WW + 1, G = [20, 25, 30, 40, 50, 60, 75].filter(function(g) { return (g - SLOT) / 2 >= 8; })[0], TINE = (G - SLOT) / 2;
+  var PAD = 0, PADE = 0, surf = vals.wheel_surface || "sleeve", WP = (surf === "loop" || surf === "strap" || surf === "pad" || surf === "sleeve") ? n("wheel_pad", 2) : 0, SEAM = surf === "strap" ? WP : 0, pre = n("preload", 0.5), wedge = (vals.clamp_lock || "wedge") === "wedge";
+  var ax = vals.axle || "pin16", bear = ax.indexOf("b608") === 0, R = n("wheel_od", 40) / 2, WW = bear ? Math.max(15, n("wheel_width", 19)) : n("wheel_width", 19);
+  var tpu = surf === "tpu", AXD = ax === "pin16" ? 16 : ax === "pin20" ? 20 : ax === "b608_m8" ? 8 : 7.94, HOLE = AXD + n("axle_clear", 0.3);
+  var bulge = WP > 0 && surf !== "sleeve", SLOT = bear ? WW + 3.4 + (bulge ? 2 : 0) : WW + 2 * n("thrust_washer", 0.6) + 0.6 + (bulge ? 1 : 0), G = SLOT + 12, TINE = (G - SLOT) / 2;
   var BW = 12, TJ = 9, SHW = 4.3, JD = n("jaw_depth", 35), JTIP = PADE + JD, YT = T / 2 + PAD, YLEDGE = -T / 2 - PAD - 2, YTOP = YT + TJ;
   var bolts = { "M16": [16, 24, 14.8], "5/8-11": [15.875, 23.81, 13.89], "M20": [20, 30, 18], "3/4-10": [19.05, 28.58, 16.27] }, bs = vals.bolt_size || "M16", BT = bolts[bs] || bolts.M16;
   var NAF = BT[1] + 0.4, NH = BT[2] + 0.3, NAC = NAF / Math.cos(Math.PI / 6), PPH = 8, PPD = Math.round(BT[0] * 1.7);
@@ -809,8 +814,8 @@ function renderWallBrace2D(card, vals) {
   var WS = 0.1, WT0 = 3, WNOM = 15, yfl = function(z) { return -T / 2 - PAD - WT0 - WS * WNOM - WS * z; };
   var YBI = -T / 2 - PAD - PPH - 8, YBOT = wedge ? yfl(WC) - 8 : YBI - NH - 5;
   var BX = wedge ? 0 : Math.max(PADE + JD / 2 + 2, SHW + NAF / 2 + 3), JT = wedge ? JTIP : Math.max(JTIP, BX + NAF / 2 + 4);
-  var XWALL = PADE - GAP, XW = XWALL - pre + R, RC = R + 2.5, RA = RC + 6, LOBE = HOLE / 2 + 6, XARM = XWALL + 10;
-  var gapMin = 2 * R + 2.5 + 6 + PADE - pre, tooClose = -(XW + RC) < 6 - 0.01, lobeGap = XW - LOBE - XWALL;
+  var XWALL = PADE - GAP, XW = XWALL - pre + R + WP, RC = R + WP + SEAM + 2.5, RA = RC + 6, LOBE = HOLE / 2 + 6, XARM = Math.min(XWALL + 10, XW - LOBE);
+  var gapMin = (R + WP) + (R + WP + SEAM) + 2.5 + 6 + PADE - pre, tooClose = -(XW + RC) < 6 - 0.01, lobeGap = XARM - XWALL;
   var sc = 1, ox = 0, oy = 0, SW = 440, SH = 270, x0 = XWALL - 14, x1 = JT + 30, y0 = Math.min(YBOT, -RA) - (wedge ? 12 : 34), y1 = Math.max(YTOP, RA) + 22;
   sc = Math.min((SW - 20) / (x1 - x0), (SH - 20) / (y1 - y0)); ox = SW / 2 - (x0 + x1) / 2 * sc; oy = SH / 2 + (y0 + y1) / 2 * sc;
   var X = function(x) { return ox + x * sc; }, Y = function(y) { return oy - y * sc; };
@@ -830,7 +835,8 @@ function renderWallBrace2D(card, vals) {
   // the fork plates beside the slot, ghosted
   svg += Cc(XW, 0, LOBE, "none", ' stroke="#93c5fd" stroke-dasharray="3,2"') + '<line x1="' + X(XARM) + '" y1="' + Y(RA) + '" x2="' + X(XARM) + '" y2="' + Y(-RA) + '" stroke="#93c5fd" stroke-dasharray="3,2"/>';
   // wheel, tire, axle
-  svg += Cc(XW, 0, R, tpu ? "#111827" : "#334155") + (tpu ? Cc(XW, 0, R - Math.min(n("tire_thickness", 4), R - (bear ? 11.05 : AXD / 2 + 0.25) - 3), "#475569") : "");
+  if (WP > 0) svg += Cc(XW, 0, R + WP, "#f472b6");
+  svg += Cc(XW, 0, R, tpu ? "#111827" : "#334155") + (tpu ? Cc(XW, 0, R - Math.min(n("tire_thickness", 2), R - (bear ? 11.05 : AXD / 2 + 0.25) - 3), "#475569") : "");
   if (bear) svg += Cc(XW, 0, 11, "#94a3b8") + Cc(XW, 0, 6, "#cbd5e1");
   svg += Cc(XW, 0, AXD / 2, "#f59e0b");
   // lock: wedge (at mid travel) or bolt, nut and pad
@@ -848,7 +854,7 @@ function renderWallBrace2D(card, vals) {
   svg += VIS.dimH(X(XWALL), X(PADE), Y(ytop), "wall gap " + VIS.f1(GAP) + " mm (" + (GAP / 25.4).toFixed(2) + "\")", "#fcd34d");
   svg += VIS.dimH(X(PADE), X(JT), Y(Math.min(YBOT, -RA)) + 12, "jaw " + VIS.f1(JT - PADE) + " mm", "#93c5fd");
   svg += VIS.dimV(X(x1) - 6, Y(T / 2), Y(-T / 2), VIS.f1(T) + " mm", "#fde68a", "left");
-  svg += VIS.text(X(XW), Y(-R) + 12, "Ø" + 2 * R + (tpu ? " TPU" : ""), "#e2e8f0", "middle", 9);
+  svg += VIS.text(X(XW), Y(-R) + 12, "Ø" + 2 * R + (tpu ? " TPU band" : surf === "hard" ? " hard" : "") + (WP > 0 ? " + " + WP + (surf === "loop" ? " mm loop" : surf === "strap" ? " mm strap" : surf === "sleeve" ? " mm TPU sleeve" : " mm pad") : ""), "#e2e8f0", "middle", 9);
   svg += '</svg>';
   var warn = [];
   if (tooClose) warn.push("The wall gap is too small for this wheel: it needs at least " + VIS.f1(gapMin) + " mm (" + (gapMin / 25.4).toFixed(2) + "\"). Pick a smaller wheel.");
@@ -858,7 +864,7 @@ function renderWallBrace2D(card, vals) {
                      "A " + bs + " printed thumb bolt threads up through a captive nut (red) and presses a pad (purple) on the desk's underside.";
   card.innerHTML = VIS.title("Desk wall brace — side view, cut through the wheel slot") + svg +
     VIS.info("The axle sits on the desk's mid-plane (green line), so the wall pushes straight into the desk edge instead of prying the jaws open. The fork is a closed box around the wheel: plates either side (dashed) and walls above and below, which the slot ceiling bridges across when printing. " + lock +
-             (nsh > 0 ? " Green dashes: up to 4 mm of shims between the desk edge and the clamp push the wheel harder into the wall." : "")) +
+             (WP > 0 ? (surf === "loop" ? " Pink: the soft loop side of hook & loop tape wrapped around the wheel;" : surf === "strap" ? " Pink: a hook & loop strap wrapped around the wheel (the pocket leaves room for its double-thick overlap);" : surf === "sleeve" ? " Pink: a seamless TPU sleeve over the plain wheel;" : " Pink: the padding wrapped around the wheel;") + " the clamp is sized so the padded wheel meets the wall. No padding on hand? A " + WP + " mm shim makes up for it." : "") + (nsh > 0 ? " Green dashes: up to 4 mm of shims between the desk edge and the clamp push the wheel harder into the wall." : "")) +
     VIS.warn(warn) +
     (IN ? VIS.slider("Wall gap (in)", "wall_gap_in", 1.25, 10, 0.0625, n("wall_gap_in", 2.375), "#fcd34d") + VIS.slider("Desk thickness (in)", "desk_thickness_in", 0.375, 2.375, 0.0625, n("desk_thickness_in", 1), "#fde68a")
         : VIS.slider("Wall gap (mm)", "wall_gap", 30, 250, 0.5, GAP, "#fcd34d") + VIS.slider("Desk thickness (mm)", "desk_thickness", 10, 60, 0.1, T, "#fde68a"));
@@ -3504,7 +3510,7 @@ window.isRestoringPreset = false;
 
 function captureDomSnapshot() {
   var snap = { selects: {}, customs: {}, units: {}, checks: {}, texts: {} };
-  document.querySelectorAll("#params-container [data-param]").forEach(function(el) {
+  (getParamsPanel() || document).querySelectorAll("[data-param]").forEach(function(el) {
     var k = el.getAttribute("data-param");
     if (!k) return;
     if (el.tagName === "SELECT") {
@@ -3515,13 +3521,21 @@ function captureDomSnapshot() {
       snap.texts[k] = el.value;
     }
   });
-  document.querySelectorAll("#params-container [data-custom-for]").forEach(function(el) {
+  (getParamsPanel() || document).querySelectorAll("[data-custom-for]").forEach(function(el) {
     snap.customs[el.getAttribute("data-custom-for")] = el.value;
   });
-  document.querySelectorAll("#params-container [data-unit-for]").forEach(function(el) {
+  (getParamsPanel() || document).querySelectorAll("[data-unit-for]").forEach(function(el) {
     snap.units[el.getAttribute("data-unit-for")] = el.value;
   });
   return snap;
+}
+
+// A slider setting is a range bar plus a number box beside it, and collectParams reads the box.
+// Set both, and give the box the exact saved value (the bar rounds to its step: 57.6 would become 57.5).
+function setRestoredControl(el, val) {
+  el.value = String(val);
+  var box = el.nextElementSibling;
+  if (el.type === "range" && box && box.tagName === "INPUT" && box.type === "number") box.value = String(val);
 }
 
 function restoreDomSnapshot(snap, savedParams) {
@@ -3548,7 +3562,8 @@ function restoreDomSnapshot(snap, savedParams) {
     });
     Object.keys(snap.texts || {}).forEach(function(k) {
       var tEl = ensureParamInputExists(k, snap.texts[k]);
-      if (tEl && tEl.tagName !== "SELECT" && tEl.type !== "checkbox") tEl.value = snap.texts[k];
+      if (tEl && tEl.tagName !== "SELECT" && tEl.type !== "checkbox")
+        setRestoredControl(tEl, (savedParams && savedParams[k] !== undefined) ? savedParams[k] : snap.texts[k]);
     });
   }
 
@@ -3579,7 +3594,7 @@ function restoreDomSnapshot(snap, savedParams) {
     } else if (el.type === "checkbox") {
       el.checked = Boolean(val);
     } else {
-      el.value = String(val);
+      setRestoredControl(el, val);
     }
   });
 }

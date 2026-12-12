@@ -2,6 +2,33 @@
 
 All notable changes to **Hardware Forge** are documented in this file.
 
+## [v1.7.2] - 2026-12-12
+
+### Fixed
+- **Restoring a saved part brings back its slider settings again,** in every category. A slider is a range bar plus a number box, and the app reads the number box. Restore only set the bar, so the box kept the old value. On top of that, the restore helper shared its name with a printer-profile function further down the same file, which replaced it. Restore now sets both, and the box gets the exact saved value (the bar rounds to its step, so 57.6 would have become 57.5). Saving also snapshots the settings panel again: it had been looking for the panel under an old name and saved an empty snapshot.
+- **Desk Anti-Wobble Wall Brace: the fork's tip no longer prints in mid air.** The tip was rounded and reached past the ends of the walls above and below the wheel, so its edge of the slot-ceiling bridge had nothing under it. The fork now ends square, with those walls running the full length, so every bridge line is anchored at both ends.
+
+### Changed
+- **Desk Anti-Wobble Wall Brace: new defaults, proven on a real build:** a seamless 2 mm TPU sleeve over the wheel, 0.6 mm thrust washers (three 0.2 mm layers) and a dab of silicone grease on the pin. Together they make it nearly silent.
+- **Desk Anti-Wobble Wall Brace: a new Wheel Surface setting picks what rolls on the wall.**
+  - **The soft loop side of hook & loop tape, wrapped around the wheel.**
+  - **A thin TPU band:** the rim plus a separate tire, now from 2 mm thick.
+  - **Other padding:** felt or rubber tape.
+  - **Hard plastic,** marked for concrete or block walls only, since it marks and squeaks on drywall and paint.
+  - **A hook & loop strap** (one-wrap / cable-tie style). A strap overlaps its own end, so the wheel pocket leaves room for that double-thick overlap. Wrapped wheels also get a slot 2 mm wider, because the padding bulges past the wheel's edges.
+  - **A shim for wheels without padding:** the spec says how short the bare wheel falls and which shim restores the same press against the wall.
+  - **Padding Thickness** (1–5 mm, squeezed) replaces the old Pad on the Jaws setting. The clamp is sized so the padded wheel meets the wall, and the shopping list gives the tape width and length. The jaws now bear straight on the desk.
+  - The "padded where it touches the desk edge" option is gone, since the desk-edge shims already handle that.
+- **Wheel widths now match tape:** 12, 16 (5/8"), 19 (3/4", standard hook & loop, the new default) and 25 mm (1").
+- **Slimmer fork:** the plates beside the wheel are now 6 mm (they were at least 8 mm), since the box walls above and below the wheel carry the load. The fork is exactly the wheel slot plus the two plates, because the pin is now printed to match it. With the defaults (19 mm wheel, TPU sleeve, 0.6 mm washers) the fork is 32.8 mm wide, where it used to be 40 mm with 12 mm plates.
+
+### Added
+- **Desk Anti-Wobble Wall Brace: seamless TPU sleeve.** A new Wheel Surface choice: a TPU sleeve that stretches over the plain wheel. It's 2% smaller inside so it grips, and its inner lips hook the wheel's edge chamfers. It has no seam to catch the way a wrapped strap's overlap does. It's sized like wrapped padding of the same thickness, so a clamp made for 2 mm of padding takes a 2 mm sleeve, and it's no wider than the wheel. If Wheel Surface is set to wrapped padding (loop tape, strap or other padding) and you pick the TPU-only part, you now get a sleeve of that padding's thickness; it used to fall back to showing the clamp.
+- **Desk Anti-Wobble Wall Brace: thrust washer thickness setting** (0.6, 0.8, 1.0 or 1.2 mm; 0.6 is the default). A thinner washer fits a slot that printed a little tight.
+- **Desk Anti-Wobble Wall Brace: thrust washers.** With the printed pin, two thin printed washers ride on the pin, one on each side of the wheel. They keep the wheel centered, so its sides can't rub the fork and rumble; only the washers touch it, close to the axle. They print with the wheel and with the pin, and the fork leaves room for them. The 608 bearing option already had spacers on the inner races, so its wheel never touches the fork.
+- **Desk Anti-Wobble Wall Brace: the axle pin and its snap clip now print on the plate.** They used to be only a link to Fasteners. The pin is round so the wheel turns freely; flats like the Fasteners pin's could catch it. It prints standing on its tip. The clip groove's bearing wall faces up, and its other wall and the underside of the head are 45° cones. The head seats in a matching 45° countersink in the fork's top plate, and the grip length matches the fork. There's also a new Axle Pin + Snap Clip Only choice in Which Part(s) to Print. With 608 bearings there's no printed pin, because the bearings run on a metal bolt.
+- **Fasteners → Axle Pin:** a 35 mm grip length.
+
 ## [v1.7.1] - 2026-12-11
 
 ### Changed
