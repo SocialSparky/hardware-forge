@@ -1,17 +1,14 @@
 import subprocess, json, numpy as np, trimesh
 G = "generators/01_fasteners.scad"
-cases = {
-  "M16 acorn": {"part": "nut", "size": "M16", "nut_style": "acorn"},
-  "M8 acorn": {"part": "nut", "size": "M8", "nut_style": "acorn"},
-  "M3 acorn": {"part": "nut", "size": "M3", "nut_style": "acorn"},
-  "1/4-20 knurled acorn": {"part": "nut", "unit_system": "imperial", "nut_style": "knurled_acorn"},
-  "M24 iso acorn": {"part": "nut", "size": "M24", "nut_style": "acorn", "thread_type": "iso"},
-  "custom 64 acorn": {"part": "nut", "size": "custom", "custom_diameter": 64, "nut_style": "acorn"},
-  "M16 hex nut": {"part": "nut", "size": "M16"},
-  "M10 knurled nut": {"part": "nut", "size": "M10", "nut_style": "knurled"},
-  "rod_set": {"part": "rod_set", "size": "M16", "rod_diameter": 17.3, "nut_style": "acorn"},
-  "rod both split": {"part": "rod", "rod_ends": "both", "size": "custom", "custom_diameter": 12, "rod_diameter": 14},
-}
+cases = {}
+for sz in ["M3", "M4", "M5", "M6", "M8", "M10", "M12", "M14", "M16", "M20", "M24"]:
+    for st in ["acorn", "knurled_acorn"]:
+        for tt in ["print", "iso"]:
+            cases[f"{sz} {st} {tt}"] = {"part": "nut", "size": sz, "nut_style": st, "thread_type": tt}
+for sz in ["#4-40", "#6-32", "#8-32", "#10-24", "1/4-20", "5/16-18", "3/8-16", "7/16-14", "1/2-13", "5/8-11", "3/4-10"]:
+    cases[f"{sz} acorn print"] = {"part": "nut", "unit_system": "imperial", "size_imperial": sz, "nut_style": "acorn"}
+for cd in [1.6, 2, 2.5, 7, 9, 17.3, 30, 42, 100, 150]:
+    cases[f"custom {cd} acorn"] = {"part": "nut", "size": "custom", "custom_diameter": cd, "nut_style": "acorn"}
 for name, d in cases.items():
     cmd = ["openscad", "--backend=Manifold", "--export-format", "binstl", "-o", "/tmp/p.stl", G]
     for k, v in d.items():
@@ -20,7 +17,7 @@ for name, d in cases.items():
     m = trimesh.load("/tmp/p.stl", force="mesh")
     parts = sorted(m.split(only_watertight=False), key=lambda p: -abs(p.volume))
     tiny = [p for p in parts if abs(p.volume) < 0.01]
-    print(f"== {name}: {len(parts)} pieces ({len(tiny)} tiny), watertight {m.is_watertight}")
+    print(f"== {name}: {len(parts)} pieces ({len(tiny)} tiny), watertight {m.is_watertight}" + ("  <<<" if len(parts) > 1 else ""))
     for p in tiny[:3]:
         v = p.vertices
         print(f"   tiny faces {len(p.faces)} z {v[:,2].min():.3f}..{v[:,2].max():.3f} x {v[:,0].min():.3f}..{v[:,0].max():.3f} y {v[:,1].min():.3f}..{v[:,1].max():.3f}")
