@@ -88,6 +88,9 @@ def main():
             pieces = len(mesh.split(only_watertight=False)) if mesh is not None and not mesh.is_empty else 0
             extra = f"  {overhang_area(mesh):8.1f} mm²" if args.overhangs and mesh is not None and not mesh.is_empty else ""
             print(f"{name[:58]:58} {'FAIL' if err else 'ok':10} {pieces:6d} {dt:5.0f}s{extra}" + (f"\n    {err}" if err else ""))
+            if err and log:   # show the end of OpenSCAD's output, so the cause is visible in CI logs
+                for line in [l for l in log.strip().splitlines() if l.strip()][-6:]:
+                    print(f"    | {line[:200]}")
             for w in re.findall(r'\[SPEC\] WARNING:(.*?)"?\s*$', log, re.M):
                 print(f"    note: {w.replace(chr(92) + chr(34), chr(34)).strip()[:150]}")
             failures += bool(err)
