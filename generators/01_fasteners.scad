@@ -624,7 +624,8 @@ module acorn_nut() {
     }
     intersection() {
       translate([0, 0, -1]) thread_raw(Rn, H + re + 2);
-      translate([0, 0, -1]) rotate_extrude($fn = N) polygon([[0, 0], [re, 0], [re, H + 1], [0, H + 1 + re]]);
+      // the cone starts 0.3 mm below the body's top face: starting exactly on that plane left zero-size slivers
+      translate([0, 0, -1]) rotate_extrude($fn = N) polygon([[0, 0], [re, 0], [re, H + 0.7], [0, H + 0.7 + re]]);
     }
     if (chamfer_nut)
       translate([0, 0, -eps]) cylinder(r1 = Rn + 0.2, r2 = r0 - 0.01, h = c, $fn = N);
