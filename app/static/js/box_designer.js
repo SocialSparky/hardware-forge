@@ -3288,7 +3288,7 @@ function renderFastener2D(card, vals) {
       '<div style="display:flex; align-items:center; gap:6px; margin-bottom:4px;"><span style="font-size:0.72rem; color:#93c5fd; width:125px;">Grip Length: <strong>' + G + ' mm</strong></span><input type="range" min="3" max="100" step="1" value="' + G + '" style="flex:1; accent-color:#3b82f6;" oninput="setParamFromVisual(\'pin_grip_length\', this.value)"></div>';
   } else if (part === "nut" && acorn) {
     // acorn nut cross-section, as printed (dome up): thread through the body, then a 45° cone under the dome
-    var Rn = D / 2, re = Rn + 0.5, rd = vals.nut_style === "knurled_acorn" ? Math.max(12, 2.2 * D) / 2 - 0.6 : 0.475 * FS.S;
+    var Rn = D / 2, re = Rn + 0.5, rd = (vals.nut_style === "knurled_acorn" ? Math.max(12, 2.2 * D) / 2 - 0.6 : 0.475 * FS.S) - 0.15;
     var hN = FS.nutH, dhN = Math.max(rd * 0.85, 0.6 * D, re + Math.max(1.2, 0.12 * D)), Wn = 300, Hn = 150;
     var s2 = Math.min((Wn - 60) / (2 * Math.max(rd, FS.S / Math.sqrt(3))), (Hn - 30) / (hN + dhN)), cx = Wn / 2, by = Hn - 14;
     var Xn = function(r) { return cx + r * s2; }, Yn = function(z) { return by - z * s2; };

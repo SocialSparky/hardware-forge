@@ -575,7 +575,8 @@ NUT_OUTER_D = KNURLED_NUT ? KNURL_D + max(1.5, D * 0.22) : S / cos(30);   // acr
 RN_NUT      = (D + NUT_CL) / 2;
 // Acorn dome: a squashed half-sphere on the body's top edge. It's tall enough to keep a solid cap
 // (ACORN_WALL) over the 45° cone that closes the thread, so nothing inside needs supports.
-ACORN_RD    = KNURLED_NUT ? KNURL_D / 2 - 0.6 : 0.475 * S;
+// (0.15 mm inside the body's top edge: a dome base right on the edge left zero-size slivers along the chamfer)
+ACORN_RD    = (KNURLED_NUT ? KNURL_D / 2 - 0.6 : 0.475 * S) - 0.15;
 ACORN_WALL  = max(1.2, D * 0.12);
 ACORN_DH    = max(ACORN_RD * 0.85, D * 0.6, RN_NUT + 0.5 + ACORN_WALL);
 NUT_TOTAL_H = NUT_BODY_H + (ACORN ? ACORN_DH : 0);
