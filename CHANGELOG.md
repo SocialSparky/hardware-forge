@@ -2,7 +2,7 @@
 
 All notable changes to **Hardware Forge** are documented in this file.
 
-## [v1.8.0] - Unreleased
+## [v1.8.0] - 2026-12-12
 
 ### Added
 - **Fasteners: custom thread sizes, any diameter.** Metric Size and Inch Size now have a Custom Diameter choice, from 1 mm up to 300 mm (try 150 mm). Inch diameters can be typed as decimals or fractions (`7/8`, `1-1/4`, `1.25"`).
