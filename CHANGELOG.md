@@ -22,6 +22,9 @@ All notable changes to **Hardware Forge** are documented in this file.
 - **The optional tool on the plate no longer overlaps big bolts:** it sits below the bolt with room for its full size, and Tool Only places the wrench on the plate.
 - **Head Type** only shows for parts that have a head.
 
+### Fixed
+- **Fasteners: the printed Allen key lies flat.** Its short arm stood on a corner and dipped below the bed (by about an eighth of the key size), which lifted the whole key off the plate in the slicer. Both arms now lie on a flat.
+
 ## [v1.7.5] - 2026-12-12
 
 ### Added

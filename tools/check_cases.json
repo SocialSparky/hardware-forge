@@ -6,6 +6,8 @@
     "rod both ends, flat, custom 12 on 10": {"part": "rod", "rod_ends": "both", "bolt_style": "flat", "size": "custom", "custom_diameter": 12, "rod_diameter": 10, "rod_length": 80},
     "custom 64 mm knurled acorn nut": {"size": "custom", "custom_diameter": 64, "part": "nut", "nut_style": "knurled_acorn"},
     "inch custom 1-1/4 socket bolt + key": {"unit_system": "imperial", "size_imperial": "custom", "custom_diameter_in": 1.25, "head_type": "socket", "part": "bolt", "include_tool": true},
+    "rod 17.3 + M16 end, rod only": {"part": "rod", "size": "M16", "rod_diameter": 17.3, "rod_length": 120},
+    "M16 acorn nut only": {"part": "nut", "size": "M16", "nut_style": "acorn"},
     "custom 150 mm bolt + nut + washer": {"size": "custom", "custom_diameter": 150, "threaded_length": 100}},
   "03_wheels_pulleys": {"tire only": {"tire_parts": "tire"}, "GT2": {"wheel_type": "gt2"}},
   "31_cable_management": {"J-hook": {"item": "j_hook"}, "raceway": {"item": "raceway"}},

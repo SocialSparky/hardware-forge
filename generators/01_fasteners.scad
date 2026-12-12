@@ -683,11 +683,12 @@ module printable_allen_key(af_size) {
   difference() {
     union() {
       rotate([0, 90, 0]) rotate([0, 0, 30]) cylinder(r = k_rad, h = long_l, $fn = 6);
+      // both arms lie on a flat (the short arm isn't turned 30°: turned, it stood on a corner, below the bed)
       hull() {
         rotate([0, 90, 0]) rotate([0, 0, 30]) cylinder(r = k_rad, h = 1.0, $fn = 6);
-        rotate([90, 0, 0]) rotate([0, 0, 30]) cylinder(r = k_rad, h = 1.0, $fn = 6);
+        rotate([90, 0, 0]) cylinder(r = k_rad, h = 1.0, $fn = 6);
       }
-      rotate([90, 0, 0]) rotate([0, 0, 30]) cylinder(r = k_rad, h = short_l, $fn = 6);
+      rotate([90, 0, 0]) cylinder(r = k_rad, h = short_l, $fn = 6);
     }
 
     // Tactile Metric Sizing V-Notches along the +Y Side Edge
