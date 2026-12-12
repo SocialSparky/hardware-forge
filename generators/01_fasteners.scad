@@ -7,7 +7,7 @@
 // =====================================================================
 
 /* [1. Bolt & Fastener Style] */
-// Select Printing Style [split:Split & Fold Bolt (Two Halves Joined by Head Hinge — Strongest!), flat:Flat-Sided One-Piece Lying Bolt]
+// Select Printing Style [split:Split & Fold Bolt (Two Halves Joined by Head Hinge — Strongest!), flat:Flat-Sided One-Piece Lying Bolt, upright:Upright One-Piece Bolt (Stands on Its Head — Round, No Seams, Best for Big Bolts)]
 bolt_style = "split";
 
 // Which Part(s) to Generate [both:Bolt + Nut (+ Washers per Setting Below), full_set:Bolt + Nut + 2 Washers (One Each Side), bolt:Bolt Only, nut:Nut Only, washer:Washer Only, tool_only:Matching Installation Tool Only, rod:Threaded-End Rod Only (Plain Rod + Thread on One or Both Ends), rod_set:Threaded-End Rod + a Nut on Each Threaded End (+ Washers), pin_clip:Axle Pin + Retaining Clip (No Threads), pin:Axle Pin Only, clip:Retaining Clip Only]
@@ -316,11 +316,16 @@ L       = UL + TL;                            // total length under the head
 
 // Above 6 mm pitch the print thread switches to 45° flanks: the nut's thread ceiling then prints without
 // supports however big it gets (the usual steep flanks only work because the teeth are small).
-PROFILE45 = PRINT_THREAD && P > 6;
+// Upright bolts and rods always get the 45° print thread: standing up, the underside of every thread
+// turn is an overhang, and 45° prints without supports.
+UPRIGHT   = bolt_style == "upright";
+PROFILE45 = PRINT_THREAD && (P > 6 || UPRIGHT);
 T_DEPTH = PRINT_THREAD ? (PROFILE45 ? 0.33 * P : 0.45 * P) : 0.5413 * P;
 
 // Clearance: as before up to 24 mm; bigger prints get a little extra, because they shrink more in absolute terms
-AUTO_CL = max(0.15, min(0.6, 0.32 * P)) + (D > 24 ? 0.002 * (D - 24) : 0);
+// (45° flanks need less radial clearance than the steep ones for the same gap on the flanks: 0.2 P keeps
+// the same thread engagement as the usual 0.32 P does on the steep thread)
+AUTO_CL = max(0.15, min(0.6, (PROFILE45 ? 0.2 : 0.32) * P)) + (D > 24 ? 0.002 * (D - 24) : 0);
 BOLT_CL = clearance_mode == "auto" ? max(0, AUTO_CL + clearance_tweak) : bolt_clearance;
 NUT_CL  = clearance_mode == "auto" ? max(0, AUTO_CL + clearance_tweak) : nut_clearance;
 
@@ -386,15 +391,17 @@ module hex_body(s, h) {
   }
 }
 
-module knurled_body(d_k, h_k) {
+// on_bed: the grip ribs start on the bed (a nut, or an upright bolt's head) instead of 0.5 mm above it,
+// where their undersides hung in the air
+module knurled_body(d_k, h_k, on_bed = false) {
   union() {
     rotate_extrude($fn = N)
       polygon([[0, 0], [d_k/2 - 0.6, 0], [d_k/2, 0.6],
                [d_k/2, h_k - 0.6], [d_k/2 - 0.6, h_k], [0, h_k]]);
     for (a = [0 : 24 : 336])
       rotate([0, 0, a])
-      translate([d_k/2, 0, h_k/2])
-        cylinder(d = max(1.5, D * 0.22), h = h_k - 1.0, center = true, $fn = 16);
+      translate([d_k/2, 0, on_bed ? 0 : 0.5])
+        cylinder(d = max(1.5, D * 0.22), h = h_k - (on_bed ? 0.5 : 1.0), $fn = 16);
   }
 }
 
@@ -416,16 +423,19 @@ module bolt() {
       if (head_type == "hex") {
         hex_body(S, hh);
       } else if (head_type == "knurled") {
-        knurled_body(KNURL_D, hh);
+        knurled_body(KNURL_D, hh, UPRIGHT);
       } else {
         dh = 1.5 * D;
         difference() {
           rotate_extrude($fn = N)
             polygon([[0, 0], [dh/2 - 0.5, 0], [dh/2, 0.5],
                      [dh/2, hh - 0.5], [dh/2 - 0.5, hh], [0, hh]]);
+          // upright, the socket opens at the bed, so it ends in a hex point (49°) instead of a flat ceiling
+          kd = (KEY + socket_clearance) / cos(30);
+          sd = UPRIGHT ? max(0.3 * D, min(0.6 * D, hh - kd / 2 - 0.3)) : 0.6 * D;
           translate([0, 0, -eps])
-            cylinder(d = (KEY + socket_clearance) / cos(30),
-                     h = 0.6 * D + eps, $fn = 6);
+            cylinder(d = kd, h = sd + eps, $fn = 6);
+          if (UPRIGHT) translate([0, 0, sd]) cylinder(d1 = kd, d2 = 0, h = kd / 2, $fn = 6);
         }
       }
       if (TL < L)
@@ -463,9 +473,14 @@ ROD_RMAX = max(ROD_RP, R_BT);
 // edge chamfers on the plain part: a full one on a plain end, a small one on a shoulder, none where the thread is wider
 // (a shoulder chamfer stops halfway to the thread's crest, never exactly on it)
 function rod_end_ch(threaded) = threaded ? (ROD_RP > R_BT + 0.05 ? min(0.6, (ROD_RP - R_BT) / 2) : 0) : min(0.8, ROD_RP * 0.2);
-ROD_CB   = rod_end_ch(ROD_BOTH);
+// Upright with both ends threaded, the plain part's lower shoulder faces down: make it a 45° cone instead of a flat ledge
+// (the cone starts inside the thread core, so it doesn't hang over the thread groove either)
+ROD_CB   = UPRIGHT && ROD_BOTH && ROD_RP > R_BT + 0.15
+           ? min(ROD_RP - (R_BT - T_DEPTH - 0.2), ROD_Z1 - ROD_Z0 - rod_end_ch(true) - 0.5) : rod_end_ch(ROD_BOTH);
 ROD_CT   = rod_end_ch(true);
-ROD_INNER_CH = ROD_RP < R_BT - T_DEPTH;                         // thinner than the thread core: chamfer the thread's inner end
+// thinner than the thread core (or upright and thinner than the thread): chamfer the thread's inner end,
+// so the thread doesn't start with a flat ledge hanging over the thinner rod
+ROD_INNER_CH = ROD_RP < R_BT - T_DEPTH || (UPRIGHT && ROD_RP < R_BT - 0.05);
 
 module rod_round() {
   union() {
@@ -518,7 +533,8 @@ module rod_split() {
 }
 
 module rod_printed() {
-  if (bolt_style == "flat") rod_flat();
+  if (UPRIGHT) rod_round();                  // standing on its end
+  else if (bolt_style == "flat") rod_flat();
   else rod_split();
 }
 
@@ -567,7 +583,8 @@ module bolt_split() {
 }
 
 module bolt_printed() {
-  if (bolt_style == "flat") bolt_flat();
+  if (UPRIGHT) bolt();                       // standing on its head (a headless stud on its end)
+  else if (bolt_style == "flat") bolt_flat();
   else bolt_split();
 }
 
@@ -586,7 +603,7 @@ ACORN_DH    = max(ACORN_RD * 0.85, D * 0.6, RN_NUT + 0.5 + ACORN_WALL);
 NUT_TOTAL_H = NUT_BODY_H + (ACORN ? ACORN_DH : 0);
 
 module nut_body(h) {
-  if (KNURLED_NUT) knurled_body(KNURL_D, h); else hex_body(S, h);
+  if (KNURLED_NUT) knurled_body(KNURL_D, h, true); else hex_body(S, h);
 }
 
 module fastener_nut() {
@@ -838,10 +855,11 @@ module retaining_clip() {
 
 PIN_MODE = (part == "pin_clip" || part == "pin" || part == "clip");
 
-head_width = head_type == "socket" ? 1.5 * D : (head_type == "knurled" ? KNURL_D : (head_type == "none" ? D : S / cos(30)));
-LYING      = true;
-bolt_fx = IS_ROD ? ROD_L : (LYING ? BOLT_LEN : head_width);
-bolt_fy = IS_ROD ? (bolt_style == "split" ? 4 * ROD_RMAX + hinge_gap : 2 * ROD_RMAX)
+head_width = head_type == "socket" ? 1.5 * D : (head_type == "knurled" ? KNURL_D + max(1.5, D * 0.22) : (head_type == "none" ? D : S / cos(30)));
+LYING      = !UPRIGHT;
+bolt_fx = IS_ROD ? (LYING ? ROD_L : 2 * ROD_RMAX) : (LYING ? BOLT_LEN : head_width);
+bolt_fy = UPRIGHT ? bolt_fx
+        : IS_ROD ? (bolt_style == "split" ? 4 * ROD_RMAX + hinge_gap : 2 * ROD_RMAX)
                  : (bolt_style == "split" ? 4 * HALF_W + hinge_gap : 2 * HALF_W);
 nut_width  = NUT_OUTER_D;
 washer_width = W_OUT;
@@ -879,6 +897,17 @@ if (!PIN_MODE) echo(str("[SPEC] ", SIZE, PRINT_THREAD ? " (Print Thread" : (IMP 
     (ACORN && (part == "both" || part == "full_set" || part == "nut" || part == "rod_set"))
       ? str(" | Acorn nut: print dome-up; the thread is ", hf_r(NUT_BODY_H, 0.1), " mm deep, so the bolt end must stop within that") : ""));
 
+// Upright: no seam and fully round, but the layers run across the bolt, so it is weakest pulled along its length
+UP_THIN  = IS_ROD ? ROD_L / (2 * min(ROD_RP, R_BT)) : BOLT_LEN / D;
+if (UPRIGHT && cell_bolts > 0)
+  echo(str("[SPEC] Upright: prints standing on its ", IS_ROD ? "end" : head_type == "none" ? "end" : "head", ", one piece, no supports (45° thread flanks). ",
+           "The layers run across it, so it's weakest when pulled along its length: great for big bolts, clamping and covers; for small bolts under high load, Split & Fold is stronger."));
+if (UPRIGHT && cell_bolts > 0 && UP_THIN > 12)
+  echo(str("[SPEC] WARNING: Standing up it is ", hf_r(UP_THIN, 0.1), "× taller than it is thick: use a brim and slow down near the top, or print it lying (Split & Fold)."));
+if (UPRIGHT && !PRINT_THREAD && P > 2)
+  echo("[SPEC] WARNING: Upright, an ISO/UNC thread's 60° flanks overhang more than 45°; Print Thread uses 45° flanks and prints cleanly.");
+if (UPRIGHT && PRINT_THREAD && part == "nut")
+  echo("[SPEC] This nut has the 45° upright thread, to match bolts printed with Printing Style = Upright. For split or flat bolts, switch the style back.");
 if (IS_ROD && bolt_style == "split")
   echo(str("[SPEC] Split rod: fold the halves together and glue them (CA or epoxy); a nut on the thread clamps that end. Trim the hinge strip off once it's set."));
 if (IS_ROD && rod_diameter > 0 && ROD_RP < R_BT - T_DEPTH)
@@ -922,7 +951,7 @@ TOO_BIG  = [for (p = PIECES) if (!fits_straight(p) && !fits_diag(p)) p];
 DIAG     = [for (p = PIECES) if (!fits_straight(p) && fits_diag(p)) p];
 PLATE_X  = cols * cell_w_eff - spacing;
 PLATE_Y  = rows * cell_d_eff - spacing;
-TALLEST  = max(cell_nuts > 0 ? NUT_TOTAL_H : 0, cell_bolts > 0 ? (bolt_style == "split" ? max(HALF_W, ROD_RMAX) : max(FLAT_T, ROD_FLAT_T)) : 0);
+TALLEST  = max(cell_nuts > 0 ? NUT_TOTAL_H : 0, cell_bolts > 0 ? (UPRIGHT ? (IS_ROD ? ROD_L : BOLT_LEN) : bolt_style == "split" ? max(HALF_W, ROD_RMAX) : max(FLAT_T, ROD_FLAT_T)) : 0);
 // a split bolt or rod is two halves side by side; the flat style is half as wide
 FLAT_HINT = bolt_style == "split" ? let (fp = ["", bolt_fx, IS_ROD ? 2 * ROD_RMAX : 2 * HALF_W]) (fits_straight(fp) ? " Flat-Sided style is half as wide and fits." : "") : "";
 for (p = TOO_BIG)
@@ -947,7 +976,7 @@ module one_set() {
   } else if (part == "tool_only") {
     translate([TOOL_KEY ? 0 : wrench_head_r(S), 0, 0]) matching_tool();
   } else {
-    if (cell_bolts > 0) translate([LYING ? 0 : head_width / 2, 0, 0]) { if (IS_ROD) rod_printed(); else bolt_printed(); }
+    if (cell_bolts > 0) translate([LYING ? 0 : bolt_fx / 2, 0, 0]) { if (IS_ROD) rod_printed(); else bolt_printed(); }
     if (cell_nuts > 0) for (j = [0 : cell_nuts - 1])
       translate([cell_bolts * (bolt_fx + spacing) + nut_width / 2 + j * (nut_width + spacing), 0, 0])
         any_nut();
