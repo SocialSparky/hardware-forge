@@ -2,6 +2,15 @@
 
 All notable changes to **Hardware Forge** are documented in this file.
 
+## [v1.9.0] - Unreleased
+
+### Added
+- **Printer bed size in the printer profile.** 📏 Calibrate Printer has a new step: pick your printer, or enter a custom width × depth × height. The list has over 30 printers (some entries cover several models) from Bambu Lab, Prusa, Creality, Flashforge, Elegoo, Anycubic, Qidi, Sovol and Voron, with sizes from the makers' spec sheets. A to-scale top view of the bed shows whether the part on screen fits (green) or not (red). The bed is saved with the profile and shown in the profile menu.
+- **The bed in the 3D view.** The active profile's bed is drawn under the part, with a faint box for the build height. It turns red, with a warning above the dimensions, when the part is wider, deeper or taller than the bed.
+- **Parts are laid out to fit your bed.** When a generator's plate is bigger than your bed (like the desk brace's long row of pieces), the pieces are moved into columns, and onto extra plates if needed (one outline per plate in the view). A piece that's too long is turned 90°, or across the diagonal. Pieces keep their order, so the names in the .3MF still match. Layouts that already fit, and two-color parts, are left as designed.
+- **Kits fill your bed.** Arrange & Preview Full Kit on Bed packs rows as wide as your bed and starts another plate when one is full. The spec says how many plates it takes.
+- **Fasteners' Print Bed Size** now follows the profile's bed (its shorter side). Generators can use the new `@bed(w|d|h|min)` tag for this (CONTRIBUTING.md).
+
 ## [v1.8.1] - 2026-12-12
 
 ### Added

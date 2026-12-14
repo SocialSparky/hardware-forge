@@ -65,6 +65,7 @@ color_part = "all";                                    // not shown in the form
 - **Sliders:** `[min:step:max]`.
 - **`@show_if(key=a|b, other=c)`** shows the setting only when every condition matches.
 - **`@fit(snug)` or `@fit(free)`** makes a clearance follow the user's printer profile (from the calibration print).
+- **`@bed(w)`, `@bed(d)`, `@bed(h)` or `@bed(min)`** sets a number from the profile's build volume (width, depth, height, or the bed's shorter side).
 - Anything after `/* [Hidden] */` is internal.
 
 ### Messages back to the app
@@ -75,7 +76,7 @@ The app reads `echo()` lines that start with a tag:
 |---|---|
 | `[SPEC] text` | A line in the spec box under the preview. Use `  \|  ` between items. |
 | `[SPEC] WARNING: text` | Shown as a warning, for example when a size was capped or needs a check. |
-| `[PARTS] Base,Lid` | Names the separate bodies, ordered left to right, then front to back on the plate. Each becomes its own object in the .3MF. |
+| `[PARTS] Base,Lid` | Names the separate bodies, ordered left to right, then front to back on the plate. Each becomes its own object in the .3MF. When the plate is bigger than the user's bed, the app moves these bodies into columns (and extra plates) without changing that order, so you don't need to lay parts out for every bed size. Keep separate pieces from touching, and keep a lid and its base overlapping if they must stay together. |
 | `[BOM] qty\|item\|kind\|note\|generator\|k=v;k=v` | A shopping-list line. `kind` is `buy`, `included`, `buy_or_print` or `print`. The last two fields (optional) give a 🖨️ "Print it" link to another generator with those settings. |
 | `[COLORS] Base,Text` | Two-color part: the app renders with `color_part="Base"` and `"Text"` and assigns them to filaments 1 and 2. |
 
