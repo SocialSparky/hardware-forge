@@ -172,6 +172,11 @@
     padding: 10px 14px; border-radius: 6px; border: 1px solid #3b82f6;
     font-size: 0.82rem; color: #dbeafe; font-weight: 600; display: none; max-width: 65%;
   }
+  #bed-warning {
+    display: none; position: absolute; bottom: 58px; right: 16px; max-width: 420px; background: rgba(28,32,38,0.92);
+    padding: 7px 12px; border-radius: 6px; border: 1px solid var(--border); font-size: 0.76rem; text-align: right;
+  }
+  body.light #bed-warning { background: rgba(255,255,255,0.94); }
   #dimensions-box {
     position: absolute; bottom: 16px; right: 16px; background: rgba(28,32,38,0.92);
     padding: 10px 14px; border-radius: 6px; border: 1px solid var(--border);
@@ -363,6 +368,7 @@
     <button type="button" id="fit-view-btn" onclick="fitView(true)" title="Frame the whole part" style="margin-left:4px; padding:2px 8px; font-size:0.74rem; background:transparent; border:1px solid var(--border); border-radius:4px; color:#93c5fd; cursor:pointer;">⤢ Fit</button>
   </div>
   <div id="spec-banner"></div>
+  <div id="bed-warning"></div>
   <div id="dimensions-box">Dimensions: --</div>
 </div>
 
@@ -716,7 +722,8 @@ async function renderKitPlate() {
     items: kitCart,
     spacing: parseFloat(document.getElementById("kit-spacing").value) || 4.0,
     kit_name: kitBaseName(),
-    print_settings: printSettingsOn()
+    print_settings: printSettingsOn(),
+    bed: activeBed()
   };
 
   try {
@@ -731,6 +738,7 @@ async function renderKitPlate() {
 
     lastKitFilename = data.suggested_filename;
     window.hfFitNext = true;
+    window.hfBedInfo = { plates: data.plates || 1, arranged: (data.plates || 1) > 1 };
     loadSTLIntoViewer(data.preview_url);
     setStatus(`✅ Kit Ready (${data.total_parts} parts packed): ${lastKitFilename}`, "#10b981");
 
@@ -767,7 +775,8 @@ async function saveKitToLibrary() {
     items: kitCart,
     spacing: parseFloat(document.getElementById("kit-spacing").value) || 4.0,
     kit_name: kitBaseName(),
-    print_settings: printSettingsOn()
+    print_settings: printSettingsOn(),
+    bed: activeBed()
   };
   const res = await fetch("/api/save_kit_to_library", {
     method: "POST",
@@ -806,10 +815,62 @@ function fitView(force) {
   camera.updateProjectionMatrix();
   controls.update();
 }
+// ---------------------------------------------------------------------------
+// The printer's bed (from the active printer profile): outline on the floor and a faint box for the
+// build height. Layouts spread over several plates show one outline per plate. Turns red, with a
+// warning under the dimensions, when the part doesn't fit.
+// ---------------------------------------------------------------------------
+let bedGroup = null;
+const BED_MARGIN = 4, PLATE_GAP = 30;   // match main.py
+function drawBed(size, info) {
+  if (bedGroup) { scene.remove(bedGroup); bedGroup = null; }
+  const warn = document.getElementById("bed-warning");
+  if (warn) warn.style.display = "none";
+  const bed = (typeof activeBed === "function") ? activeBed() : {};
+  if (!bed.w || !size) return;
+  const plates = (info && info.plates) || 1;
+  const tooBig = (info && info.too_big) || 0;
+  const flatFit = plates > 1 ? !tooBig : (size.x <= bed.w && size.y <= bed.d);
+  const tooTall = size.z > bed.h;
+  const ok = flatFit && !tooTall;
+  const col = ok ? 0x3b82f6 : 0xef4444;
+  bedGroup = new THREE.Group();
+  for (let i = 0; i < plates; i++) {
+    // one plate: centred under the part; several: the layout starts in plate 1's corner
+    const x0 = plates > 1 ? -size.x / 2 - BED_MARGIN + i * (bed.w + PLATE_GAP) : -bed.w / 2;
+    const y0 = plates > 1 ? -size.y / 2 - BED_MARGIN : -bed.d / 2;
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(bed.w, bed.d),
+      new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.06, depthWrite: false, side: THREE.DoubleSide }));
+    floor.position.set(x0 + bed.w / 2, y0 + bed.d / 2, -0.05);
+    bedGroup.add(floor);
+    const box = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(bed.w, bed.d, bed.h)),
+      new THREE.LineBasicMaterial({ color: col, transparent: true, opacity: 0.18 }));
+    box.position.set(x0 + bed.w / 2, y0 + bed.d / 2, bed.h / 2);
+    bedGroup.add(box);
+    const rim = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(x0, y0, 0), new THREE.Vector3(x0 + bed.w, y0, 0), new THREE.Vector3(x0 + bed.w, y0 + bed.d, 0), new THREE.Vector3(x0, y0 + bed.d, 0)]),
+      new THREE.LineBasicMaterial({ color: col }));
+    bedGroup.add(rim);
+  }
+  scene.add(bedGroup);
+  if (!warn) return;
+  const msgs = [];
+  if (plates > 1) msgs.push(`📐 Spread over ${plates} plates of ${bed.w}×${bed.d} mm (each outline is one print).`);
+  else if (info && info.arranged) msgs.push(`📐 Pieces re-arranged to fit the ${bed.w}×${bed.d} mm bed.`);
+  if (!flatFit) msgs.push(plates > 1 ? `⚠️ ${tooBig} piece${tooBig > 1 ? "s are" : " is"} bigger than the bed even turned diagonally.`
+                                     : `⚠️ Bigger than the ${bed.w}×${bed.d} mm bed (${size.x.toFixed(0)}×${size.y.toFixed(0)} mm).`);
+  if (tooTall) msgs.push(`⚠️ Taller than the ${bed.h} mm build height (${size.z.toFixed(0)} mm).`);
+  if (msgs.length) {
+    warn.textContent = msgs.join("  ");
+    warn.style.color = ok ? "#93c5fd" : "#f87171";
+    warn.style.display = "block";
+  }
+}
 // the floor grid grows for big parts (10 mm squares up to 200 mm, then 50 mm squares)
 function updateGridForSize(size) {
   if (!scene || !sceneGrid) return;
-  const span = Math.max(size.x, size.y) * 1.3;
+  const bed = (typeof activeBed === "function") ? activeBed() : {};
+  const span = Math.max(size.x * 1.3, size.y * 1.3, (bed.w || 0) * 1.1, (bed.d || 0) * 1.1);
   const want = span <= 200 ? 200 : Math.ceil(span / 50) * 50;
   if (sceneGrid.userData.span === want) return;
   scene.remove(sceneGrid);
@@ -1119,7 +1180,8 @@ async function renderPart() {
   const payload = {
     generator: currentGenerator.filename,
     params: collectParams(),
-    custom_name: document.getElementById("custom-name").value
+    custom_name: document.getElementById("custom-name").value,
+    bed: activeBed()
   };
 
   try {
@@ -1139,6 +1201,7 @@ async function renderPart() {
     lastFilename = (friendly && friendly !== currentGenerator.filename.replace(".scad", ""))
       ? String(friendly).replace(/×/g, "x").replace(/[^A-Za-z0-9_\-.]+/g, "_").replace(/_+/g, "_") + (String(friendly).endsWith(".stl") ? "" : ".stl")
       : data.suggested_filename;
+    window.hfBedInfo = data.bed || null;
     const viewerReady = loadSTLIntoViewer(data.preview_url);
     setStatus(`✅ ${lastFilename}`, "#10b981");
     if (Array.isArray(data.colors) && data.colors.length > 1) {
@@ -1186,6 +1249,7 @@ function loadSTLIntoViewer(url) {
       `Dimensions: ${size.x.toFixed(2)} × ${size.y.toFixed(2)} × ${size.z.toFixed(2)} mm`;
     window.hfModelSize = size.clone();
     updateGridForSize(size);
+    drawBed(size, window.hfBedInfo);
     fitView(!!window.hfFitNext);
     window.hfFitNext = false;
     resolve();
@@ -1842,6 +1906,6 @@ window.addEventListener("DOMContentLoaded", () => {
 refreshKitRecipes();
 try { initThree(); } catch(e) { console.error(e); }
 </script>
-  <script src="/static/js/box_designer.js?v=2.5.1"></script>
+  <script src="/static/js/box_designer.js?v=2.6.0"></script>
 </body>
 </html>

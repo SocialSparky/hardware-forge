@@ -67,6 +67,7 @@ PARAM_NAME_RE = re.compile(r'^[A-Za-z_][A-Za-z0-9_]*$')
 GENERATOR_NAME_RE = re.compile(r'^[A-Za-z0-9_\-]+\.scad$')
 
 class RenderRequest(BaseModel):
+    bed: Dict[str, float] = {}      # active printer profile's bed, mm (empty = unknown)
     generator: str
     params: Dict[str, Any]
     custom_name: str = ""
@@ -79,6 +80,7 @@ class KitItem(BaseModel):
 
 class KitRequest(BaseModel):
     items: List[KitItem]
+    bed: Dict[str, float] = {}      # {"w", "d", "h"} from the active printer profile, mm (empty = unknown)
     spacing: float = 4.0
     kit_name: str = "Hardware_Kit"
     print_settings: bool = False    # embed recommended per-object OrcaSlicer settings in the .3MF
@@ -178,6 +180,13 @@ def parse_scad_parameters(filepath: Path):
                                 pass
                     full_comment = re.sub(r'@fit\(.*?\)', '', full_comment).strip()
 
+                # @bed(w|d|h|min): follows the printer profile's build volume (min = the bed's shorter side)
+                bed_tag = None
+                bed_match = re.search(r'@bed\((w|d|h|min)\)', full_comment)
+                if bed_match:
+                    bed_tag = bed_match.group(1)
+                    full_comment = re.sub(r'@bed\(.*?\)', '', full_comment).strip()
+
                 bracket_match = re.search(r'\[(.*?)\]', full_comment)
                 desc = re.sub(r'\[.*?\]', '', full_comment).strip(" -:")
                 label = desc if desc else name.replace("_", " ").title()
@@ -190,7 +199,8 @@ def parse_scad_parameters(filepath: Path):
                     "default": default,
                     "ui": "input",
                     "show_if": show_if,
-                    "fit": fit
+                    "fit": fit,
+                    "bed": bed_tag
                 }
 
                 if val_type == "bool":
@@ -298,7 +308,8 @@ class RenderSuperseded(Exception):
     pass
 
 
-def run_openscad_to_file(generator_name: str, params: Dict[str, Any], out_stl: Path, track_as_preview: bool = False):
+def run_openscad_to_file(generator_name: str, params: Dict[str, Any], out_stl: Path, track_as_preview: bool = False,
+                         bed: Dict[str, float] = None):
     """Renders to a private temp file, then moves it into place, so concurrent renders never share a file."""
     global _active_render_proc, _render_seq, _committed_seq
     scad_path = resolve_generator(generator_name)
@@ -326,6 +337,13 @@ def run_openscad_to_file(generator_name: str, params: Dict[str, Any], out_stl: P
             raise RenderSuperseded()
         if proc.returncode != 0 or not cmd_tmp.exists():
             raise HTTPException(status_code=500, detail=f"OpenSCAD Error:\n{stderr}")
+        bed_info = None
+        bed = parse_bed(bed)
+        # two-color parts are left as designed, so their per-color renders keep lining up
+        if bed and str(params.get("color_part", "all")) == "all" and "[COLORS]" not in (stdout + stderr):
+            new_tris, bed_info = arrange_on_bed(read_stl_triangles(cmd_tmp), *bed)
+            if new_tris is not None:
+                write_binary_stl(cmd_tmp, new_tris)
         if track_as_preview:
             with _render_lock:
                 if my_seq < _committed_seq:
@@ -334,7 +352,9 @@ def run_openscad_to_file(generator_name: str, params: Dict[str, Any], out_stl: P
                 _committed_seq = my_seq
         else:
             os.replace(cmd_tmp, out_stl)
-        return subprocess.CompletedProcess(cmd, proc.returncode, stdout, stderr)
+        done = subprocess.CompletedProcess(cmd, proc.returncode, stdout, stderr)
+        done.bed_info = bed_info
+        return done
     finally:
         if track_as_preview:
             with _render_lock:
@@ -647,6 +667,125 @@ def split_into_bodies(triangles):
     return bodies
 
 
+# ---------------------------------------------------------------------------
+# Fitting a render onto the printer's bed
+#   The browser sends the active profile's bed ({"w","d","h"} in mm) alongside the params. When a
+#   render's layout is bigger than the bed, its separate pieces (as split_into_bodies sees them: nested or
+#   overlapping pieces stay together) are packed into columns, left to right, then onto further "plates"
+#   to the right. Pieces keep their left-to-right, front-to-back order, so [PARTS] names still match. A
+#   piece that doesn't fit is turned 90°, or to whatever angle fits (long parts across the diagonal).
+# ---------------------------------------------------------------------------
+BED_MARGIN = 4.0    # kept clear around the edge of the bed
+BED_GAP = 6.0       # between pieces
+PLATE_GAP = 30.0    # between extra plates
+
+
+def _hull_2d(points):
+    pts = sorted(set((round(x, 3), round(y, 3)) for x, y in points))
+    if len(pts) <= 2:
+        return pts
+    def cross(o, a, b):
+        return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+    lower, upper = [], []
+    for p in pts:
+        while len(lower) >= 2 and cross(lower[-2], lower[-1], p) <= 0:
+            lower.pop()
+        lower.append(p)
+    for p in reversed(pts):
+        while len(upper) >= 2 and cross(upper[-2], upper[-1], p) <= 0:
+            upper.pop()
+        upper.append(p)
+    return lower[:-1] + upper[:-1]
+
+
+def _rot_dims(hull, deg):
+    c, s_ = math.cos(math.radians(deg)), math.sin(math.radians(deg))
+    xs = [x * c - y * s_ for x, y in hull]
+    ys = [x * s_ + y * c for x, y in hull]
+    return max(xs) - min(xs), max(ys) - min(ys)
+
+
+def _best_angle(hull, W, D):
+    """Angle (degrees) that fits the footprint inside W x D: 0 if it already fits, then 90, then the
+    smallest turn that fits. Returns (angle, fits)."""
+    for a in (0, 90):
+        w, d = _rot_dims(hull, a)
+        if w <= W and d <= D:
+            return a, True
+    best = None
+    for a in range(1, 180):
+        w, d = _rot_dims(hull, a)
+        if w <= W and d <= D:
+            return a, True
+        score = max(w / W, d / D)
+        if best is None or score < best[1]:
+            best = (a, score)
+    return best[0], False
+
+
+def _rotate_tris(tris, deg):
+    if deg % 360 == 0:
+        return tris
+    c, s_ = math.cos(math.radians(deg)), math.sin(math.radians(deg))
+    out = []
+    for n, vs in tris:
+        out.append(((n[0] * c - n[1] * s_, n[0] * s_ + n[1] * c, n[2]),
+                    [[x * c - y * s_, x * s_ + y * c, z] for x, y, z in vs]))
+    return out
+
+
+def arrange_on_bed(triangles, bed_w: float, bed_d: float, bed_h: float = 0.0):
+    """Returns (triangles, info). triangles is None when nothing had to change."""
+    info = {"bed": [bed_w, bed_d, bed_h], "arranged": False, "plates": 1, "too_big": 0, "too_tall": False}
+    if not triangles or bed_w < 40 or bed_d < 40:
+        return None, info
+    W, D = bed_w - 2 * BED_MARGIN, bed_d - 2 * BED_MARGIN
+    xs = [v[0] for _, vs in triangles for v in vs]
+    ys = [v[1] for _, vs in triangles for v in vs]
+    zs = [v[2] for _, vs in triangles for v in vs]
+    info["too_tall"] = bool(bed_h) and (max(zs) - min(zs)) > bed_h
+    if max(xs) - min(xs) <= W and max(ys) - min(ys) <= D:
+        return None, info                                   # already fits: leave the designed layout alone
+
+    pieces = []
+    for tris, _, _ in split_into_bodies(triangles):
+        hull = _hull_2d([(v[0], v[1]) for _, vs in tris for v in vs])
+        ang, fits = _best_angle(hull, W, D)
+        if not fits:
+            info["too_big"] += 1
+        t = _rotate_tris(tris, ang)
+        px = [v[0] for _, vs in t for v in vs]
+        py = [v[1] for _, vs in t for v in vs]
+        pieces.append((t, min(px), min(py), max(px) - min(px), max(py) - min(py)))
+
+    out, plate, col_x, y, col_w = [], 0, 0.0, 0.0, 0.0
+    for t, x0, y0, w, d in pieces:
+        if y > 0 and y + d > D:                              # column full: next column
+            col_x += col_w + BED_GAP
+            y, col_w = 0.0, 0.0
+        if col_x > 0 and col_x + w > W:                      # plate full: next plate, to the right
+            plate += 1
+            col_x, y, col_w = 0.0, 0.0, 0.0
+        ox = plate * (bed_w + PLATE_GAP) + col_x - x0        # left edges line up in a column
+        oy = y - y0
+        out.extend((n, [[vx + ox, vy + oy, vz] for vx, vy, vz in vs]) for n, vs in t)
+        y += d + BED_GAP
+        col_w = max(col_w, w)
+    info.update(arranged=True, plates=plate + 1)
+    return out, info
+
+
+def parse_bed(bed):
+    """{"w","d","h"} in mm from the browser -> (w, d, h), or None when no usable bed is set."""
+    if not bed:
+        return None
+    try:
+        w, d, h = float(bed.get("w") or 0), float(bed.get("d") or 0), float(bed.get("h") or 0)
+    except (TypeError, ValueError):
+        return None
+    return (w, d, h) if w >= 40 and d >= 40 else None
+
+
 def _echo_payload(line: str, tag: str):
     """The text of an  ECHO: "[TAG] ..."  line. Reads to the last quote, so inch marks (\\") inside survive."""
     m = re.search(r'ECHO:\s*"\[' + tag + r'\]\s*(.*)"\s*$', line.strip())
@@ -842,15 +981,16 @@ KIT_3MF_PATH = OUTPUT_DIR / "kit_multi_object.3mf"
 KIT_ZIP_PATH = OUTPUT_DIR / "kit_bundle.zip"
 
 
-def kit_signature(items: List[KitItem], spacing: float, print_settings: bool = False) -> str:
+def kit_signature(items: List[KitItem], spacing: float, print_settings: bool = False, bed=None) -> str:
     return json.dumps({"items": [i.model_dump() if hasattr(i, "model_dump") else i.dict() for i in items],
-                       "spacing": spacing, "print_settings": bool(print_settings)}, sort_keys=True)
+                       "spacing": spacing, "print_settings": bool(print_settings), "bed": bed or {}}, sort_keys=True)
 
 
 _last_kit_bom = []
+_last_kit_plates = 1
 
-def pack_kit_meshes(items: List[KitItem], spacing: float, print_settings: bool = False):
-    global _last_kit_signature, _last_kit_bom
+def pack_kit_meshes(items: List[KitItem], spacing: float, print_settings: bool = False, bed=None):
+    global _last_kit_signature, _last_kit_bom, _last_kit_plates
     # One kit build at a time, with every intermediate file in a private temp folder
     with _kit_lock, tempfile.TemporaryDirectory(dir=OUTPUT_DIR, prefix=".kit_") as tmp:
         tmp_dir = Path(tmp)
@@ -860,7 +1000,7 @@ def pack_kit_meshes(items: List[KitItem], spacing: float, print_settings: bool =
 
         for idx, item in enumerate(items):
             tmp_stl = tmp_dir / f"kit_item_{idx}.stl"
-            item_proc = run_openscad_to_file(item.generator, item.params, tmp_stl)
+            item_proc = run_openscad_to_file(item.generator, item.params, tmp_stl, bed=bed)
             raw_tris = read_stl_triangles(tmp_stl)
             item_colors = parse_colors(item_proc.stderr + "\n" + item_proc.stdout)
             if len(item_colors) > 1:
@@ -896,11 +1036,16 @@ def pack_kit_meshes(items: List[KitItem], spacing: float, print_settings: bool =
             math.sqrt(total_area) * 1.15
         )
 
+        bed_dims = parse_bed(bed)
+        if bed_dims:
+            # rows as wide as the bed; a full bed continues on another plate to the right
+            target_row_width = bed_dims[0] - 2 * BED_MARGIN
         placed_tris = []
         placed_objects_3mf = []
         curr_x = 0.0
         curr_y = 0.0
         row_depth = 0.0
+        plate = 0
 
         for inst in instances:
             w, d = inst["w"], inst["d"]
@@ -908,8 +1053,11 @@ def pack_kit_meshes(items: List[KitItem], spacing: float, print_settings: bool =
                 curr_x = 0.0
                 curr_y += row_depth + spacing
                 row_depth = 0.0
+            if bed_dims and curr_y > 0 and curr_y + d > bed_dims[1] - 2 * BED_MARGIN:
+                plate += 1
+                curr_x = curr_y = row_depth = 0.0
 
-            px = curr_x + (w / 2.0)
+            px = curr_x + (w / 2.0) + (plate * (bed_dims[0] + PLATE_GAP) if bed_dims else 0.0)
             py = curr_y + (d / 2.0)
 
             for n, verts in inst["tris"]:
@@ -958,7 +1106,8 @@ def pack_kit_meshes(items: List[KitItem], spacing: float, print_settings: bool =
         os.replace(tmp_kit_stl, KIT_STL_PATH)
         os.replace(tmp_kit_3mf, KIT_3MF_PATH)
         os.replace(tmp_zip, KIT_ZIP_PATH)
-        _last_kit_signature = kit_signature(items, spacing, print_settings)
+        _last_kit_signature = kit_signature(items, spacing, print_settings, bed)
+        _last_kit_plates = plate + 1
         _last_kit_bom = kit_bom
 
     return KIT_STL_PATH, KIT_3MF_PATH, KIT_ZIP_PATH, len(instances), (plate_x, plate_y, plate_z)
@@ -1056,7 +1205,7 @@ def get_logo(name: str):
 def render_model(req: RenderRequest):
     out_stl = OUTPUT_DIR / "preview.stl"
     try:
-        proc = run_openscad_to_file(req.generator, req.params, out_stl, track_as_preview=True)
+        proc = run_openscad_to_file(req.generator, req.params, out_stl, track_as_preview=True, bed=req.bed)
     except RenderSuperseded:
         # 409 tells the browser a newer render replaced this one; it ignores the response
         raise HTTPException(status_code=409, detail="Superseded by a newer render")
@@ -1084,6 +1233,7 @@ def render_model(req: RenderRequest):
         "specs": "  |  ".join(specs),
         "bom": bom,
         "colors": colors,
+        "bed": getattr(proc, "bed_info", None),
         "logs": proc.stderr
     }
 
@@ -1167,7 +1317,7 @@ def save_to_library(req: RenderRequest):
 def render_kit(req: KitRequest):
     if not req.items:
         raise HTTPException(status_code=400, detail="Kit cart is empty")
-    kit_stl, _, _, total_parts, dims = pack_kit_meshes(req.items, req.spacing, req.print_settings)
+    kit_stl, _, _, total_parts, dims = pack_kit_meshes(req.items, req.spacing, req.print_settings, req.bed)
     safe_name = re.sub(r'[^a-zA-Z0-9_\-]', '_', req.kit_name.strip() or "Hardware_Kit") + ".stl"
     return {
         "status": "ok",
@@ -1175,7 +1325,9 @@ def render_kit(req: KitRequest):
         "suggested_filename": safe_name,
         "total_parts": total_parts,
         "bom": _last_kit_bom,
+        "plates": _last_kit_plates,
         "specs": f"Combined Build Plate Kit: {total_parts} Total Parts ({len(req.items)} Unique Types)  |  Footprint: {dims[0]:.1f} × {dims[1]:.1f} × {dims[2]:.1f} mm"
+                 + (f"  |  {_last_kit_plates} plates" if _last_kit_plates > 1 else "")
     }
 
 @app.get("/api/kit_preview.stl")
@@ -1207,13 +1359,13 @@ def save_kit_to_library(req: KitRequest):
         raise HTTPException(status_code=400, detail="Kit cart is empty")
     # Reuse the last kit render when the cart hasn't changed, instead of rendering every part again
     with _kit_lock:
-        reuse = (_last_kit_signature == kit_signature(req.items, req.spacing, req.print_settings)
+        reuse = (_last_kit_signature == kit_signature(req.items, req.spacing, req.print_settings, req.bed)
                  and KIT_STL_PATH.exists() and KIT_3MF_PATH.exists() and KIT_ZIP_PATH.exists())
     if reuse:
         kit_stl, kit_3mf, zip_path = KIT_STL_PATH, KIT_3MF_PATH, KIT_ZIP_PATH
         total_parts = sum(max(1, i.qty) for i in req.items)
     else:
-        kit_stl, kit_3mf, zip_path, total_parts, _ = pack_kit_meshes(req.items, req.spacing, req.print_settings)
+        kit_stl, kit_3mf, zip_path, total_parts, _ = pack_kit_meshes(req.items, req.spacing, req.print_settings, req.bed)
     base_name = re.sub(r'[^a-zA-Z0-9_\-]', '_', req.kit_name.strip() or "Hardware_Kit")
     try:
         target_dir = LIBRARY_DIR / "Kits"
@@ -1419,6 +1571,16 @@ async def save_printer_profile(request: Request):
     profile = {"name": name, "snug": snug, "free": free,
                "notes": str(body.get("notes", "")).strip()[:200],
                "updated": time.strftime("%Y-%m-%d")}
+    # build volume (optional): printer model + bed width / depth / height in mm
+    try:
+        bw, bd, bh = (float(body.get(k) or 0) for k in ("bed_w", "bed_d", "bed_h"))
+    except (TypeError, ValueError):
+        raise HTTPException(status_code=400, detail="Bed size must be numbers in mm")
+    if bw or bd or bh:
+        if not (40 <= bw <= 2000 and 40 <= bd <= 2000 and 20 <= bh <= 2000):
+            raise HTTPException(status_code=400, detail="Bed size must be 40-2000 mm wide and deep, 20-2000 mm tall")
+        profile.update(bed_w=round(bw, 1), bed_d=round(bd, 1), bed_h=round(bh, 1),
+                       printer=str(body.get("printer", "")).strip()[:80])
     old_name = str(body.get("old_name", "")).strip()
     with _profiles_lock:
         data = _read_profiles()

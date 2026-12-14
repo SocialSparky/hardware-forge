@@ -9,7 +9,7 @@ It runs entirely offline in Docker. OpenSCAD (with the BOSL2 library) builds the
 ## Highlights
 
 - **34 part categories, grouped in the menu** (listed below). Nearly all have a live 2D drawing with sliders, and the parts are designed to print without supports.
-- **Fits your printer:** print the calibration test print once (📏 Calibrate Printer) and every clearance in the app follows your printer's snug and free fits. You can still override any of them.
+- **Fits your printer:** print the calibration test print once (📏 Calibrate Printer) and every clearance in the app follows your printer's snug and free fits. You can still override any of them. Pick your printer (or enter a custom bed size) and the 3D view shows the bed, warns when a part won't fit, and spreads long layouts and kits across the bed and extra plates.
 - **Metric and inch:** ISO metric (M3–M24) and UNC fasteners (#4-40 to 3/4"-10), plus any custom thread diameter from 1 to 300 mm (typed in mm, or in inches as decimals or fractions). Inch sizes throughout, and inches can be typed into any custom-size box.
 - **Text, icons and logos** on tags, knobs, lids, bins and labels: engraved, raised, or inlaid in a second color. Upload your own SVG logo.
 - **Two-color prints:** two-color parts export as .3MF files with Base and Text already assigned to filaments 1 and 2.

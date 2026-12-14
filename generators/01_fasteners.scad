@@ -152,7 +152,7 @@ quantity = 1;
 // Nuts per Bolt (per Threaded End on a Rod) [1:1 Nut, 2:2 Nuts (Nut + Jam Nut)]
 nuts_per_bolt = 1;
 
-// Print Bed Size (mm) — Only for the "Won't Fit" Warning [180:180 mm (Mini Printers), 220:220 mm (Ender 3 Class), 256:256 mm (Bambu X1 / P1 / A1), 300:300 mm, 350:350 mm]
+// Print Bed Size (mm) — Only for the "Won't Fit" Warning @bed(min) [180:180 mm (Mini Printers), 220:220 mm (Ender 3 Class), 256:256 mm (Bambu X1 / P1 / A1), 300:300 mm, 350:350 mm]
 bed_size = 256;
 
 /* [Hidden] */

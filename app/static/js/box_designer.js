@@ -4012,6 +4012,112 @@ var FIT_STEPS = [0.00, 0.05, 0.10, 0.15, 0.20, 0.25, 0.30, 0.40, 0.50];   // kee
 var FIT_BASELINE = { snug: 0.10, free: 0.20 };
 var printerProfiles = { active: null, profiles: {} };
 
+// ---- Build volume -------------------------------------------------------------
+// Printable width x depth x height in mm, from each maker's spec sheet (checked Dec 2026). Pick
+// "Custom" for anything not listed. Parts that don't fit are spread across the bed (and extra plates).
+var PRINTER_BEDS = [
+  ["Bambu Lab", [["A1 mini", 180, 180, 180], ["A1", 256, 256, 256], ["P1P / P1S", 256, 256, 256], ["P2S", 256, 256, 256],
+                 ["X1 Carbon / X1E", 256, 256, 256], ["H2D", 350, 320, 325], ["H2S", 340, 320, 340]]],
+  ["Prusa", [["MINI+", 180, 180, 180], ["MK4 / MK4S", 250, 210, 220], ["CORE One / One+", 250, 220, 270], ["XL", 360, 360, 360]]],
+  ["Creality", [["K1 / K1C", 220, 220, 250], ["K1 Max", 300, 300, 300], ["K2 Pro", 300, 300, 300], ["K2 Plus", 350, 350, 350],
+                ["Ender-3 V3 Plus", 300, 300, 330], ["Ender-5 Max", 400, 400, 400]]],
+  ["Flashforge", [["Adventurer 5M / 5M Pro", 220, 220, 220], ["Creator 5 / Creator 5 Pro", 256, 256, 256]]],
+  ["Elegoo", [["Centauri Carbon / Carbon 2", 256, 256, 256], ["Neptune 4 Max", 420, 420, 480]]],
+  ["Anycubic", [["Kobra S1", 250, 250, 250], ["Kobra S1 Max", 350, 350, 350], ["Kobra 3 Max", 420, 420, 500]]],
+  ["Qidi", [["Q2", 270, 270, 256], ["Plus4", 305, 305, 280], ["Plus5", 320, 320, 300]]],
+  ["Sovol", [["SV08", 350, 350, 345], ["SV08 Max", 500, 500, 500]]],
+  ["Voron", [["2.4 (250)", 250, 250, 250], ["2.4 (300)", 300, 300, 300], ["2.4 (350)", 350, 350, 350]]]
+];
+
+function printerBedLookup(name) {
+  for (var i = 0; i < PRINTER_BEDS.length; i++)
+    for (var j = 0; j < PRINTER_BEDS[i][1].length; j++) {
+      var m = PRINTER_BEDS[i][1][j];
+      if (PRINTER_BEDS[i][0] + " " + m[0] === name) return { w: m[1], d: m[2], h: m[3] };
+    }
+  return null;
+}
+
+// The active profile's build volume, sent with every render and kit ({} = not set: layouts stay as designed)
+function activeBed() {
+  var p = activePrinterProfile();
+  return (p && p.bed_w) ? { w: p.bed_w, d: p.bed_d, h: p.bed_h } : {};
+}
+
+function bedStepHtml(prof) {
+  var cur = prof && prof.bed_w ? prof.printer || "Custom" : "";
+  var opts = '<option value=""' + (cur ? "" : " selected") + '>— not set (layouts stay as designed) —</option>';
+  PRINTER_BEDS.forEach(function(g) {
+    opts += '<optgroup label="' + g[0] + '">';
+    g[1].forEach(function(m) {
+      var key = g[0] + " " + m[0];
+      opts += '<option value="' + escapeHtml(key) + '"' + (key === cur ? " selected" : "") + '>' + escapeHtml(m[0]) + ' — ' + m[1] + '×' + m[2] + '×' + m[3] + '</option>';
+    });
+    opts += '</optgroup>';
+  });
+  opts += '<option value="Custom"' + (cur === "Custom" || (cur && !printerBedLookup(cur)) ? " selected" : "") + '>Custom size…</option>';
+  var v = function(k, d) { return prof && prof[k] ? prof[k] : d; };
+  var inp = function(id, val, lbl) {
+    return '<label style="flex:1; display:flex; flex-direction:column; font-size:0.68rem; color:#a7f3d0;">' + lbl +
+      '<input id="' + id + '" type="number" min="40" max="2000" step="1" value="' + val + '" oninput="onBedCustomInput()"></label>';
+  };
+  return 'Pick your printer, so you can see how big a part is on its bed and long parts get spread out to fit.' +
+    '<div class="cal-row"><select id="fit-cal-printer" style="flex:1;" onchange="onBedPrinterChange()">' + opts + '</select></div>' +
+    '<div id="fit-cal-bed-dims" class="cal-row">' + inp("fit-cal-bed-w", v("bed_w", 256), "Width X (mm)") + inp("fit-cal-bed-d", v("bed_d", 256), "Depth Y (mm)") +
+      inp("fit-cal-bed-h", v("bed_h", 256), "Height Z (mm)") + '</div>' +
+    '<div id="fit-cal-bed-preview" style="margin-top:4px;"></div>';
+}
+
+function readBedInputs() {
+  var g = function(id) { return parseFloat((document.getElementById(id) || {}).value) || 0; };
+  return { w: g("fit-cal-bed-w"), d: g("fit-cal-bed-d"), h: g("fit-cal-bed-h") };
+}
+
+function onBedPrinterChange() {
+  var sel = document.getElementById("fit-cal-printer");
+  var b = printerBedLookup(sel.value);
+  if (b) {
+    document.getElementById("fit-cal-bed-w").value = b.w;
+    document.getElementById("fit-cal-bed-d").value = b.d;
+    document.getElementById("fit-cal-bed-h").value = b.h;
+  }
+  drawBedPreview();
+}
+
+function onBedCustomInput() {
+  var sel = document.getElementById("fit-cal-printer"), b = readBedInputs(), m = printerBedLookup(sel.value);
+  if (m && (m.w !== b.w || m.d !== b.d || m.h !== b.h)) sel.value = "Custom";   // typed sizes = custom printer
+  drawBedPreview();
+}
+
+// To-scale top view of the bed, with the part on screen drawn on it (red if it doesn't fit)
+function drawBedPreview() {
+  var out = document.getElementById("fit-cal-bed-preview"), sel = document.getElementById("fit-cal-printer");
+  var dims = document.getElementById("fit-cal-bed-dims");
+  if (!out || !sel) return;
+  if (!sel.value) { out.innerHTML = ""; dims.style.display = "none"; return; }
+  dims.style.display = "flex";
+  var b = readBedInputs();
+  if (b.w < 40 || b.d < 40 || b.h < 20) { out.innerHTML = '<span style="color:#f87171;">⚠️ Width and depth must be at least 40 mm.</span>'; return; }
+  var S = 150 / Math.max(b.w, b.d), W = b.w * S, D = b.d * S;
+  var svg = '<svg width="' + (W + 2) + '" height="' + (D + 2) + '" style="display:block; margin:0 auto;">' +
+    '<rect x="1" y="1" width="' + W + '" height="' + D + '" rx="3" fill="rgba(59,130,246,0.08)" stroke="#3b82f6"/>';
+  for (var gx = 50; gx < b.w; gx += 50) svg += '<line x1="' + (1 + gx * S) + '" y1="1" x2="' + (1 + gx * S) + '" y2="' + (1 + D) + '" stroke="rgba(59,130,246,0.25)"/>';
+  for (var gy = 50; gy < b.d; gy += 50) svg += '<line x1="1" y1="' + (1 + gy * S) + '" x2="' + (1 + W) + '" y2="' + (1 + gy * S) + '" stroke="rgba(59,130,246,0.25)"/>';
+  var note = "Grid squares are 50 mm.";
+  var m = window.hfModelSize;
+  if (m && m.x > 0) {
+    var fits = m.x <= b.w && m.y <= b.d && m.z <= b.h;
+    var pw = Math.min(m.x, b.w * 1.5) * S, pd = Math.min(m.y, b.d * 1.5) * S;
+    svg += '<rect x="' + (1 + (W - pw) / 2) + '" y="' + (1 + (D - pd) / 2) + '" width="' + pw + '" height="' + pd + '" fill="' + (fits ? "rgba(16,185,129,0.35)" : "rgba(239,68,68,0.35)") + '" stroke="' + (fits ? "#10b981" : "#ef4444") + '"/>';
+    note = (fits ? "✅ The part on screen fits" : "⚠️ The part on screen is bigger than this bed; separate pieces are spread out to fit when you render") +
+      " (" + m.x.toFixed(0) + "×" + m.y.toFixed(0) + "×" + m.z.toFixed(0) + " mm). " + note;
+  }
+  svg += '</svg>';
+  out.innerHTML = svg + '<div style="font-size:0.68rem; color:#94a3b8; text-align:center; margin-top:2px;">' + b.w + ' × ' + b.d + ' mm bed, ' + b.h + ' mm tall (' +
+    (b.w / 25.4).toFixed(1) + '″ × ' + (b.d / 25.4).toFixed(1) + '″ × ' + (b.h / 25.4).toFixed(1) + '″). ' + note + '</div>';
+}
+
 function activePrinterProfile() {
   return printerProfiles.active ? printerProfiles.profiles[printerProfiles.active] || null : null;
 }
@@ -4030,7 +4136,7 @@ function refreshPrinterProfileSelect() {
   var html = '<option value="">🖨️ No printer profile</option>';
   Object.keys(printerProfiles.profiles).sort().forEach(function(n) {
     var p = printerProfiles.profiles[n];
-    html += '<option value="' + escapeHtml(n) + '">🖨️ ' + escapeHtml(n) + ' — snug ' + p.snug.toFixed(2) + ' / free ' + p.free.toFixed(2) + '</option>';
+    html += '<option value="' + escapeHtml(n) + '">🖨️ ' + escapeHtml(n) + ' — snug ' + p.snug.toFixed(2) + ' / free ' + p.free.toFixed(2) + (p.bed_w ? ' — bed ' + p.bed_w + '×' + p.bed_d + '×' + p.bed_h : '') + '</option>';
   });
   sel.innerHTML = html;
   sel.value = printerProfiles.active || "";
@@ -4075,6 +4181,20 @@ function applyPrinterProfileToControls(rerender) {
   var prof = activePrinterProfile();
   var changed = false;
   currentGenerator.parameters.forEach(function(p) {
+    if (p.bed) {                                  // @bed(...) settings follow the profile's build volume
+      var bw = prof && prof.bed_w ? { w: prof.bed_w, d: prof.bed_d, h: prof.bed_h, min: Math.min(prof.bed_w, prof.bed_d) }[p.bed] : null;
+      setControlValue(p.name, bw || p.default);
+      var bwrap = document.getElementById("wrap-" + p.name), blabel = bwrap && bwrap.querySelector("label");
+      var bold = bwrap && bwrap.querySelector(".fit-badge");
+      if (bold) bold.remove();
+      if (bw && blabel) {
+        var bb = document.createElement("span");
+        bb.className = "fit-badge"; bb.textContent = "🖨️ " + prof.name;
+        bb.title = "Set from printer profile \"" + prof.name + "\" (" + (prof.printer || "custom bed") + "). Change it here to override for this part.";
+        blabel.appendChild(bb);
+      }
+      return;
+    }
     if (!p.fit) return;
     var wrap = document.getElementById("wrap-" + p.name);
     if (!wrap) return;
@@ -4093,7 +4213,8 @@ function applyPrinterProfileToControls(rerender) {
       label.appendChild(b);
     }
   });
-  if (changed && rerender && typeof onControlUpdated === "function") onControlUpdated();
+  // re-render even with no fit settings: the profile's bed size changes the layout and the bed drawn in the view
+  if (rerender && typeof onControlUpdated === "function") onControlUpdated();
 }
 
 async function setActivePrinterProfile(name) {
@@ -4162,15 +4283,17 @@ function openFitCalibration(editing) {
       '<div style="font-size:0.7rem; color:#94a3b8; margin:-2px 0 4px;">the tightest hole the peg stays in</div>' +
       '<div class="cal-row"><span>Free</span><select id="fit-cal-free" style="flex:1;" onchange="updateFitCalPreview()">' + fitStepOptions(free) + '</select></div>' +
       '<div style="font-size:0.7rem; color:#94a3b8; margin:-2px 0 0;">the first hole the peg spins freely in</div>') +
-    step(3, 'Name it and save.' +
+    step(3, bedStepHtml(prof)) +
+    step(4, 'Name it and save.' +
       '<div class="cal-row"><input id="fit-cal-name" type="text" style="flex:1;" maxlength="60" placeholder="e.g. P1S PLA" value="' + (prof ? escapeHtml(prof.name) : "") + '"></div>') +
-    step(4, 'Check it with real parts (optional): after saving, print the <strong>Fit-Check Kit</strong> — a knurled M8 bolt, nut and washer (tightened by hand, no tools) and a small print-in-place hinge, all made with this profile.') +
+    step(5, 'Check it with real parts (optional): after saving, print the <strong>Fit-Check Kit</strong> — a knurled M8 bolt, nut and washer (tightened by hand, no tools) and a small print-in-place hinge, all made with this profile.') +
     '<div id="fit-cal-preview" style="margin:4px 0 8px; font-size:0.72rem; color:#cbd5e1;"></div>' +
     '<div style="display:flex; gap:6px;"><button class="btn-success" style="flex:1; padding:6px;" onclick="saveFitCalibration(' + (prof ? "'" + escapeHtml(prof.name).replace(/'/g, "\\'") + "'" : "''") + ')">💾 Save Printer Profile</button>' +
     '<button class="btn-secondary" style="width:auto; padding:6px 10px;" onclick="closeFitCalibration()">Cancel</button></div>' +
     '<div style="font-size:0.68rem; color:#94a3b8; margin-top:6px;">Every clearance setting then follows this profile automatically (marked 🖨️). You can still change any of them for one part.</div>';
   panel.style.display = "block";
   updateFitCalPreview();
+  drawBedPreview();
 }
 
 function closeFitCalibration() {
@@ -4184,8 +4307,10 @@ async function saveFitCalibration(oldName) {
   var free = parseFloat(document.getElementById("fit-cal-free").value);
   if (!name) { setStatus("⚠️ Give the profile a name (e.g. P1S PLA)", "#f59e0b"); document.getElementById("fit-cal-name").focus(); return; }
   if (free <= snug) { setStatus("⚠️ The free hole has to be looser than the snug hole", "#f59e0b"); return; }
+  var printer = document.getElementById("fit-cal-printer").value, bed = printer ? readBedInputs() : { w: 0, d: 0, h: 0 };
   var res = await fetch("/api/printer_profiles", { method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ name: name, snug: snug, free: free, old_name: oldName || "", make_active: true }) });
+    body: JSON.stringify({ name: name, snug: snug, free: free, old_name: oldName || "", make_active: true,
+                           printer: printer, bed_w: bed.w, bed_d: bed.d, bed_h: bed.h }) });
   if (!res.ok) { var e = await res.json().catch(function() { return {}; }); setStatus("⚠️ " + (e.detail || "Couldn't save the profile"), "#f87171"); return; }
   printerProfiles = await res.json();
   refreshPrinterProfileSelect();
