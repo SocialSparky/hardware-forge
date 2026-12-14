@@ -2,7 +2,7 @@
 
 All notable changes to **Hardware Forge** are documented in this file.
 
-## [v1.9.0] - Unreleased
+## [v1.9.0] - 2026-12-14
 
 ### Added
 - **Printer bed size in the printer profile.** 📏 Calibrate Printer has a new step: pick your printer, or enter a custom width × depth × height. The list has over 30 printers (some entries cover several models) from Bambu Lab, Prusa, Creality, Flashforge, Elegoo, Anycubic, Qidi, Sovol and Voron, with sizes from the makers' spec sheets. A to-scale top view of the bed shows whether the part on screen fits (green) or not (red). The bed is saved with the profile and shown in the profile menu.
