@@ -8,7 +8,7 @@
 include <BOSL2/std.scad>
 
 /* [1. What to Make] */
-// Part [straight:Straight Section (Base + Lid), flat_elbow:Flat 90° Elbow (Turns Along the Wall), inside_elbow:Inside Corner 90° (Into a Corner / Wall to Ceiling), outside_elbow:Outside Corner 90° (Around a Corner), tee:Tee (Branch Off), cross:Cross (4-Way), coupling:Joint Cover (Hides a Seam), end_cap:End Cap, device_box:Device Box (Single Gang), strap:Strap / Clamp (Holds Raceway to the Wall)]
+// Part [straight:Straight Section (Base + Lid), flat_elbow:Flat Elbow — 90° or Any Angle (Turns Along the Wall), inside_elbow:Inside Corner 90° (Into a Corner / Wall to Ceiling), outside_elbow:Outside Corner 90° (Around a Corner), tee:Tee — 90° or Angled Wye (Branch Off), cross:Cross — 4-Way, Any Crossing Angle, coupling:Joint Cover (Hides a Seam), end_cap:End Cap, device_box:Device Box (Single Gang), strap:Strap / Clamp (Holds Raceway to the Wall)]
 item = "flat_elbow";
 
 /* [2. Raceway Size] */
@@ -21,7 +21,17 @@ race_h = 10;
 // Section Length (mm) [100:100 mm (4"), 150:150 mm (6"), 200:200 mm (8" — Default), 250:250 mm (10"), 300:300 mm (12")] @show_if(item=straight)
 race_len = 200;
 
-/* [3. Fitting Covers] */
+/* [3. Angles] */
+// Turn — How Much the Run Changes Direction (°) [15:15°, 22.5:22.5°, 30:30°, 45:45°, 60:60°, 90:90° (Default), 120:120° (Sharp)] @show_if(item=flat_elbow)
+turn_angle = 90;
+
+// Branch Angle — Between the Branch and the Run (°) [30:30°, 45:45° (Wye), 60:60°, 90:90° (Default)] @show_if(item=tee)
+branch_angle = 90;
+
+// Crossing Angle — Between the Two Runs (°) [30:30°, 45:45°, 60:60°, 90:90° (Default)] @show_if(item=cross)
+cross_angle = 90;
+
+/* [4. Fitting Covers] */
 // How Far the Cover Slides Over the Raceway (mm) [10:10 mm (3/8"), 15:15 mm (5/8" — Default), 20:20 mm (13/16"), 25:25 mm (1")] @show_if(item=flat_elbow|inside_elbow|outside_elbow|tee|cross|coupling|end_cap)
 overlap = 15;
 
@@ -31,18 +41,18 @@ end_exit = "none";
 // Cable Exit Size (mm) [6:6 mm (1/4"), 8:8 mm (5/16"), 10:10 mm (3/8" — Default), 13:13 mm (1/2"), 16:16 mm (5/8")] @show_if(item=end_cap, end_exit=end|top)
 exit_d = 10;
 
-/* [4. Device Box] */
+/* [5. Device Box] */
 // Box Depth — Off the Wall (mm) [32:32 mm (1-1/4"), 38:38 mm (1-1/2" — Default), 45:45 mm (1-3/4"), 54:54 mm (2-1/8")] @show_if(item=device_box)
 box_depth = 38;
 
 // Raceway Entries [bottom:Bottom, top:Top, bottom_top:Bottom + Top, left:Left, right:Right, left_right:Left + Right, all:All Four Sides, none:None] @show_if(item=device_box)
 box_entries = "bottom";
 
-/* [5. Strap] */
+/* [6. Strap] */
 // Strap Width — Along the Raceway (mm) [8:8 mm, 12:12 mm (Default), 16:16 mm, 20:20 mm] @show_if(item=strap)
 strap_w = 12;
 
-/* [6. Mounting] */
+/* [7. Mounting] */
 // How It Mounts [screws:Screws, adhesive:Adhesive Strip / Pad (No Holes)] @show_if(item=straight|flat_elbow|tee|cross)
 mount = "screws";
 
@@ -112,10 +122,15 @@ WI = WL + 2 * HC;  WO = WI + 2 * HT;    // hood inside / outside width
 HI = HL + HC;      HO = HI + HT;        // hood inside / outside height
 BD = HC + 0.5;                          // click bump depth (0.5 mm interference over the lid legs)
 EXIT = min(exit_d, WI - 4);
-ARMS = item == "flat_elbow" ? [0, 90] : item == "tee" ? [0, 90, 180] : item == "cross" ? [0, 90, 180, 270] :
+TURN = min(max(turn_angle, 5), 135);      // elbow: how much the run turns (90 = square corner)
+BRANCH = min(max(branch_angle, 20), 90);  // tee: branch to run (leans toward the first arm below 90°)
+XANG = min(max(cross_angle, 20), 90);     // cross: angle between the two runs
+ARMS = item == "flat_elbow" ? [0, 180 - TURN] : item == "tee" ? [0, BRANCH, 180] : item == "cross" ? [0, XANG, 180, 180 + XANG] :
        item == "coupling" ? [0, 180] : [0];
-// where the raceway stops, measured from the fitting's centre
-C0 = item == "coupling" ? 1 : item == "end_cap" ? (end_exit == "top" ? EXIT + 3 : 2) : WI / 2 + 3;
+GAP = item == "flat_elbow" ? 180 - TURN : item == "tee" ? BRANCH : item == "cross" ? XANG : 180;   // the tightest angle between two arms
+// where the raceway stops, measured from the fitting's centre: far enough out that neighbouring raceway ends clear each other
+C0 = item == "coupling" ? 1 : item == "end_cap" ? (end_exit == "top" ? EXIT + 3 : 2) :
+     max(WI / 2 + 3, (WI / 2) / tan(GAP / 2) + 2);
 ALEN = C0 + overlap;                    // cover arm length from the centre
 FLAT_BASE = item == "flat_elbow" || item == "tee" || item == "cross";
 
@@ -260,11 +275,13 @@ module race_strap() {
 }
 
 // ------------------------------------------------------------------ output
-CX_COVER = ALEN + WO / 2;
+// print layout: base on the left, cover (upside down) on the right, 6 mm apart whatever the arm angles
+COVER_MINX = min([for (a = ARMS) ALEN * cos(a)]) - WO / 2;
+BASE_MAXX = max(0, max([for (a = ARMS) C0 * cos(a)])) + RO;
 if (item == "straight") straight();
 else if (FLAT_BASE) {
-    translate([-(C0 + RO + 3), 0, 0]) flat_base();
-    translate([CX_COVER - WO / 2 + 3, 0, HO]) mirror([0, 0, 1]) flat_cover();
+    translate([-(BASE_MAXX + 3), 0, 0]) flat_base();
+    translate([3 - min(COVER_MINX, -WO / 2), 0, HO]) mirror([0, 0, 1]) flat_cover();
 }
 else if (item == "coupling" || item == "end_cap") translate([0, 0, HO]) mirror([0, 0, 1]) flat_cover();
 else if (item == "inside_elbow" || item == "outside_elbow") corner_print();
@@ -278,7 +295,7 @@ SIZE = str(race_w, " × ", race_h, " mm raceway (", to_in(race_w), " × ", to_in
 if (item == "straight")
     echo(str("[SPEC] Straight section, ", race_len, " mm (", to_in(race_len), "), ", SIZE, "  |  Base prints open side up, lid prints top-down; the lid snaps over the wall ridges"));
 if (FLAT_BASE)
-    echo(str("[SPEC] ", item == "flat_elbow" ? "Flat 90° elbow" : item == "tee" ? "Tee" : "Cross", " for ", SIZE,
+    echo(str("[SPEC] ", item == "flat_elbow" ? str("Flat ", TURN, "° elbow") : item == "tee" ? (BRANCH == 90 ? "Tee" : str(BRANCH, "° wye (angled tee)")) : str("Cross at ", XANG, "°"), " for ", SIZE,
              "  |  Cut the raceway ", r1(C0), " mm (", to_in(C0), ") from the centre of the turn; screw the base down, lay the wires, then press the cover on until it clicks under the lids  |  The cover prints top-down"));
 if (item == "coupling")
     echo(str("[SPEC] Joint cover for ", SIZE, "  |  Butt the two raceway ends together and press it over the seam; ", 2 * ALEN, " mm (", to_in(2 * ALEN), ") long  |  Prints top-down"));

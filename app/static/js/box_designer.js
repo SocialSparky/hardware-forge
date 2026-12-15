@@ -891,7 +891,11 @@ function renderRaceway2D(card, vals) {
   var RF = 1.8, RO = w / 2 + 1.6, RT = RF + h, LO = RO + 0.15, LT = 1.9, WL = 2 * (LO + LT), HL = RT + 1.6, LEGB = RT - 6;
   var HC = 0.35, HT = 1.8, WI = WL + 2 * HC, WO = WI + 2 * HT, HI = HL + HC, HO = HI + HT;
   var ee = vals.end_exit || "none", EX = Math.min(n("exit_d", 10), WI - 4);
-  var C0 = item === "coupling" ? 1 : item === "end_cap" ? (ee === "top" ? EX + 3 : 2) : WI / 2 + 3, ALEN = C0 + ov;
+  var clamp = function(v, a, b) { return Math.min(Math.max(v, a), b); };
+  var TURN = clamp(n("turn_angle", 90), 5, 135), BR = clamp(n("branch_angle", 90), 20, 90), XA = clamp(n("cross_angle", 90), 20, 90);
+  var arms = item === "flat_elbow" ? [0, 180 - TURN] : item === "tee" ? [0, BR, 180] : item === "cross" ? [0, XA, 180, 180 + XA] : item === "coupling" ? [0, 180] : [0];
+  var GAP = item === "flat_elbow" ? 180 - TURN : item === "tee" ? BR : item === "cross" ? XA : 180;
+  var C0 = item === "coupling" ? 1 : item === "end_cap" ? (ee === "top" ? EX + 3 : 2) : Math.max(WI / 2 + 3, (WI / 2) / Math.tan(GAP * Math.PI / 360) + 2), ALEN = C0 + ov;
   var flat = ["flat_elbow", "tee", "cross", "coupling", "end_cap"].indexOf(item) >= 0;
   var SW = 440, SH = 250, base = "#64748b", lid = "#94a3b8", cov = "rgba(59,130,246,0.55)", wallc = "#475569", dimc = "#fcd34d", cutc = "#f87171";
   // a panel maps mm (y up) into a box of the picture
@@ -922,9 +926,10 @@ function renderRaceway2D(card, vals) {
   // ---- right: the part
   var info = "", ttl = "", warn = [], B;
   if (flat) {
-    var arms = item === "flat_elbow" ? [0, 90] : item === "tee" ? [0, 90, 180] : item === "cross" ? [0, 90, 180, 270] : item === "coupling" ? [0, 180] : [0];
-    var reach = ALEN + 12, lo = function(a) { return arms.indexOf(a) >= 0 ? reach : WO / 2 + 2; };
-    B = panel(180, 22, 250, 200, -lo(180), -lo(270), lo(0), lo(90));
+    var reach = ALEN + 12, bx = [-WO / 2 - 2, -WO / 2 - 2, WO / 2 + 2, WO / 2 + 2];
+    arms.forEach(function(a) { var c = Math.cos(a * Math.PI / 180), sn = Math.sin(a * Math.PI / 180);
+      bx = [Math.min(bx[0], reach * c - 4), Math.min(bx[1], reach * sn - 4), Math.max(bx[2], reach * c + 4), Math.max(bx[3], reach * sn + 4)]; });
+    B = panel(180, 22, 250, 200, bx[0], bx[1] - 10, bx[2], bx[3]);
     var arm = function(a, x0, x1, half, fill, extra) {
       var c = Math.cos(a * Math.PI / 180), sn = Math.sin(a * Math.PI / 180);
       return B.poly([[x0, -half], [x1, -half], [x1, half], [x0, half]].map(function(q) { return [q[0] * c - q[1] * sn, q[0] * sn + q[1] * c]; }), fill, extra);
@@ -936,7 +941,11 @@ function renderRaceway2D(card, vals) {
     svg += '<line x1="' + B.X(C0).toFixed(1) + '" y1="' + B.Y(WO / 2 + 6).toFixed(1) + '" x2="' + B.X(C0).toFixed(1) + '" y2="' + B.Y(-WO / 2 - 6).toFixed(1) + '" stroke="' + cutc + '" stroke-dasharray="4 3"/>';
     svg += VIS.dimH(B.X(item === "end_cap" ? -WI / 2 : 0), B.X(C0), B.Y(-WO / 2) + 18, (item === "end_cap" ? VIS.f1(C0 + WI / 2) : VIS.f1(C0)) + " cut", cutc);
     svg += VIS.dimH(B.X(C0), B.X(ALEN), B.Y(WO / 2) - 8, VIS.f1(ov) + " over", "#93c5fd");
-    ttl = {flat_elbow: "Flat 90° elbow", tee: "Tee", cross: "Cross", coupling: "Joint cover", end_cap: "End cap"}[item] + " — front view (blue = cover)";
+    if (item === "flat_elbow" || item === "tee" || item === "cross") {
+      var am = (arms[0] + arms[1]) / 2 * Math.PI / 180, rr = C0 * 0.75;
+      svg += VIS.text(B.X(rr * Math.cos(am)), B.Y(rr * Math.sin(am)) + 4, (item === "flat_elbow" ? "turns " + VIS.f1(TURN) : VIS.f1(GAP)) + "°", "#fcd34d", "middle", 11);
+    }
+    ttl = {flat_elbow: "Flat " + VIS.f1(TURN) + "° elbow", tee: BR === 90 ? "Tee" : VIS.f1(BR) + "° wye", cross: "Cross at " + VIS.f1(XA) + "°", coupling: "Joint cover", end_cap: "End cap"}[item] + " — front view (blue = cover)";
     info = item === "coupling" ? "Butt the raceway ends together and press the cover over the seam until it clicks under the lids." :
            item === "end_cap" ? "Stop the raceway " + VIS.f1(C0 + WI / 2) + " mm short of the end and press the cap on." + (ee === "end" ? " The notch lets a cable turn into a hole in the wall." : ee === "top" ? " The hole lets a cable out the front." : "") :
            "Cut each raceway " + VIS.f1(C0) + " mm (" + (C0 / 25.4).toFixed(2) + "\") from the centre of the turn (red line). Screw the base down, lay the wires, press the cover on until it clicks under the lids.";
@@ -990,6 +999,9 @@ function renderRaceway2D(card, vals) {
     info = "Base prints open side up, lid top-down; the lid snaps over the ridges on the walls. Cut it to length with a fine saw.";
   }
   var sliders = VIS.slider("Inside width (mm)", "race_w", 10, 40, 1, w, "#93c5fd") + VIS.slider("Inside height (mm)", "race_h", 8, 20, 1, h, "#93c5fd");
+  if (item === "flat_elbow") sliders += VIS.slider("Turn (°)", "turn_angle", 5, 135, 2.5, TURN, "#fcd34d");
+  if (item === "tee") sliders += VIS.slider("Branch angle (°)", "branch_angle", 20, 90, 2.5, BR, "#fcd34d");
+  if (item === "cross") sliders += VIS.slider("Crossing angle (°)", "cross_angle", 20, 90, 2.5, XA, "#fcd34d");
   if (flat || item === "inside_elbow" || item === "outside_elbow") sliders += VIS.slider("Cover overlap (mm)", "overlap", 10, 25, 1, ov, "#93c5fd");
   card.innerHTML = VIS.title(ttl) + VIS.svgOpen(SW, SH) + svg + '</svg>' + VIS.info(info) + VIS.warn(warn) + sliders;
 }
