@@ -802,13 +802,16 @@ function fitDistance(size) {
 }
 function fitView(force) {
   if (!camera || !controls || !window.hfModelSize) return;
-  const size = window.hfModelSize, need = fitDistance(size);
+  // with a printer bed set, always frame the whole bed (every plate), so parts are seen at the same scale
+  const fb = window.hfFrameBox;
+  const size = fb ? fb.size : window.hfModelSize, need = fitDistance(size);
   const cur = camera.position.distanceTo(controls.target);
-  if (!force && cur > need * 0.7 && cur < need * 4) return;      // still a sensible view: leave it alone
+  // still a sensible view: leave it alone (with a bed shown, keep any zoom you chose until ⤢ Fit or a new category)
+  if (!force && (fb ? cur < need * 4 : (cur > need * 0.7 && cur < need * 4))) return;
   let dir = camera.position.clone().sub(controls.target);
   if (dir.length() < 1e-6) dir.set(55, -80, 55);
   dir.normalize();
-  controls.target.set(0, 0, size.z * 0.45);
+  controls.target.set(fb ? fb.cx : 0, fb ? fb.cy : 0, size.z * 0.45);
   camera.position.copy(controls.target).add(dir.multiplyScalar(need));
   camera.near = Math.max(0.05, need / 200);
   camera.far = Math.max(3000, need * 20);
@@ -824,11 +827,20 @@ let bedGroup = null;
 const BED_MARGIN = 4, PLATE_GAP = 30;   // match main.py
 function drawBed(size, info) {
   if (bedGroup) { scene.remove(bedGroup); bedGroup = null; }
+  window.hfFrameBox = null;
   const warn = document.getElementById("bed-warning");
   if (warn) warn.style.display = "none";
   const bed = (typeof activeBed === "function") ? activeBed() : {};
   if (!bed.w || !size) return;
   const plates = (info && info.plates) || 1;
+  {
+    // what the camera frames: every plate plus anything hanging off them, at the part's height
+    const px0 = plates > 1 ? -size.x / 2 - BED_MARGIN : -bed.w / 2;
+    const x0 = Math.min(px0, -size.x / 2), x1 = Math.max(px0 + plates * bed.w + (plates - 1) * PLATE_GAP, size.x / 2);
+    const py0 = plates > 1 ? -size.y / 2 - BED_MARGIN : -bed.d / 2;
+    const y0 = Math.min(py0, -size.y / 2), y1 = Math.max(py0 + bed.d, size.y / 2);
+    window.hfFrameBox = { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, size: new THREE.Vector3(x1 - x0, y1 - y0, size.z) };
+  }
   const tooBig = (info && info.too_big) || 0;
   const flatFit = plates > 1 ? !tooBig : (size.x <= bed.w && size.y <= bed.d);
   const tooTall = size.z > bed.h;
@@ -1906,6 +1918,6 @@ window.addEventListener("DOMContentLoaded", () => {
 refreshKitRecipes();
 try { initThree(); } catch(e) { console.error(e); }
 </script>
-  <script src="/static/js/box_designer.js?v=2.6.0"></script>
+  <script src="/static/js/box_designer.js?v=2.6.1"></script>
 </body>
 </html>

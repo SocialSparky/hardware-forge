@@ -2,6 +2,11 @@
 
 All notable changes to **Hardware Forge** are documented in this file.
 
+## [v1.9.1] - Unreleased
+
+### Changed
+- **The view starts at the size of your bed.** With a printer bed set, every part opens framed to the whole bed (all plates for multi-plate layouts), so parts are always seen at the same scale and you can tell their size at a glance. Re-renders keep any zoom you choose; ⤢ Fit or switching categories goes back to the whole bed, and so does changing printer profile.
+
 ## [v1.9.0] - 2026-12-14
 
 ### Added

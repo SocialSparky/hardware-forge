@@ -4214,6 +4214,7 @@ function applyPrinterProfileToControls(rerender) {
     }
   });
   // re-render even with no fit settings: the profile's bed size changes the layout and the bed drawn in the view
+  if (rerender) window.hfFitNext = true;        // a new bed: frame it
   if (rerender && typeof onControlUpdated === "function") onControlUpdated();
 }
 
