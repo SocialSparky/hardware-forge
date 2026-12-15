@@ -207,6 +207,8 @@ function updateMaster2DDesigner(forceReset) {
       renderApplianceKnob2D(card, vals);
     } else if (fname === "31_cable_management.scad") {
       renderCable2D(card, vals);
+    } else if (fname === "36_surface_raceway.scad") {
+      renderRaceway2D(card, vals);
     } else if (fname === "32_vbelt_pulleys.scad") {
       renderVBelt2D(card, vals);
     } else if (fname === "33_pegboard.scad") {
@@ -877,6 +879,121 @@ var CABLE_SIZES = { nm14_2: [9.45, 4.47, "#f1f5f9"], nm12_2: [10.72, 4.83, "#fac
   nm14_3: [12.14, 4.47, "#f1f5f9"], nm12_3: [13.31, 4.83, "#facc15"], nm10_3: [16.0, 5.59, "#fb923c"], cat5e: [5.3, 5.3, "#22d3ee"],
   cat6: [6.2, 6.2, "#22d3ee"], cat6a: [7.6, 7.6, "#22d3ee"], rg6: [6.9, 6.9, "#334155"], rg59: [6.1, 6.1, "#334155"], usb: [3.5, 3.5, "#e2e8f0"],
   cord18: [7.6, 7.6, "#334155"], cord16: [8.4, 8.4, "#f97316"], mc12: [12.7, 12.7, "#cbd5e1"] };
+// ============================================================================
+// Surface raceway & fittings: left, the raceway's cross-section (with the cover or strap over it);
+// right, the fitting from the front (flat fittings, box, strap) or from the side (corners).
+// ============================================================================
+function renderRaceway2D(card, vals) {
+  card.style.display = "block";
+  var n = function(k, d) { return VIS.num(vals, k, d); };
+  var item = vals.item || "flat_elbow", w = n("race_w", 16), h = n("race_h", 10), ov = n("overlap", 15), L = n("race_len", 200);
+  // same numbers as 36_surface_raceway.scad
+  var RF = 1.8, RO = w / 2 + 1.6, RT = RF + h, LO = RO + 0.15, LT = 1.9, WL = 2 * (LO + LT), HL = RT + 1.6, LEGB = RT - 6;
+  var HC = 0.35, HT = 1.8, WI = WL + 2 * HC, WO = WI + 2 * HT, HI = HL + HC, HO = HI + HT;
+  var ee = vals.end_exit || "none", EX = Math.min(n("exit_d", 10), WI - 4);
+  var C0 = item === "coupling" ? 1 : item === "end_cap" ? (ee === "top" ? EX + 3 : 2) : WI / 2 + 3, ALEN = C0 + ov;
+  var flat = ["flat_elbow", "tee", "cross", "coupling", "end_cap"].indexOf(item) >= 0;
+  var SW = 440, SH = 250, base = "#64748b", lid = "#94a3b8", cov = "rgba(59,130,246,0.55)", wallc = "#475569", dimc = "#fcd34d", cutc = "#f87171";
+  // a panel maps mm (y up) into a box of the picture
+  function panel(bx, by, bw, bh, x0, y0, x1, y1) {
+    var sc = Math.min(bw / (x1 - x0), bh / (y1 - y0)), ox = bx + bw / 2 - (x0 + x1) / 2 * sc, oy = by + bh / 2 + (y0 + y1) / 2 * sc;
+    var P = { sc: sc, X: function(x) { return ox + x * sc; }, Y: function(y) { return oy - y * sc; } };
+    P.R = function(x, y, rw, rh, fill, extra) { return '<rect x="' + P.X(x).toFixed(1) + '" y="' + P.Y(y + rh).toFixed(1) + '" width="' + (rw * sc).toFixed(1) + '" height="' + (rh * sc).toFixed(1) + '" fill="' + fill + '"' + (extra || "") + '/>'; };
+    P.poly = function(pts, fill, extra) { return VIS.poly(pts.map(function(q) { return [P.X(q[0]), P.Y(q[1])]; }), fill, extra); };
+    P.C = function(x, y, r, fill, extra) { return '<circle cx="' + P.X(x).toFixed(1) + '" cy="' + P.Y(y).toFixed(1) + '" r="' + (r * sc).toFixed(1) + '" fill="' + fill + '"' + (extra || "") + '/>'; };
+    return P;
+  }
+  // ---- left: cross-section, wall at the bottom
+  var halfW = Math.max(WO / 2, item === "strap" ? WI / 2 + 2.4 + n("screw_d", 4) + 7 : 0) + 2;
+  var A = panel(8, 34, 150, 170, -halfW, -3, halfW, HO + 3);
+  var svg = A.R(-halfW, -3, 2 * halfW, 3, wallc);
+  svg += A.poly([[-RO, 0], [RO, 0], [RO, RT], [w / 2, RT], [w / 2, RF], [-w / 2, RF], [-w / 2, RT], [-RO, RT]], base);
+  svg += A.poly([[-LO - LT, LEGB], [-LO, LEGB], [-LO, RT], [LO, RT], [LO, LEGB], [LO + LT, LEGB], [LO + LT, HL], [-LO - LT, HL]], lid);
+  if (flat || item === "inside_elbow" || item === "outside_elbow")
+    svg += A.poly([[-WO / 2, 0], [-WI / 2, 0], [-WI / 2, HI], [WI / 2, HI], [WI / 2, 0], [WO / 2, 0], [WO / 2, HO], [-WO / 2, HO]], cov) +
+           [-1, 1].map(function(sg) { return A.poly([[sg * WI / 2, LEGB - 2 * (HC + 0.5)], [sg * (WI / 2 - HC - 0.5), LEGB - HC - 0.5], [sg * WI / 2, LEGB]], "#3b82f6"); }).join("");
+  if (item === "strap") {
+    var SX = WI / 2 + 2.4, FL = n("screw_d", 4) + 7;
+    svg += A.poly([[-SX - FL, 0], [-WI / 2, 0], [-WI / 2, HI], [WI / 2, HI], [WI / 2, 0], [SX + FL, 0], [SX + FL, 3], [SX, 3], [SX, HI + 2.4], [-SX, HI + 2.4], [-SX, 3], [-SX - FL, 3]], cov);
+  }
+  if (item !== "strap") svg += VIS.dimH(A.X(-w / 2), A.X(w / 2), A.Y(RF) - 4, VIS.f1(w), dimc) + VIS.dimV(A.X(0), A.Y(RF), A.Y(RT), VIS.f1(h), dimc);
+  svg += VIS.dimH(A.X(-WL / 2), A.X(WL / 2), A.Y(HO) - 10, VIS.f1(WL) + " × " + VIS.f1(HL) + " outside", "#93c5fd");
+  svg += VIS.text(83, 228, "Section, wall at the bottom", "#94a3b8", "middle", 9);
+  // ---- right: the part
+  var info = "", ttl = "", warn = [], B;
+  if (flat) {
+    var arms = item === "flat_elbow" ? [0, 90] : item === "tee" ? [0, 90, 180] : item === "cross" ? [0, 90, 180, 270] : item === "coupling" ? [0, 180] : [0];
+    var reach = ALEN + 12, lo = function(a) { return arms.indexOf(a) >= 0 ? reach : WO / 2 + 2; };
+    B = panel(180, 22, 250, 200, -lo(180), -lo(270), lo(0), lo(90));
+    var arm = function(a, x0, x1, half, fill, extra) {
+      var c = Math.cos(a * Math.PI / 180), sn = Math.sin(a * Math.PI / 180);
+      return B.poly([[x0, -half], [x1, -half], [x1, half], [x0, half]].map(function(q) { return [q[0] * c - q[1] * sn, q[0] * sn + q[1] * c]; }), fill, extra);
+    };
+    arms.forEach(function(a) { svg += arm(a, C0, reach, WL / 2, lid) + arm(a, C0, reach, w / 2, base); });
+    svg += B.C(0, 0, WO / 2, cov);
+    arms.forEach(function(a) { svg += arm(a, 0, ALEN, WO / 2, cov); });
+    if (item === "end_cap" && ee === "top") svg += B.C((C0 - WI / 2) / 2, 0, EX / 2, "#0b1220", ' stroke="#f1f5f9" stroke-width="1"');
+    svg += '<line x1="' + B.X(C0).toFixed(1) + '" y1="' + B.Y(WO / 2 + 6).toFixed(1) + '" x2="' + B.X(C0).toFixed(1) + '" y2="' + B.Y(-WO / 2 - 6).toFixed(1) + '" stroke="' + cutc + '" stroke-dasharray="4 3"/>';
+    svg += VIS.dimH(B.X(item === "end_cap" ? -WI / 2 : 0), B.X(C0), B.Y(-WO / 2) + 18, (item === "end_cap" ? VIS.f1(C0 + WI / 2) : VIS.f1(C0)) + " cut", cutc);
+    svg += VIS.dimH(B.X(C0), B.X(ALEN), B.Y(WO / 2) - 8, VIS.f1(ov) + " over", "#93c5fd");
+    ttl = {flat_elbow: "Flat 90° elbow", tee: "Tee", cross: "Cross", coupling: "Joint cover", end_cap: "End cap"}[item] + " — front view (blue = cover)";
+    info = item === "coupling" ? "Butt the raceway ends together and press the cover over the seam until it clicks under the lids." :
+           item === "end_cap" ? "Stop the raceway " + VIS.f1(C0 + WI / 2) + " mm short of the end and press the cap on." + (ee === "end" ? " The notch lets a cable turn into a hole in the wall." : ee === "top" ? " The hole lets a cable out the front." : "") :
+           "Cut each raceway " + VIS.f1(C0) + " mm (" + (C0 / 25.4).toFixed(2) + "\") from the centre of the turn (red line). Screw the base down, lay the wires, press the cover on until it clicks under the lids.";
+  } else if (item === "inside_elbow" || item === "outside_elbow") {
+    var ins = item === "inside_elbow", CE = ins ? HI + 2 : 0, CK = CE + ov + HO, ext = ins ? CK + 10 : ov + 12;
+    B = ins ? panel(180, 22, 250, 200, -6, -6, ext, ext) : panel(180, 22, 250, 200, -ext, -ext, HO + 6, HO + 6);
+    // cover (outline ring), then the raceways inside it, then the walls
+    if (ins) svg += B.poly([[0, 0], [CK, 0], [CK - HO, HO], [HO, HO], [HO, CK - HO], [0, CK]], "#3b82f6") +
+                   B.poly([[0, 0], [CK + 1, 0], [CK + 1 - HI, HI], [HI, HI], [HI, CK + 1 - HI], [0, CK + 1]], "#0b1220") +
+                   B.R(CE, 0, ext - CE, HL, lid) + B.R(0, CE, HL, ext - CE, lid) + B.R(-6, -6, ext + 6, 6, wallc) + B.R(-6, -6, 6, ext + 6, wallc);
+    else {
+      var CHI = HI * 0.5, CHO = CHI + 2 * HT - Math.SQRT2 * HT;
+      svg += B.poly([[-ov, 0], [-ov, HO], [HO - CHO, HO], [HO, HO - CHO], [HO, -ov], [0, -ov], [0, 0]], "#3b82f6") +
+             B.poly([[-ov - 1, 0], [-ov - 1, HI], [HI - CHI, HI], [HI, HI - CHI], [HI, -ov - 1], [0, -ov - 1], [0, 0]], "#0b1220") +
+             B.R(-ext, 0, ext, HL, lid) + B.R(0, -ext, HL, ext, lid) + B.R(-ext, -ext, ext, ext, wallc);
+    }
+    svg += ins ? VIS.dimH(B.X(0), B.X(CE), B.Y(0) + 14, VIS.f1(CE) + " gap", cutc) : "";
+    ttl = (ins ? "Inside" : "Outside") + " corner — side view, through the raceway";
+    info = ins ? "Stop each raceway " + VIS.f1(CE) + " mm (" + (CE / 25.4).toFixed(2) + "\") from the other wall or the ceiling so the wires can turn, then press the cover on. Prints standing on its two arm ends, open side up (use a brim)."
+               : "Run each raceway right up to the corner, then press the cover on. Prints standing on its chamfered corner, open side up (use a brim).";
+  } else if (item === "device_box") {
+    var BO = [76, 120], BW = 5, ent = vals.box_entries || "bottom", dep = n("box_depth", 38);
+    B = panel(180, 22, 250, 200, -BO[0] / 2 - 18, -BO[1] / 2 - 18, BO[0] / 2 + 18, BO[1] / 2 + 18);
+    svg += B.R(-BO[0] / 2, -BO[1] / 2, BO[0], BO[1], "#2563eb") + B.R(-BO[0] / 2 + BW, -BO[1] / 2 + BW, BO[0] - 2 * BW, BO[1] - 2 * BW, "#1e293b");
+    svg += B.R(-34.925, -57.15, 69.85, 114.3, "none", ' stroke="#f1f5f9" stroke-dasharray="4 3"');
+    [-1, 1].forEach(function(sg) { svg += B.C(0, sg * 41.67, 4, "#3b82f6") + B.C(0, sg * 41.67, 1.4, "#0b1220"); });
+    var sides = {bottom: ["bottom"], top: ["top"], bottom_top: ["bottom", "top"], left: ["left"], right: ["right"], left_right: ["left", "right"], all: ["bottom", "top", "left", "right"], none: []}[ent] || [];
+    sides.forEach(function(sd) {
+      if (sd === "bottom" || sd === "top") svg += B.R(-WL / 2, (sd === "top" ? BO[1] / 2 : -BO[1] / 2 - 16), WL, 16, lid);
+      else svg += B.R((sd === "right" ? BO[0] / 2 : -BO[0] / 2 - 16), -WL / 2, 16, WL, lid);
+    });
+    svg += VIS.dimH(B.X(-BO[0] / 2), B.X(BO[0] / 2), B.Y(BO[1] / 2) - 6, "76 (3\")", "#93c5fd") + VIS.dimV(B.X(BO[0] / 2) + 6, B.Y(BO[1] / 2), B.Y(-BO[1] / 2), "120 (4.72\")", "#93c5fd");
+    var vol = (66 * 110 * (dep - 3) - 2 * Math.PI * 16 * (dep - 3)) / 16387.064;
+    ttl = "Device box — front view (dashed = standard wallplate)";
+    info = "About " + vol.toFixed(1) + " in³: " + Math.floor(vol / 2) + " × 14 AWG or " + Math.floor(vol / 2.25) + " × 12 AWG conductor volumes (a device counts as two). Device screws (6-32) go into the bosses 3-9/32\" apart. Prints back-down.";
+    warn.push("A printed box isn't a listed box: use it for low-voltage work unless your inspector accepts it.");
+  } else if (item === "strap") {
+    var sw = n("strap_w", 12), SX2 = WI / 2 + 2.4, FL2 = n("screw_d", 4) + 7, len2 = 70;
+    B = panel(180, 22, 250, 200, -len2 / 2, -SX2 - FL2 - 6, len2 / 2, SX2 + FL2 + 6);
+    svg += B.R(-len2 / 2, -WL / 2, len2, WL, lid) + B.R(-sw / 2, -SX2 - FL2, sw, 2 * (SX2 + FL2), cov);
+    [-1, 1].forEach(function(sg) { svg += B.C(0, sg * (SX2 + FL2 / 2), n("screw_d", 4) / 2 + 0.2, "#0b1220", ' stroke="#f1f5f9"'); });
+    ttl = "Strap — front view";
+    info = "Fits over the raceway with the lid on. Two screws; space straps every 300–450 mm (12–18\") on long runs. Prints standing on its edge.";
+  } else {
+    var len = Math.min(L, 300);
+    B = panel(180, 60, 250, 120, -6, -WL, len + 6, WL);
+    svg += B.R(0, -WL / 2, len, WL, lid);
+    for (var z = 25; z <= L - 20; z += 100) svg += B.C(z, 0, n("screw_d", 4) / 2 + 1, "#0b1220", ' stroke="#f1f5f9"');
+    svg += VIS.dimH(B.X(0), B.X(len), B.Y(WL / 2) - 8, L + " mm (" + (L / 25.4).toFixed(1) + "\")", "#93c5fd");
+    ttl = "Straight section — front view";
+    info = "Base prints open side up, lid top-down; the lid snaps over the ridges on the walls. Cut it to length with a fine saw.";
+  }
+  var sliders = VIS.slider("Inside width (mm)", "race_w", 10, 40, 1, w, "#93c5fd") + VIS.slider("Inside height (mm)", "race_h", 8, 20, 1, h, "#93c5fd");
+  if (flat || item === "inside_elbow" || item === "outside_elbow") sliders += VIS.slider("Cover overlap (mm)", "overlap", 10, 25, 1, ov, "#93c5fd");
+  card.innerHTML = VIS.title(ttl) + VIS.svgOpen(SW, SH) + svg + '</svg>' + VIS.info(info) + VIS.warn(warn) + sliders;
+}
+
 function renderCable2D(card, vals) {
   card.style.display = "block";
   var n = function(k, d) { return VIS.num(vals, k, d); };
