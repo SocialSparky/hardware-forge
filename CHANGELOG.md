@@ -2,7 +2,7 @@
 
 All notable changes to **Hardware Forge** are documented in this file.
 
-## [v1.10.0] - Unreleased
+## [v1.10.0] - 2026-12-15
 
 ### Added
 - **New category: QR Code Placards** (Labels, Gauges & Jigs). Two-color QR code signs made right in the app, no website needed:
