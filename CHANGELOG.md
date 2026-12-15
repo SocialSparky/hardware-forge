@@ -5,6 +5,11 @@ All notable changes to **Hardware Forge** are documented in this file.
 ## [v1.10.0] - Unreleased
 
 ### Added
+- **New category: QR Code Placards** (Labels, Gauges & Jigs). Two-color QR code signs made right in the app, no website needed:
+  - **What it holds:** a link, a Wi-Fi network (phones join it when scanned; special characters in the name or password are handled), plain text, a phone number, a text message or an email.
+  - **The code:** sized in mm, error correction L / M / Q / H, a standard or compact quiet zone, and the version picked for you. It warns when the squares are too small to print cleanly (under 1 mm, or under 1.5 mm for best scanning) or the text is too long.
+  - **The plate:** inlaid flush, face-down (glossy face, scans best), raised, or engraved for paint. A caption above or below, with an icon or your own logo, an optional border, rounded corners, and screw holes, a hang hole, an adhesive back or a separate desk stand. Holes stay outside the quiet zone.
+  - Codes are made by a new QR encoder library in OpenSCAD (generators/lib/hf_qr.scad: byte mode with UTF-8, versions 1–20, best mask by the standard penalty rules). It was checked cell for cell against the qrcode Python library, and printed codes were sliced and scanned back.
 - **New category: Surface Raceway & Fittings** (Electrical, Cable & Enclosures). The snap-on-lid raceway now has its own category with the fittings to go with it:
   - **Flat elbow, tee and cross, at any angle:** a screw-down base under the turn and a cover over it. The elbow turns 15° to 135° (quick picks 22.5°, 30°, 45°, 60°, 90°), the tee branches at 30° to 90° (a 45° wye), and the cross can cross at 30° to 90°. The raceway cut length grows on its own for tight angles, so the raceway ends never collide.
   - **Inside and outside corners** (wall to wall, or wall to ceiling): covers that print standing up, open side up, without supports.
@@ -14,6 +19,7 @@ All notable changes to **Hardware Forge** are documented in this file.
   - Covers slip over the raceway with the lid on and click under the edge of the lid; the raceway just butts up to them. Each fitting tells you where to cut the raceway. Every part uses the same profile as Cable Management's raceway, so raceway from either one fits, in all five sizes. The 2D drawing shows the cross-section with the cover over it, and the fitting from the front or side.
 
 ### Changed
+- **No secrets in file names.** Settings whose names say password, passphrase, secret or token are left out of downloaded file names.
 - **The view starts at the size of your bed.** With a printer bed set, every part opens framed to the whole bed (all plates for multi-plate layouts), so parts are always seen at the same scale and you can tell their size at a glance. Re-renders keep any zoom you choose; ⤢ Fit or switching categories goes back to the whole bed, and so does changing printer profile.
 
 ## [v1.9.0] - 2026-12-14
