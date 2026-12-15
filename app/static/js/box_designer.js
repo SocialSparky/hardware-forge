@@ -207,6 +207,8 @@ function updateMaster2DDesigner(forceReset) {
       renderApplianceKnob2D(card, vals);
     } else if (fname === "31_cable_management.scad") {
       renderCable2D(card, vals);
+    } else if (fname === "37_qr_placard.scad") {
+      renderQRPlacard2D(card, vals);
     } else if (fname === "36_surface_raceway.scad") {
       renderRaceway2D(card, vals);
     } else if (fname === "32_vbelt_pulleys.scad") {
@@ -879,6 +881,79 @@ var CABLE_SIZES = { nm14_2: [9.45, 4.47, "#f1f5f9"], nm12_2: [10.72, 4.83, "#fac
   nm14_3: [12.14, 4.47, "#f1f5f9"], nm12_3: [13.31, 4.83, "#facc15"], nm10_3: [16.0, 5.59, "#fb923c"], cat5e: [5.3, 5.3, "#22d3ee"],
   cat6: [6.2, 6.2, "#22d3ee"], cat6a: [7.6, 7.6, "#22d3ee"], rg6: [6.9, 6.9, "#334155"], rg59: [6.1, 6.1, "#334155"], usb: [3.5, 3.5, "#e2e8f0"],
   cord18: [7.6, 7.6, "#334155"], cord16: [8.4, 8.4, "#f97316"], mc12: [12.7, 12.7, "#cbd5e1"] };
+// ============================================================================
+// QR code placard: the plate to scale, where the code, caption and holes go, and the size of the squares.
+// The real code is made in OpenSCAD (lib/hf_qr.scad); this works out its version from the same capacities.
+// ============================================================================
+var QR_CAP = {L: [17, 32, 53, 78, 106, 134, 154, 192, 230, 271, 321, 367, 425, 458, 520, 586, 644, 718, 792, 858],
+              M: [14, 26, 42, 62, 84, 106, 122, 152, 180, 213, 251, 287, 331, 362, 412, 450, 504, 560, 624, 666],
+              Q: [11, 20, 32, 46, 60, 74, 86, 108, 130, 151, 177, 203, 241, 258, 292, 322, 364, 394, 442, 482],
+              H: [7, 14, 24, 34, 44, 58, 64, 84, 98, 119, 137, 155, 177, 194, 220, 250, 280, 310, 338, 382]};
+function qrPlacardPayload(v) {
+  var c = v.content || "wifi", esc = function(s) { return String(s || "").replace(/([\;,:"])/g, "\\$1"); };
+  var dig = function(s) { return String(s || "").replace(/[^+0-9]/g, ""); };
+  if (c === "url") { var u = v.qr_url || ""; return (u === "" || u.indexOf(":") >= 0) ? u : "https://" + u; }
+  if (c === "wifi") return "WIFI:T:" + (v.wifi_security || "WPA") + ";S:" + esc(v.wifi_ssid) + ";" +
+    ((v.wifi_security || "WPA") === "nopass" ? "" : "P:" + esc(v.wifi_password) + ";") + (v.wifi_hidden === "yes" ? "H:true;" : "") + ";";
+  if (c === "phone") return "tel:" + dig(v.phone_number);
+  if (c === "sms") return "SMSTO:" + dig(v.phone_number) + ":" + (v.sms_message || "");
+  if (c === "email") return "mailto:" + (v.email_address || "") + (v.email_subject ? "?subject=" + String(v.email_subject).replace(/ /g, "%20").replace(/&/g, "%26").replace(/\?/g, "%3F").replace(/#/g, "%23") : "");
+  return v.qr_text || "";
+}
+function renderQRPlacard2D(card, vals) {
+  card.style.display = "block";
+  var n = function(k, d) { return VIS.num(vals, k, d); };
+  var size = n("qr_size", 60), lvl = vals.qr_level || "M", quiet = n("quiet", 4), pt = n("plate_t", 3), cr = n("corner_r", 4);
+  var payload = qrPlacardPayload(vals), bytes = new TextEncoder().encode(payload).length;
+  var cap = QR_CAP[lvl] || QR_CAP.M, ver = 0;
+  for (var i = 0; i < 20; i++) if (bytes <= cap[i]) { ver = i + 1; break; }
+  var N = ver ? 17 + 4 * ver : 25, MS = size / N, QZ = quiet * MS;
+  var BW = vals.border === "bold" ? 1.8 : vals.border === "thin" ? 1.0 : 0, EM = BW > 0 ? BW + 2 : 2;
+  var mount = vals.mount || "holes2", HD = n("screw_d", 4) + 0.4, HS = HD + 5;
+  var top = ["holes2", "holes4", "hang"].indexOf(mount) >= 0, bot = mount === "holes4";
+  var caps = [vals.caption1 || "", vals.caption2 || ""].filter(function(x) { return x !== ""; });
+  var hasIcon = (vals.icon || "none") !== "none", hasCap = caps.length > 0 || hasIcon;
+  var W = size + 2 * QZ + 2 * EM, CH = hasCap ? Math.max(9, Math.min(30, size * (caps.length > 1 ? 0.3 : 0.2))) : 0;
+  var above = vals.caption_pos === "above";
+  var H = 2 * EM + (top ? HS : 0) + (bot ? HS : 0) + CH + 2 * QZ + size, Y0 = -H / 2 + EM + (bot ? HS : 0);
+  var CY = Y0 + (above ? 0 : CH) + QZ + size / 2, CAPY = above ? CY + size / 2 + QZ - 1 + CH / 2 : Y0 + CH / 2 + 1;
+  var SW = 420, SH = 300, sc = Math.min(250 / W, 250 / H), ox = 150, oy = 150;
+  var X = function(x) { return ox + x * sc; }, Y = function(y) { return oy - y * sc; };
+  var dark = "#0f172a", light = "#e2e8f0", svg = "";
+  svg += '<rect x="' + X(-W / 2) + '" y="' + Y(H / 2) + '" width="' + W * sc + '" height="' + H * sc + '" rx="' + Math.min(cr, W / 4) * sc + '" fill="' + light + '"/>';
+  if (BW > 0) svg += '<rect x="' + X(-W / 2 + 1.2 + BW / 2) + '" y="' + Y(H / 2 - 1.2 - BW / 2) + '" width="' + (W - 2.4 - BW) * sc + '" height="' + (H - 2.4 - BW) * sc +
+    '" rx="' + Math.max(0, Math.min(cr, W / 4) - 1.2) * sc + '" fill="none" stroke="' + dark + '" stroke-width="' + Math.max(1, BW * sc) + '"/>';
+  // the code: finders drawn for real, the data area as a pseudo-random pattern of squares (the real one is in the 3D view)
+  var cx0 = -size / 2, cy0 = CY + size / 2, sq = function(c, r, w, f) { return '<rect x="' + X(cx0 + c * MS).toFixed(1) + '" y="' + Y(cy0 - r * MS).toFixed(1) + '" width="' + (w * MS * sc).toFixed(2) + '" height="' + (w * MS * sc).toFixed(2) + '" fill="' + f + '"/>'; };
+  var seed = 7;
+  for (var r = 0; r < N; r++) for (var c = 0; c < N; c++) {
+    var inF = (r < 8 && c < 8) || (r < 8 && c >= N - 8) || (r >= N - 8 && c < 8);
+    seed = (seed * 1103515245 + 12345) % 2147483648;
+    if (!inF && (seed >> 16) % 2 === 0) svg += sq(c, r, 1, "#334155");
+  }
+  [[0, 0], [0, N - 7], [N - 7, 0]].forEach(function(p) { svg += sq(p[1], p[0], 7, dark) + sq(p[1] + 1, p[0] + 1, 5, light) + sq(p[1] + 2, p[0] + 2, 3, dark); });
+  if (hasCap) {
+    var capTxt = caps.length ? caps.join(" / ") : "(icon)";
+    svg += VIS.text(X(0), Y(CAPY) + 4, capTxt.length > 28 ? capTxt.slice(0, 27) + "…" : capTxt, dark, "middle", Math.max(8, Math.min(14, CH * sc * 0.45)));
+  }
+  var holes = mount === "hang" ? [[0, H / 2 - EM - HS / 2]] : [].concat(top ? [[-(W / 2 - EM - HD / 2 - 2), H / 2 - EM - HS / 2], [W / 2 - EM - HD / 2 - 2, H / 2 - EM - HS / 2]] : [],
+              bot ? [[-(W / 2 - EM - HD / 2 - 2), -H / 2 + EM + HS / 2], [W / 2 - EM - HD / 2 - 2, -H / 2 + EM + HS / 2]] : []);
+  holes.forEach(function(h) { svg += '<circle cx="' + X(h[0]) + '" cy="' + Y(h[1]) + '" r="' + HD / 2 * sc + '" fill="#0b1220"/>'; });
+  svg += VIS.dimH(X(-W / 2), X(W / 2), Y(H / 2) - 10, VIS.f1(W) + " (" + (W / 25.4).toFixed(2) + "\")", "#93c5fd");
+  svg += VIS.dimV(X(W / 2) + 10, Y(H / 2), Y(-H / 2), VIS.f1(H) + " (" + (H / 25.4).toFixed(2) + "\")", "#93c5fd");
+  svg += VIS.dimH(X(-size / 2), X(size / 2), Y(CY - size / 2) + 12, VIS.f1(size) + " code", "#fcd34d");
+  var info = ver ? "Version " + ver + " code, " + N + " × " + N + " squares of " + MS.toFixed(2) + " mm; " + bytes + " of " + cap[ver - 1] + " bytes at level " + lvl +
+                   ". Plate " + VIS.f1(W) + " × " + VIS.f1(H) + " × " + pt + " mm. The pattern here is only a stand-in: the real code is in the 3D view."
+                 : "Nothing fits yet.";
+  var warn = [];
+  if (!payload) warn.push("There's nothing to put in the code yet.");
+  else if (!ver) warn.push("Too much for a QR code (" + bytes + " bytes; the most at level " + lvl + " is " + cap[19] + "). Shorten it or lower the error correction.");
+  else if (MS < 1.0) warn.push("Squares of " + MS.toFixed(2) + " mm are too small to print cleanly: make the code bigger or shorten the text.");
+  else if (MS < 1.5) warn.push("Squares of " + MS.toFixed(2) + " mm should scan, but 1.5 mm or bigger is more reliable.");
+  var sliders = VIS.slider("Code size (mm)", "qr_size", 25, 200, 5, size, "#fcd34d");
+  card.innerHTML = VIS.title("QR placard — front view, to scale") + VIS.svgOpen(SW, SH) + svg + '</svg>' + VIS.info(info) + VIS.warn(warn) + sliders;
+}
+
 // ============================================================================
 // Surface raceway & fittings: left, the raceway's cross-section (with the cover or strap over it);
 // right, the fitting from the front (flat fittings, box, strap) or from the side (corners).

@@ -1166,13 +1166,18 @@ def list_generators():
             print(f"Error parsing {f.name}: {e}")
     return result
 
+SECRET_PARAM_RE = re.compile(r"password|passphrase|secret|token", re.I)
+
+
 def build_filename(gen_name: str, params: Dict[str, Any], custom_name: str = "") -> str:
     if custom_name.strip():
         safe = re.sub(r'[^a-zA-Z0-9_\-\.]', '_', custom_name.strip())
         return safe if safe.endswith(".stl") else f"{safe}.stl"
     base = re.sub(r'^\d+_', '', Path(gen_name).stem)
     summary_parts = [base]
-    for k, v in list(params.items())[:4]:
+    # never put secrets (a Wi-Fi password, say) in a file name: names end up in libraries, slicers and shares
+    shown = [(k, v) for k, v in params.items() if not SECRET_PARAM_RE.search(str(k))]
+    for k, v in shown[:4]:
         clean_v = str(v).replace("/", "-").replace(" ", "")
         summary_parts.append(f"{clean_v}")
     safe_summary = re.sub(r'[^a-zA-Z0-9_\-\.]', '_', "_".join(summary_parts))
