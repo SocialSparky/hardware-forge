@@ -16,6 +16,7 @@
     "custom 150 mm bolt + nut + washer": {"size": "custom", "custom_diameter": 150, "threaded_length": 100}},
   "03_wheels_pulleys": {"tire only": {"tire_parts": "tire"}, "GT2": {"wheel_type": "gt2"}},
   "31_cable_management": {"J-hook": {"item": "j_hook"}, "raceway": {"item": "raceway"}},
+  "36_surface_raceway": {"straight": {"item": "straight"}, "inside_elbow": {"item": "inside_elbow"}, "outside_elbow": {"item": "outside_elbow"}, "tee": {"item": "tee"}, "cross": {"item": "cross"}, "coupling": {"item": "coupling"}, "end_cap": {"item": "end_cap"}, "device_box": {"item": "device_box"}, "strap": {"item": "strap"}, "end cap, top exit": {"item": "end_cap", "end_exit": "top"}, "end cap, end notch": {"item": "end_cap", "end_exit": "end"}, "box all sides 40 mm": {"item": "device_box", "box_entries": "all", "race_w": 40, "race_h": 20, "box_depth": 54}, "elbow 40 x 20": {"item": "flat_elbow", "race_w": 40, "race_h": 20}, "inside corner 10 x 8, adhesive": {"item": "inside_elbow", "race_w": 10, "race_h": 8}},
   "33_pegboard": {"SKÅDIS bin": {"board": "skadis", "item": "bin"}, "rack": {"item": "rack"}},
   "34_gridfinity": {"baseplate": {"item": "baseplate", "grid_x": 3, "grid_y": 2}}
 }

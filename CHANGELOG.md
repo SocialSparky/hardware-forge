@@ -2,7 +2,16 @@
 
 All notable changes to **Hardware Forge** are documented in this file.
 
-## [v1.9.1] - Unreleased
+## [v1.10.0] - Unreleased
+
+### Added
+- **New category: Surface Raceway & Fittings** (Electrical, Cable & Enclosures). The snap-on-lid raceway now has its own category with the fittings to go with it:
+  - **Flat 90° elbow, tee and cross:** a screw-down base under the turn and a cover over it.
+  - **Inside and outside corners** (wall to wall, or wall to ceiling): covers that print standing up, open side up, without supports.
+  - **Joint cover** to hide a seam, and an **end cap** that's closed or has a cable exit (a notch into the wall, or a hole out the front).
+  - **Single-gang device box** for a standard 2-3/4" × 4-1/2" wallplate: 6-32 device screw bosses, raceway entries on any sides (with 45° roofs so they print without supports), the box's volume in in³ and its conductor fill. It warns that a printed box isn't a listed box.
+  - **Strap** that holds the raceway to the wall with the lid on.
+  - Covers slip over the raceway with the lid on and click under the edge of the lid; the raceway just butts up to them. Each fitting tells you where to cut the raceway. Every part uses the same profile as Cable Management's raceway, so raceway from either one fits, in all five sizes. The 2D drawing shows the cross-section with the cover over it, and the fitting from the front or side.
 
 ### Changed
 - **The view starts at the size of your bed.** With a printer bed set, every part opens framed to the whole bed (all plates for multi-plate layouts), so parts are always seen at the same scale and you can tell their size at a glance. Re-renders keep any zoom you choose; ⤢ Fit or switching categories goes back to the whole bed, and so does changing printer profile.
