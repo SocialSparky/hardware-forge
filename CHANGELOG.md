@@ -6,7 +6,7 @@ All notable changes to **Hardware Forge** are documented in this file.
 
 ### Added
 - **New category: Surface Raceway & Fittings** (Electrical, Cable & Enclosures). The snap-on-lid raceway now has its own category with the fittings to go with it:
-  - **Flat 90° elbow, tee and cross:** a screw-down base under the turn and a cover over it.
+  - **Flat elbow, tee and cross, at any angle:** a screw-down base under the turn and a cover over it. The elbow turns 15° to 135° (quick picks 22.5°, 30°, 45°, 60°, 90°), the tee branches at 30° to 90° (a 45° wye), and the cross can cross at 30° to 90°. The raceway cut length grows on its own for tight angles, so the raceway ends never collide.
   - **Inside and outside corners** (wall to wall, or wall to ceiling): covers that print standing up, open side up, without supports.
   - **Joint cover** to hide a seam, and an **end cap** that's closed or has a cable exit (a notch into the wall, or a hole out the front).
   - **Single-gang device box** for a standard 2-3/4" × 4-1/2" wallplate: 6-32 device screw bosses, raceway entries on any sides (with 45° roofs so they print without supports), the box's volume in in³ and its conductor fill. It warns that a printed box isn't a listed box.
