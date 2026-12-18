@@ -219,6 +219,8 @@ function updateMaster2DDesigner(forceReset) {
       renderGridfinity2D(card, vals);
     } else if (fname === "35_desk_wall_brace.scad") {
       renderWallBrace2D(card, vals);
+    } else if (fname === "38_desk_edge_mount.scad") {
+      renderDeskEdgeMount2D(card, vals);
     } else if (fname === "04_spacers_standoffs.scad") {
       renderSpacer2D(card, vals);
     } else if (fname === "07_clamps_mounts.scad") {
@@ -872,6 +874,74 @@ function renderWallBrace2D(card, vals) {
     VIS.warn(warn) +
     (IN ? VIS.slider("Wall gap (in)", "wall_gap_in", 1.25, 10, 0.0625, n("wall_gap_in", 2.375), "#fcd34d") + VIS.slider("Desk thickness (in)", "desk_thickness_in", 0.375, 2.375, 0.0625, n("desk_thickness_in", 1), "#fde68a")
         : VIS.slider("Wall gap (mm)", "wall_gap", 30, 250, 0.5, GAP, "#fcd34d") + VIS.slider("Desk thickness (mm)", "desk_thickness", 10, 60, 0.1, T, "#fde68a"));
+}
+
+// ============================================================================
+// DESK EDGE MOUNT: side view cut through the middle of the clamp, desk and frame rail to scale (mirrors 38_desk_edge_mount.scad)
+// ============================================================================
+function renderDeskEdgeMount2D(card, vals) {
+  card.style.display = "block";
+  var n = function(k, d) { return VIS.num(vals, k, d); };
+  var IN = vals.units === "inch", T = IN ? n("desk_thickness_in", 0.625) * 25.4 : n("desk_thickness", 16.3), ROOM = IN ? n("under_room_in", 0.375) * 25.4 : n("under_room", 9);
+  var wedge = (vals.clamp_lock || "wedge") === "wedge", OUT = vals.mount_pos === "out", type = vals.mount_type || "plug";
+  var PLUG = type === "plug", MBOLT = type === "bolt", HOLES = type === "holes";
+  var MBT = { "1/4-20": [6.35, 5.56, 9.53], "3/8-16": [9.53, 8.33, 14.29], "M5": [5, 4, 8.5], "M6": [6, 5, 10], "M8": [8, 6.5, 13] }, MB = MBT[vals.mount_bolt || "1/4-20"] || MBT["1/4-20"];
+  var HST = { "M3": [3.4, 5.5], "M4": [4.5, 7], "6": [3.7, 5.7], "8": [4.4, 7] }, HS = HST[vals.hole_size || "M4"] || HST.M4;
+  var SP_T = 7, BASE_T = 5, WALL_W = 5, PT = n("plate_t", 5), hub = n("hub_d", 45);
+  var POCKET = PLUG ? n("plug_flange", 38) : MBOLT ? MB[2] + 4 : HS[1] + 4, SPAN = HOLES ? n("hole_spacing", 30) : 0;
+  var WC = Math.max(n("clamp_width", 50), 36, POCKET + (OUT ? 4 : 2 * WALL_W + 1), hub, wedge ? 36 : 40), PR = WC / 2;
+  var MX = OUT ? -(SP_T + POCKET / 2 + 2) - SPAN / 2 : POCKET / 2 + 2 + SPAN / 2, PEX = OUT ? MX - SPAN / 2 : MX + SPAN / 2;
+  var pts = HOLES ? [MX - SPAN / 2, MX + SPAN / 2] : [MX];
+  var PH = n("pocket_h", 10), PY0 = OUT ? 0 : BASE_T + PH, PY1 = PY0 + PT, TOP = Math.max(PY1, BASE_T);
+  var bd = n("base_depth", 0), BASE_L = bd === 0 ? (OUT ? 30 : PEX + PR + 6) : Math.max(bd, OUT ? 20 : PEX + PR + 2);
+  var HOLE = PLUG ? n("plug_hole", 18) : MBOLT ? MB[0] + 0.5 : HS[0], ACC = PLUG ? n("access_d", 12) : MBOLT ? Math.max(n("access_d", 12), MB[2] + 1.5) : HS[1] + 1.5;
+  // lower jaw and lock (same numbers as the .scad)
+  var WS = 0.1, WL = Math.max(16, Math.round(WC * 0.48)), TRV = WC - WL, NOM = TRV / 2, Y0 = -T - 3 - WS * (WL + NOM), rampMid = Y0 + WS * WC / 2;
+  var bolts = { "M10": [10, 16, 8.4], "3/8-16": [9.525, 14.29, 8.33], "M12": [12, 18, 10.8], "1/2-13": [12.7, 19.05, 11.11] }, bs = vals.bolt_size || "M10", BT = bolts[bs] || bolts.M10;
+  var NAF = BT[1] + 0.4, NH = BT[2] + 0.3, BX = NAF / 2 + 0.8, PPD = Math.min(Math.round(BT[0] * 1.7), 2 * BX - 1), PPH = 6;
+  var REACH0 = ROOM - 0.7, REACH = Math.max(REACH0, wedge ? 6.6 : BX + NAF / 2 + 3), bumped = REACH > REACH0 + 0.01;
+  var YBI = -T - PPH - 6, YBOT = wedge ? Y0 - 10 : YBI - NH - 5, JTOP = wedge ? rampMid : YBI;
+  // view
+  var SW = 440, SH = 280, x0 = Math.min(-SP_T, OUT ? PEX - PR : 0) - 12, x1 = Math.max(BASE_L, ROOM + 20) + 14, y0 = Math.min(YBOT, -T - 20) - 26, y1 = Math.max(TOP, OUT ? PT : PY1) + 22;
+  var sc = Math.min((SW - 20) / (x1 - x0), (SH - 20) / (y1 - y0)), ox = SW / 2 - (x0 + x1) / 2 * sc, oy = SH / 2 + (y0 + y1) / 2 * sc;
+  var X = function(x) { return ox + x * sc; }, Y = function(y) { return oy - y * sc; };
+  var Rr = function(xa, ya, xb, yb, fill, extra) { var l = Math.min(xa, xb), t = Math.max(ya, yb); return '<rect x="' + X(l).toFixed(1) + '" y="' + Y(t).toFixed(1) + '" width="' + (Math.abs(xb - xa) * sc).toFixed(1) + '" height="' + (Math.abs(yb - ya) * sc).toFixed(1) + '" fill="' + fill + '"' + (extra || "") + '/>'; };
+  var part = "#3b82f6", bg = "#0b1220", svg = VIS.svgOpen(SW, SH);
+  // desk and the frame rail under it
+  svg += Rr(0, -T, x1, 0, "#a16207") + VIS.text(X(x1) - 18, Y(-T / 2) + 3, "desk", "#fde68a", "middle", 9);
+  svg += Rr(ROOM, -T - 20, ROOM + 20, -T, "#475569") + VIS.text(X(ROOM + 10), Y(-T - 10) + 3, "rail", "#cbd5e1", "middle", 8);
+  // clamp: spine, base, lower jaw, plate (cut through the middle, so the pocket is open)
+  svg += Rr(-SP_T, YBOT, 0, TOP, part) + Rr(0, 0, BASE_L, BASE_T, part) + Rr(-SP_T, YBOT, REACH, JTOP, part);
+  if (OUT) svg += Rr(PEX - PR, 0, -SP_T, PT, part); else svg += Rr(-SP_T, PY0, PEX + PR, PY1, part);
+  pts.forEach(function(px) {
+    svg += Rr(px - HOLE / 2, PY0 - 0.01, px + HOLE / 2, PY1 + 0.01, bg);
+    if (!OUT) svg += Rr(px - ACC / 2, -0.01, px + ACC / 2, BASE_T + 0.01, bg) +
+      '<line x1="' + X(px) + '" y1="' + Y(-T - 2) + '" x2="' + X(px) + '" y2="' + Y(PY0 - 1) + '" stroke="#f472b6" stroke-dasharray="3,2"/>';
+  });
+  // what it holds: the plug's flange and the fan's hub, ghosted
+  if (PLUG) svg += Rr(MX - POCKET / 2, PY0 - Math.min(4, OUT ? 4 : PH - 1), MX + POCKET / 2, PY0, "none", ' stroke="#fcd34d" stroke-dasharray="3,2"') + Rr(MX - HOLE / 2 + 0.6, PY0, MX + HOLE / 2 - 0.6, PY1 + 3, "none", ' stroke="#fcd34d" stroke-dasharray="3,2"');
+  svg += Rr(MX - hub / 2, PY1, MX + hub / 2, PY1 + 9, "none", ' stroke="#94a3b8" stroke-dasharray="4,3"') + VIS.text(X(MX), Y(PY1 + 9) - 3, PLUG ? "fan hub" : "device", "#94a3b8", "middle", 8);
+  // lock: wedge at mid travel (cut through the middle), or bolt, nut and pad
+  if (wedge) svg += Rr(0.4, rampMid, REACH - 0.3, -T, "#f97316");
+  else svg += Rr(BX - NAF / 2, YBI - NH, BX + NAF / 2, YBI, "#ef4444") + Rr(BX - BT[0] / 2, YBOT - 16, BX + BT[0] / 2, -T - PPH + 3, "#eab308") +
+              Rr(BX - BT[0] * 1.2, YBOT - 22, BX + BT[0] * 1.2, YBOT - 16, "#eab308") + Rr(BX - PPD / 2, -T - PPH, BX + PPD / 2, -T, "#a855f7");
+  // dimensions
+  svg += VIS.dimV(X(x1) - 6, Y(0), Y(-T), VIS.f1(T) + " mm", "#fde68a", "left");
+  svg += VIS.dimH(X(0), X(ROOM), Y(-T - 20) + 12, "room under " + VIS.f1(ROOM) + " mm (" + (ROOM / 25.4).toFixed(2) + "\")", "#cbd5e1");
+  svg += VIS.dimH(X(Math.min(0, MX)), X(Math.max(0, MX)), Y(Math.max(TOP, PY1) + 9) - 6, VIS.f1(Math.abs(MX)) + " mm " + (OUT ? "out front" : "back from the edge"), "#93c5fd");
+  if (!OUT) svg += VIS.dimV(X(-SP_T) - 8, Y(PY1), Y(0), VIS.f1(PY1) + " mm", "#93c5fd", "right");
+  svg += '</svg>';
+  var warn = [];
+  if (bumped) warn.push((wedge ? "The wedge" : "The " + bs + " bolt and nut") + " needs " + VIS.f1(REACH) + " mm under the desk, but there's only " + VIS.f1(ROOM) + " mm before the rail." + (wedge ? "" : " Use the sliding wedge."));
+  if (OUT) warn.push("Out past the edge, the weight pries the clamp off the edge with a lot of leverage. Fine for light things; mount a fan over the desk.");
+  var lock = wedge ? "The wedge (orange, at mid travel) slides along a 1:10 ramp in a dovetail track and holds itself; it fits " + VIS.f1(T - WS * NOM) + "–" + VIS.f1(T + WS * NOM) + " mm desks." :
+                     "A " + bs + " printed thumb bolt threads up through a captive nut (red) and presses a pad (purple) on the desk's underside.";
+  card.innerHTML = VIS.title("Desk edge mount — side view, cut through the middle") + svg +
+    VIS.info("The lower jaw stops short of the frame rail. " + lock + (OUT ? "" : " The plate sits over the desk, so the weight presses straight down; " +
+             (PLUG ? "the plug's flange (yellow dashes) sits in the pocket under it, and its screw is driven up through the hole in the base (pink) with the clamp off the desk." : "screws go in from underneath through the hole in the base (pink) with the clamp off the desk."))) +
+    VIS.warn(warn) +
+    (IN ? VIS.slider("Desk thickness (in)", "desk_thickness_in", 0.375, 2.375, 0.0625, n("desk_thickness_in", 0.625), "#fde68a") + VIS.slider("Room under the desk (in)", "under_room_in", 0.25, 3, 0.03125, n("under_room_in", 0.375), "#cbd5e1")
+        : VIS.slider("Desk thickness (mm)", "desk_thickness", 10, 60, 0.1, T, "#fde68a") + VIS.slider("Room under the desk (mm)", "under_room", 6, 80, 0.1, ROOM, "#cbd5e1"));
 }
 
 // ============================================================================

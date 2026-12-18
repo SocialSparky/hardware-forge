@@ -2,6 +2,15 @@
 
 All notable changes to **Hardware Forge** are documented in this file.
 
+## [v1.11.0] - Unreleased
+
+### Added
+- **New category: Desk Edge Mount** (Brackets, Clamps & Mounts). A clamp for the edge of a desk, made to replace the spring clip on clip fans and lamps:
+  - **What it holds:** a swivel plug through a hole (sized to the original clip: plate thickness, hole, and the plug's flange), a camera or accessory bolt sticking up (1/4"-20, 3/8"-16, M5, M6 or M8, clamped by a nut), or a plate with two screw holes (M3, M4, #6 or #8).
+  - **Over the desk or out past the edge.** Over the desk (the default) the plate sits on a pocket, so the weight presses straight down instead of prying the clamp, and a hole through the base lets the plug's screw be driven up from below with the clamp off the desk. Out past the edge warns about the leverage.
+  - **Fits tight spaces under the desk:** the lower jaw only reaches as far as you have room before a frame rail or apron (down to about 7 mm), and locks with a self-locking 1:10 sliding wedge in a dovetail track: no hardware, ±1.3 mm of take-up at the default width. Desks with more room can use a printed M10, 3/8"-16, M12 or 1/2"-13 thumb bolt with a captive nut and pressure pad.
+  - Metric and inch. Prints on its side without supports (only short bridges: the pocket wall and the tops of the holes). The 2D drawing shows the clamp cut through the middle with the desk, the rail, the wedge or bolt, and the plug, hub and screwdriver path.
+
 ## [v1.10.0] - 2026-12-15
 
 ### Added

@@ -8,7 +8,7 @@ It runs entirely offline in Docker. OpenSCAD (with the BOSL2 library) builds the
 
 ## Highlights
 
-- **37 part categories, grouped in the menu** (listed below). Nearly all have a live 2D drawing with sliders, and the parts are designed to print without supports.
+- **38 part categories, grouped in the menu** (listed below). Nearly all have a live 2D drawing with sliders, and the parts are designed to print without supports.
 - **Fits your printer:** print the calibration test print once (📏 Calibrate Printer) and every clearance in the app follows your printer's snug and free fits. You can still override any of them. Pick your printer (or enter a custom bed size) and the 3D view shows the bed, warns when a part won't fit, and spreads long layouts and kits across the bed and extra plates.
 - **Metric and inch:** ISO metric (M3–M24) and UNC fasteners (#4-40 to 3/4"-10), plus any custom thread diameter from 1 to 300 mm (typed in mm, or in inches as decimals or fractions). Inch sizes throughout, and inches can be typed into any custom-size box.
 - **Text, icons and logos** on tags, knobs, lids, bins and labels: engraved, raised, or inlaid in a second color. Upload your own SVG logo.
@@ -40,6 +40,7 @@ It runs entirely offline in Docker. OpenSCAD (with the BOSL2 library) builds the
 - **Brackets & Joinery** and **Gusset L-Brackets.**
 - **Clamps & Mounts:** hose and tube clamps, C-clamps, P-clips, pillow blocks and conduit clips.
 - **Desk Anti-Wobble Wall Brace:** a clamp-on wheel that rolls on the wall behind a standing desk, sized to your desk and wall gap, with a tap-in wedge or a big printed thumb bolt.
+- **Desk Edge Mount:** clamps onto the edge of a desk to hold a clip fan or lamp by its swivel plug, a camera or gadget on a 1/4"-20 (or metric) bolt, or anything on a two-hole plate. The plate sits over the desk or out past the edge, and a short lower jaw reaches only as far as the frame rail allows, locked by a self-locking sliding wedge (no hardware) or a printed thumb bolt.
 - **Aluminum Extrusion Accessories:** for 2020, 3030 and 4040.
 - **Camera Mounts:** GoPro-style, cold shoe, Arca-Swiss, lens caps and card holders.
 
