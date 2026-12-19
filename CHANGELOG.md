@@ -2,7 +2,7 @@
 
 All notable changes to **Hardware Forge** are documented in this file.
 
-## [v1.11.0] - Unreleased
+## [v1.11.0] - 2026-12-18
 
 ### Added
 - **Printed hardware comes on the same plate, for every generator.** When a part's shopping list says to print something in another generator (a printed bolt, nut and washer for a clamp, an axle pin…), it's now rendered and put on the plate next to the part, at the right quantity, for single parts and the kit. The STL, 3MF (each piece its own named object), slicer and library buttons all include it, and the shopping list shows it under "Printed with this part". Turn it off with **🔩 Put printed hardware on the same plate** (next to the .3MF settings switch); the choice is remembered. Hardware renders are cached, so changing the part's settings doesn't re-render the bolt every time.
