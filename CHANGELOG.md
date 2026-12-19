@@ -2,6 +2,11 @@
 
 All notable changes to **Hardware Forge** are documented in this file.
 
+## [v1.11.2] - Unreleased
+
+### Removed
+- **The Surface Raceway & Fittings category, for now.** The fittings (elbows, tees, crosses, end caps and corners) didn't fit together well enough in test prints. The straight raceway with its snap-on lid is still in Cable Management, as before. The fittings may come back once they're redesigned and test-printed.
+
 ## [v1.11.1] - 2026-12-18
 
 ### Fixed

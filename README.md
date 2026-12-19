@@ -8,7 +8,7 @@ It runs entirely offline in Docker. OpenSCAD (with the BOSL2 library) builds the
 
 ## Highlights
 
-- **38 part categories, grouped in the menu** (listed below). Nearly all have a live 2D drawing with sliders, and the parts are designed to print without supports.
+- **37 part categories, grouped in the menu** (listed below). Nearly all have a live 2D drawing with sliders, and the parts are designed to print without supports.
 - **Fits your printer:** print the calibration test print once (📏 Calibrate Printer) and every clearance in the app follows your printer's snug and free fits. You can still override any of them. Pick your printer (or enter a custom bed size) and the 3D view shows the bed, warns when a part won't fit, and spreads long layouts and kits across the bed and extra plates.
 - **Metric and inch:** ISO metric (M3–M24) and UNC fasteners (#4-40 to 3/4"-10), plus any custom thread diameter from 1 to 300 mm (typed in mm, or in inches as decimals or fractions). Inch sizes throughout, and inches can be typed into any custom-size box.
 - **Text, icons and logos** on tags, knobs, lids, bins and labels: engraved, raised, or inlaid in a second color. Upload your own SVG logo.
@@ -58,7 +58,6 @@ It runs entirely offline in Docker. OpenSCAD (with the BOSL2 library) builds the
 
 **Electrical, Cable & Enclosures**
 - **Cable Management:** straps and clips sized to the actual cable (Romex 14/2–10/3, Cat5e/6/6A, coax, cords, MC), cable combs, zip-tie mounts, J-hooks, under-desk trays, raceway and wire markers.
-- **Surface Raceway & Fittings:** snap-on-lid raceway in five sizes and the fittings for it: flat 90° elbows, inside and outside corners, tees, crosses, joint covers, end caps (closed or with a cable exit), a single-gang device box for a standard wallplate, and straps.
 - **Enclosures & Plates:** vented project boxes and DIN-rail clips.
 - **Slotted Cable Duct**, **Desk Cable Grommets** and **Fan Louver Grills.**
 
