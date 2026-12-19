@@ -137,7 +137,8 @@
   }
   .btn-mini:hover { background: #2563eb; color: #fff; }
 
-  #controls-container { flex: 1; overflow-y: auto; padding: 8px 18px 20px 18px; }
+  #sidebar-scroll { flex: 1; min-height: 0; overflow-y: auto; }
+  #controls-container { padding: 8px 18px 20px 18px; }
   .group-title {
     font-size: 0.71rem; text-transform: uppercase; letter-spacing: 0.08em;
     color: var(--accent); margin: 14px 0 7px 0; font-weight: 700; border-bottom: 1px solid var(--border); padding-bottom: 3px;
@@ -274,12 +275,16 @@
     </div>
   </div>
 
+  <!-- Everything between the header and the footer scrolls together: the reference card, the 2D drawing,
+       the shopping list and the settings (a tall drawing no longer squeezes the settings into a small box) -->
+  <div id="sidebar-scroll">
   <div id="tool-ref-card"></div>
   <div id="box-designer-card" style="margin:8px 18px 0 18px; padding:10px 12px; background:rgba(15, 23, 42, 0.75); border:1px solid #3b82f6; border-radius:6px; font-size:0.76rem; color:#dbeafe; display:none;"></div>
 
   <div id="bom-box" style="display:none;"></div>
 
   <div id="controls-container"></div>
+  </div>
 
   <div id="footer">
     <input type="text" id="custom-name" placeholder="Optional part/kit name (auto-named if blank)">
@@ -340,6 +345,10 @@
       <label class="auto-toggle" style="font-size:0.74rem; margin:2px 0 0;" title="Off: the .3MF has only the shapes, and OrcaSlicer uses your own process settings. On: each part also carries recommended per-object settings (e.g. 4 walls and 100% aligned infill for bolts, soft gyroid for TPU tires), shown in OrcaSlicer's object list where you can change or remove them.">
         <input type="checkbox" id="print-settings-3mf" onchange="setPrintSettingsPref(this.checked)">
         <span>Include recommended print settings in the .3MF (OrcaSlicer / Bambu Studio)</span>
+      </label>
+      <label class="auto-toggle" style="font-size:0.74rem; margin:2px 0 0;" title="On: when a part needs printed hardware (a printed bolt and nut for a clamp, an axle pin...), it's put on the same plate, for single parts and the kit. Off: it's listed in the shopping list to print separately, with ➕ Kit buttons.">
+        <input type="checkbox" id="include-printed-hw" checked onchange="setIncludeHwPref(this.checked)">
+        <span>🔩 Put printed hardware (bolts, nuts, pins) on the same plate</span>
       </label>
 
       <button class="btn-primary" onclick="renderKitPlate()">🖥️ Arrange & Preview Full Kit on Bed</button>
@@ -712,7 +721,9 @@ function addBomItemToKit(which, k) {
 // What the parts in the kit need printed, minus what's already in it
 function kitOffers() {
   const want = new Map();
+  const onPlate = includeHwOn();
   kitCart.forEach(it => (it.needs || []).forEach(n => {
+    if (onPlate && n.kind === "print") return;      // the kit puts these on the plate by itself
     const key = n.generator + "|" + JSON.stringify(n.params || {});
     const w = want.get(key) || { e: n, qty: 0, kind: n.kind, for: [] };
     w.qty += n.qty * it.qty;
@@ -817,6 +828,7 @@ async function renderKitPlate() {
     spacing: parseFloat(document.getElementById("kit-spacing").value) || 4.0,
     kit_name: kitBaseName(),
     print_settings: printSettingsOn(),
+    include_printed: includeHwOn(),
     bed: activeBed()
   };
 
@@ -870,6 +882,7 @@ async function saveKitToLibrary() {
     spacing: parseFloat(document.getElementById("kit-spacing").value) || 4.0,
     kit_name: kitBaseName(),
     print_settings: printSettingsOn(),
+    include_printed: includeHwOn(),
     bed: activeBed()
   };
   const res = await fetch("/api/save_kit_to_library", {
@@ -1287,6 +1300,7 @@ async function renderPart() {
     generator: currentGenerator.filename,
     params: collectParams(),
     custom_name: document.getElementById("custom-name").value,
+    include_printed: includeHwOn(),
     bed: activeBed()
   };
 
@@ -1856,6 +1870,16 @@ async function deleteKitRecipe() {
 // ---------------------------------------------------------------------------
 // Optional recommended print settings in the .3MF (off by default; remembered on the server)
 // ---------------------------------------------------------------------------
+function includeHwOn() {
+  const cb = document.getElementById("include-printed-hw");
+  return !cb || cb.checked;
+}
+async function setIncludeHwPref(on) {
+  try { await fetch("/api/prefs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ include_printed_hardware: !!on }) }); } catch (e) {}
+  setStatus(on ? "🔩 Printed bolts, nuts and pins go on the same plate as the part" : "🔩 Printed bolts, nuts and pins are listed to print separately", "#93c5fd");
+  renderKitCartList();
+  renderPart();
+}
 function printSettingsOn() {
   const cb = document.getElementById("print-settings-3mf");
   return !!(cb && cb.checked);
@@ -1866,6 +1890,7 @@ async function loadPrefs() {
     if (r.ok) {
       const d = await r.json();
       document.getElementById("print-settings-3mf").checked = !!d.print_settings_in_3mf;
+      document.getElementById("include-printed-hw").checked = d.include_printed_hardware !== false;
       slicerPref = d.slicer || "orca";
       updateSlicerButtons();
       applyLook(d.theme || "dark", d.model_color || "#3b82f6");
@@ -2020,6 +2045,6 @@ window.addEventListener("DOMContentLoaded", () => {
 refreshKitRecipes();
 try { initThree(); } catch(e) { console.error(e); }
 </script>
-  <script src="/static/js/box_designer.js?v=2.8.2"></script>
+  <script src="/static/js/box_designer.js?v=2.8.4"></script>
 </body>
 </html>

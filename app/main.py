@@ -1,3 +1,4 @@
+import hashlib
 import html
 import os
 import re
@@ -71,6 +72,7 @@ class RenderRequest(BaseModel):
     generator: str
     params: Dict[str, Any]
     custom_name: str = ""
+    include_printed: bool = True    # put the printed hardware its shopping list names (bolts, nuts...) on the same plate
 
 class KitItem(BaseModel):
     generator: str
@@ -84,6 +86,7 @@ class KitRequest(BaseModel):
     spacing: float = 4.0
     kit_name: str = "Hardware_Kit"
     print_settings: bool = False    # embed recommended per-object OrcaSlicer settings in the .3MF
+    include_printed: bool = True    # each part's printed hardware (from its shopping list) goes on the plate too
 
 def split_options(inner: str) -> List[str]:
     """Split a [a:Label, b:Label (x, y)] option list on commas that are not inside parentheses."""
@@ -981,15 +984,111 @@ KIT_3MF_PATH = OUTPUT_DIR / "kit_multi_object.3mf"
 KIT_ZIP_PATH = OUTPUT_DIR / "kit_bundle.zip"
 
 
-def kit_signature(items: List[KitItem], spacing: float, print_settings: bool = False, bed=None) -> str:
+# ---------------------------------------------------------------------------
+# Printed hardware: a shopping-list line of kind "print" that names a generator (a printed bolt and nut for a
+# clamp, an axle pin...) is rendered with those settings and put on the same plate as the part, unless the
+# user turns it off. Renders are cached by generator, settings and generator file date.
+# ---------------------------------------------------------------------------
+HW_CACHE_DIR = OUTPUT_DIR / ".hardware_cache"
+HW_CACHE_KEEP = 64
+HW_GAP = 6.0
+
+
+def printed_hardware_lines(bom):
+    return [e for e in bom if e.get("kind") == "print" and e.get("generator")]
+
+
+def typed_bom_params(generator: str, raw: Dict[str, Any]) -> Dict[str, Any]:
+    """A shopping list's k=v settings are text: give each its type from the target generator's settings."""
+    types = {p["name"]: p.get("type") for p in parse_scad_parameters(resolve_generator(generator))}
+    out = {}
+    for k, v in (raw or {}).items():
+        t = types.get(k)
+        if t == "bool":
+            out[k] = v is True or str(v).strip().lower() == "true"
+        elif t == "number":
+            try:
+                f = float(v)
+                out[k] = int(f) if f.is_integer() else f
+            except (TypeError, ValueError):
+                continue        # not a number: leave that setting at the generator's default
+        else:
+            out[k] = str(v)
+    return out
+
+
+def render_printed_hardware(entry):
+    """(triangles, [PARTS] names, shopping list) of one printed-hardware line, rendered once and cached."""
+    gen = entry["generator"]
+    params = typed_bom_params(gen, entry.get("params", {}))
+    scad = resolve_generator(gen)
+    key = hashlib.sha1(json.dumps([gen, params, os.path.getmtime(scad)], sort_keys=True).encode()).hexdigest()[:20]
+    HW_CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    stl, meta = HW_CACHE_DIR / f"{key}.stl", HW_CACHE_DIR / f"{key}.json"
+    if not (stl.exists() and meta.exists()):
+        proc = run_openscad_to_file(gen, params, stl)
+        out = proc.stderr + "\n" + proc.stdout
+        meta.write_text(json.dumps({"parts": parse_part_names(out), "bom": parse_bom(out)}))
+        cached = sorted(HW_CACHE_DIR.glob("*.stl"), key=os.path.getmtime)
+        for old in cached[:-HW_CACHE_KEEP]:
+            for f in (old, old.with_suffix(".json")):
+                try:
+                    f.unlink()
+                except OSError:
+                    pass
+    m = json.loads(meta.read_text())
+    return read_stl_triangles(stl), m.get("parts", []), m.get("bom", [])
+
+
+def included_line(e):
+    return {**e, "kind": "included", "note": ((e.get("note") or "") + " — printed on this plate").strip(" —")}
+
+
+def add_printed_hardware(main_tris, main_parts, bom):
+    """Puts each printed-hardware line on the plate to the right of the part (qty copies).
+    Returns (triangles, part names, shopping list); triangles is None when there's nothing to add."""
+    lines = printed_hardware_lines(bom)
+    if not lines or not main_tris:
+        return None, main_parts, bom
+    xs = [v[0] for _, vs in main_tris for v in vs]
+    ys = [v[1] for _, vs in main_tris for v in vs]
+    cursor, y0 = max(xs) + HW_GAP, min(ys)
+    tris, names, out_bom, names_ok = list(main_tris), list(main_parts or []), [], bool(main_parts)
+    for e in bom:
+        if e not in lines:
+            out_bom.append(e)
+            continue
+        try:
+            hw_tris, hw_parts, hw_bom = render_printed_hardware(e)
+        except HTTPException:
+            out_bom.append(e)           # couldn't render it: it stays on the list to print separately
+            continue
+        norm, sx, sy, _ = get_bounds_and_normalize(hw_tris)
+        for _ in range(max(1, e["qty"])):
+            dx, dy = cursor + sx / 2.0, y0 + sy / 2.0
+            tris.extend((n, [[vx + dx, vy + dy, vz] for vx, vy, vz in vs]) for n, vs in norm)
+            cursor += sx + HW_GAP
+            if hw_parts:
+                names.extend(hw_parts)
+            else:
+                names_ok = False
+        out_bom.append(included_line(e))
+        for sub in hw_bom:                   # what the hardware itself needs (a washer prints with it, etc.)
+            if sub.get("kind") != "included":
+                out_bom.append({**sub, "qty": sub["qty"] * max(1, e["qty"])})
+    return tris, (names if names_ok else []), out_bom
+
+
+def kit_signature(items: List[KitItem], spacing: float, print_settings: bool = False, bed=None, include_printed: bool = True) -> str:
     return json.dumps({"items": [i.model_dump() if hasattr(i, "model_dump") else i.dict() for i in items],
-                       "spacing": spacing, "print_settings": bool(print_settings), "bed": bed or {}}, sort_keys=True)
+                       "spacing": spacing, "print_settings": bool(print_settings), "bed": bed or {},
+                       "include_printed": bool(include_printed)}, sort_keys=True)
 
 
 _last_kit_bom = []
 _last_kit_plates = 1
 
-def pack_kit_meshes(items: List[KitItem], spacing: float, print_settings: bool = False, bed=None):
+def pack_kit_meshes(items: List[KitItem], spacing: float, print_settings: bool = False, bed=None, include_printed: bool = True):
     global _last_kit_signature, _last_kit_bom, _last_kit_plates
     # One kit build at a time, with every intermediate file in a private temp folder
     with _kit_lock, tempfile.TemporaryDirectory(dir=OUTPUT_DIR, prefix=".kit_") as tmp:
@@ -1010,8 +1109,29 @@ def pack_kit_meshes(items: List[KitItem], spacing: float, print_settings: bool =
                 norm_tris, sx, sy, sz = get_bounds_and_normalize(raw_tris)
                 bodies = split_into_bodies(norm_tris)   # e.g. wheel + tire become separate objects in the 3MF
             item_part_names = parse_part_names(item_proc.stderr + "\n" + item_proc.stdout)
-            for e in parse_bom(item_proc.stderr + "\n" + item_proc.stdout):
-                e["qty"] *= max(1, item.qty)
+            item_bom = parse_bom(item_proc.stderr + "\n" + item_proc.stdout)
+            hw_lines = printed_hardware_lines(item_bom) if include_printed else []
+            for e in item_bom:
+                q = e["qty"] * max(1, item.qty)
+                if e in hw_lines:
+                    # printed hardware goes on the plate as its own pieces
+                    try:
+                        hw_tris, hw_parts, hw_bom = render_printed_hardware(e)
+                    except HTTPException:
+                        kit_bom.append({**e, "qty": q})
+                        continue
+                    hw_norm, hsx, hsy, hsz = get_bounds_and_normalize(hw_tris)
+                    hw_bodies = split_into_bodies(hw_norm)
+                    hw_name = Path(build_filename(e["generator"], typed_bom_params(e["generator"], e.get("params", {})), e["item"])).stem
+                    for q_i in range(q):
+                        instances.append({"name": f"{hw_name}_{q_i+1}", "generator": e["generator"], "tris": hw_norm,
+                                          "bodies": hw_bodies, "part_names": hw_parts, "w": hsx, "d": hsy, "h": hsz})
+                    kit_bom.append({**included_line(e), "qty": q})
+                    for sub in hw_bom:
+                        if sub.get("kind") != "included":
+                            kit_bom.append({**sub, "qty": sub["qty"] * q})
+                    continue
+                e["qty"] = q
                 kit_bom.append(e)
 
             clean_fname = build_filename(item.generator, item.params, item.label)
@@ -1106,7 +1226,7 @@ def pack_kit_meshes(items: List[KitItem], spacing: float, print_settings: bool =
         os.replace(tmp_kit_stl, KIT_STL_PATH)
         os.replace(tmp_kit_3mf, KIT_3MF_PATH)
         os.replace(tmp_zip, KIT_ZIP_PATH)
-        _last_kit_signature = kit_signature(items, spacing, print_settings, bed)
+        _last_kit_signature = kit_signature(items, spacing, print_settings, bed, include_printed)
         _last_kit_plates = plate + 1
         _last_kit_bom = kit_bom
 
@@ -1217,10 +1337,30 @@ def render_model(req: RenderRequest):
 
     bom = parse_bom(proc.stderr + "\n" + proc.stdout)
     colors = parse_colors(proc.stderr + "\n" + proc.stdout)
+    part_names = parse_part_names(proc.stderr + "\n" + proc.stdout)
+    bed_info = getattr(proc, "bed_info", None)
+    # printed hardware (a printed bolt and nut...) goes on the same plate, unless turned off; not for multi-color
+    # parts, whose per-color renders have to line up with the preview
+    if req.include_printed and len(colors) <= 1 and printed_hardware_lines(bom):
+        landed = os.path.getmtime(out_stl)
+        tris, part_names, bom = add_printed_hardware(read_stl_triangles(out_stl), part_names, bom)
+        if tris is not None:
+            bed_dims = parse_bed(req.bed)
+            if bed_dims:
+                new_tris, bed_info = arrange_on_bed(tris, *bed_dims)
+                if new_tris is not None:
+                    tris = new_tris
+            tmp = out_stl.with_name(f".tmp_hw_{time.time_ns()}.stl")
+            write_binary_stl(tmp, tris)
+            with _render_lock:
+                if os.path.getmtime(out_stl) != landed:      # a newer preview landed meanwhile: it wins
+                    tmp.unlink()
+                    raise HTTPException(status_code=409, detail="Superseded by a newer render")
+                os.replace(tmp, out_stl)
     try:
         PREVIEW_COLORS_PATH.write_text(json.dumps({"generator": req.generator, "params": req.params, "colors": colors,
                                                    "stl_mtime": os.path.getmtime(out_stl)}))
-        PREVIEW_PARTS_PATH.write_text(json.dumps(parse_part_names(proc.stderr + "\n" + proc.stdout)))
+        PREVIEW_PARTS_PATH.write_text(json.dumps(part_names))
         PREVIEW_BOM_PATH.write_text(json.dumps(bom))
     except OSError:
         pass
@@ -1238,7 +1378,7 @@ def render_model(req: RenderRequest):
         "specs": "  |  ".join(specs),
         "bom": bom,
         "colors": colors,
-        "bed": getattr(proc, "bed_info", None),
+        "bed": bed_info,
         "logs": proc.stderr
     }
 
@@ -1322,7 +1462,7 @@ def save_to_library(req: RenderRequest):
 def render_kit(req: KitRequest):
     if not req.items:
         raise HTTPException(status_code=400, detail="Kit cart is empty")
-    kit_stl, _, _, total_parts, dims = pack_kit_meshes(req.items, req.spacing, req.print_settings, req.bed)
+    kit_stl, _, _, total_parts, dims = pack_kit_meshes(req.items, req.spacing, req.print_settings, req.bed, req.include_printed)
     safe_name = re.sub(r'[^a-zA-Z0-9_\-]', '_', req.kit_name.strip() or "Hardware_Kit") + ".stl"
     return {
         "status": "ok",
@@ -1364,13 +1504,13 @@ def save_kit_to_library(req: KitRequest):
         raise HTTPException(status_code=400, detail="Kit cart is empty")
     # Reuse the last kit render when the cart hasn't changed, instead of rendering every part again
     with _kit_lock:
-        reuse = (_last_kit_signature == kit_signature(req.items, req.spacing, req.print_settings, req.bed)
+        reuse = (_last_kit_signature == kit_signature(req.items, req.spacing, req.print_settings, req.bed, req.include_printed)
                  and KIT_STL_PATH.exists() and KIT_3MF_PATH.exists() and KIT_ZIP_PATH.exists())
     if reuse:
         kit_stl, kit_3mf, zip_path = KIT_STL_PATH, KIT_3MF_PATH, KIT_ZIP_PATH
         total_parts = sum(max(1, i.qty) for i in req.items)
     else:
-        kit_stl, kit_3mf, zip_path, total_parts, _ = pack_kit_meshes(req.items, req.spacing, req.print_settings, req.bed)
+        kit_stl, kit_3mf, zip_path, total_parts, _ = pack_kit_meshes(req.items, req.spacing, req.print_settings, req.bed, req.include_printed)
     base_name = re.sub(r'[^a-zA-Z0-9_\-]', '_', req.kit_name.strip() or "Hardware_Kit")
     try:
         target_dir = LIBRARY_DIR / "Kits"
@@ -1677,6 +1817,7 @@ SLICERS = ("orca", "bambu", "download")
 def _prefs_out(d):
     color = d.get("model_color", "")
     return {"print_settings_in_3mf": bool(d.get("print_settings_in_3mf", False)),
+            "include_printed_hardware": bool(d.get("include_printed_hardware", True)),
             "slicer": d.get("slicer") if d.get("slicer") in SLICERS else "orca",
             "theme": "light" if d.get("theme") == "light" else "dark",
             "model_color": color if re.fullmatch(r"#[0-9a-fA-F]{6}", color or "") else "#3b82f6"}
@@ -1689,6 +1830,8 @@ async def set_prefs(request: Request):
         d = _read_prefs()
         if isinstance(body, dict) and "print_settings_in_3mf" in body:
             d["print_settings_in_3mf"] = bool(body["print_settings_in_3mf"])
+        if isinstance(body, dict) and "include_printed_hardware" in body:
+            d["include_printed_hardware"] = bool(body["include_printed_hardware"])
         if isinstance(body, dict) and body.get("slicer") in SLICERS:
             d["slicer"] = body["slicer"]
         if isinstance(body, dict) and body.get("theme") in ("dark", "light"):

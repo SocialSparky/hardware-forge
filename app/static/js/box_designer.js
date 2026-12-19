@@ -867,7 +867,7 @@ function renderWallBrace2D(card, vals) {
   if (!bear && lobeGap < 3) warn.push("The fork around the axle comes within " + VIS.f1(Math.max(0, lobeGap)) + " mm of the wall. Use a bigger wheel or the 608 bearings.");
   if (2 * RC > 60) warn.push("The slot ceiling bridges " + VIS.f1(2 * RC) + " mm over the wheel; most printers bridge 50–60 mm cleanly.");
   var lock = wedge ? "A tap-in wedge (orange, shown at mid travel) locks it: 1:10 taper, ±1.5 mm of take-up, and it holds itself." :
-                     "A " + bs + " printed thumb bolt threads up through a captive nut (red) and presses a pad (purple) on the desk's underside. The bolt, nut and washer print separately in Fasteners: use 🖨️ Print it in the shopping list.";
+                     "A " + bs + " printed " + ({ hex: "hex-head", socket: "socket-head" }[vals.bolt_head] || "thumb-screw") + " bolt threads up through a captive nut (red) and presses a pad (purple) on the desk's underside. The bolt, nut and washer come from Fasteners and go on the same plate (unless 🔩 printed hardware is turned off).";
   card.innerHTML = VIS.title("Desk wall brace — side view, cut through the wheel slot") + svg +
     VIS.info("The axle sits on the desk's mid-plane (green line), so the wall pushes straight into the desk edge instead of prying the jaws open. The fork is a closed box around the wheel: plates either side (dashed) and walls above and below, which the slot ceiling bridges across when printing. " + lock +
              (WP > 0 ? (surf === "loop" ? " Pink: the soft loop side of hook & loop tape wrapped around the wheel;" : surf === "strap" ? " Pink: a hook & loop strap wrapped around the wheel (the pocket leaves room for its double-thick overlap);" : surf === "sleeve" ? " Pink: a seamless TPU sleeve over the plain wheel;" : " Pink: the padding wrapped around the wheel;") + " the clamp is sized so the padded wheel meets the wall. No padding on hand? A " + WP + " mm shim makes up for it." : "") + (nsh > 0 ? " Green dashes: up to 4 mm of shims between the desk edge and the clamp push the wheel harder into the wall." : "")) +
@@ -890,7 +890,12 @@ function renderDeskEdgeMount2D(card, vals) {
   var SP_T = 7, BASE_T = 5, WALL_W = 5, PT = n("plate_t", 5), hub = n("hub_d", 45);
   var POCKET = PLUG ? n("plug_flange", 38) : MBOLT ? MB[2] + 4 : HS[1] + 4, SPAN = HOLES ? n("hole_spacing", 30) : 0;
   var WC = Math.max(n("clamp_width", 50), 36, POCKET + (OUT ? 4 : 2 * WALL_W + 1), hub, wedge ? 36 : 40), PR = WC / 2;
-  var MX = OUT ? -(SP_T + POCKET / 2 + 2) - SPAN / 2 : POCKET / 2 + 2 + SPAN / 2, PEX = OUT ? MX - SPAN / 2 : MX + SPAN / 2;
+  // the lower jaw's reach, first: over the desk the mount sits back past it so a screwdriver from below clears it
+  var bolts0 = { "M10": 16, "3/8-16": 14.29, "M12": 18, "1/2-13": 19.05 }, NAF0 = (bolts0[vals.bolt_size || "M10"] || 16) + 0.4;
+  var REACH_ = Math.max(ROOM - 0.7, wedge ? 6.6 : NAF0 + 3.8);
+  var ACC_ = PLUG ? n("access_d", 12) : MBOLT ? Math.max(n("access_d", 12), MB[2] + 1.5) : HS[1] + 1.5;
+  var M_IN = Math.max(POCKET / 2 + 2, REACH_ + ACC_ / 2 + 2);
+  var MX = OUT ? -(SP_T + POCKET / 2 + 2) - SPAN / 2 : M_IN + SPAN / 2, PEX = OUT ? MX - SPAN / 2 : MX + SPAN / 2;
   var pts = HOLES ? [MX - SPAN / 2, MX + SPAN / 2] : [MX];
   var PH = n("pocket_h", 10), PY0 = OUT ? 0 : BASE_T + PH, PY1 = PY0 + PT, TOP = Math.max(PY1, BASE_T);
   var bd = n("base_depth", 0), BASE_L = bd === 0 ? (OUT ? 30 : PEX + PR + 6) : Math.max(bd, OUT ? 20 : PEX + PR + 2);
@@ -935,7 +940,7 @@ function renderDeskEdgeMount2D(card, vals) {
   if (bumped) warn.push((wedge ? "The wedge" : "The " + bs + " bolt and nut") + " needs " + VIS.f1(REACH) + " mm under the desk, but there's only " + VIS.f1(ROOM) + " mm before the rail." + (wedge ? "" : " Use the sliding wedge."));
   if (OUT) warn.push("Out past the edge, the weight pries the clamp off the edge with a lot of leverage. Fine for light things; mount a fan over the desk.");
   var lock = wedge ? "The wedge (orange, at mid travel) slides along a 1:10 ramp in a dovetail track and holds itself; it fits " + VIS.f1(T - WS * NOM) + "–" + VIS.f1(T + WS * NOM) + " mm desks." :
-                     "A " + bs + " printed thumb bolt threads up through a captive nut (red) and presses a pad (purple) on the desk's underside. The bolt, nut and washer print separately in Fasteners: use 🖨️ Print it in the shopping list.";
+                     "A " + bs + " printed " + ({ hex: "hex-head", socket: "socket-head" }[vals.bolt_head] || "thumb-screw") + " bolt threads up through a captive nut (red) and presses a pad (purple) on the desk's underside. The bolt, nut and washer come from Fasteners and go on the same plate (unless 🔩 printed hardware is turned off).";
   card.innerHTML = VIS.title("Desk edge mount — side view, cut through the middle") + svg +
     VIS.info("The lower jaw stops short of the frame rail. " + lock + (OUT ? "" : " The plate sits over the desk, so the weight presses straight down; " +
              (PLUG ? "the plug's flange (yellow dashes) sits in the pocket under it, and its screw is driven up through the hole in the base (pink) with the clamp off the desk." : "screws go in from underneath through the hole in the base (pink) with the clamp off the desk."))) +

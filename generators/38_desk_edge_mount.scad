@@ -35,6 +35,9 @@ clamp_lock = "wedge";
 // Thumb Bolt Size [M10:M10, 3/8-16:3/8"-16, M12:M12, 1/2-13:1/2"-13] @show_if(clamp_lock=bolt)
 bolt_size = "M10";
 
+// Thumb Bolt Head [knurled:Thumb Screw (Knurled Wheel — Tighten by Hand), hex:Hex Head (Wrench), socket:Socket Head (Allen Key)] @show_if(clamp_lock=bolt)
+bolt_head = "knurled";
+
 // Clamp Width Along the Desk Edge (Wider Holds Steadier) [40:40 mm (~1-9/16"), 50:50 mm (~2"), 60:60 mm (~2-3/8"), 75:75 mm (~3")]
 clamp_width = 50;
 
@@ -134,24 +137,6 @@ wc_bumped = WC > clamp_width + 0.01;
 CZ = WC / 2;
 PR = WC / 2;           // plate end: round, the full width of the clamp
 
-// Mount points along x (first one nearest the edge) and the plate end's center
-M_IN  = POCKET_D / 2 + 2;                                 // over the desk: clear of the spine
-M_OUT = -(SP_T + POCKET_D / 2 + 2);                       // out past the edge: clear of the spine
-MX    = OUT ? M_OUT - SPAN / 2 : M_IN + SPAN / 2;         // middle of the mount
-M_PTS = HOLES ? [MX - SPAN / 2, MX + SPAN / 2] : [MX];
-PEX   = OUT ? MX - SPAN / 2 : MX + SPAN / 2;              // plate end circle center (outermost point)
-
-// Raised plate over the desk
-PH  = pocket_h;
-PY0 = OUT ? 0 : BASE_T + PH;                              // plate underside
-PY1 = PY0 + PT;                                           // plate top
-TOP = max(PY1, BASE_T);
-BASE_AUTO = OUT ? 30 : PEX + PR + 6;
-BASE_L = base_depth == 0 ? BASE_AUTO : max(base_depth, OUT ? 20 : PEX + PR + 2);
-base_bumped = base_depth > 0 && BASE_L > base_depth + 0.01;
-WALL_L = OUT ? 0 : PEX;                                   // side walls run back to the plate end's center
-ACC_D = PLUG ? access_d : MBOLT ? max(access_d, MB[4] + 1.5) : HSZ[2] + 1.5;   // driver (and screw head) goes through
-
 // ---------------------------------------------------------------------
 // Lower jaw and lock
 // ---------------------------------------------------------------------
@@ -186,6 +171,30 @@ Y_BI  = -T - PP_H - BOLT_PROT;                            // bolt jaw's inner fa
 Y_BOT = WEDGE ? Y0 - 10 : Y_BI - NUT_H - LIP;
 JAW_TOP_MAX = WEDGE ? ramp_y(WC) : Y_BI;
 BOLT_Z = CZ;
+
+// Mount points along x (first one nearest the edge) and the plate end's center
+// Over the desk, the screw goes in from below through a hole in the base, so the first mount point sits back
+// past the lower jaw (which is under the base, as far as the room under the desk): the driver needs a clear path
+ACC_D = PLUG ? access_d : MBOLT ? max(access_d, MB[4] + 1.5) : HSZ[2] + 1.5;   // driver (and screw head) goes through
+M_IN_SPINE = POCKET_D / 2 + 2;                           // clear of the spine
+M_IN_JAW   = REACH + ACC_D / 2 + 2;                      // driver clears the lower jaw
+M_IN  = max(M_IN_SPINE, M_IN_JAW);
+moved_back = !OUT && M_IN_JAW > M_IN_SPINE + 0.01;
+M_OUT = -(SP_T + POCKET_D / 2 + 2);                       // out past the edge: clear of the spine
+MX    = OUT ? M_OUT - SPAN / 2 : M_IN + SPAN / 2;         // middle of the mount
+M_PTS = HOLES ? [MX - SPAN / 2, MX + SPAN / 2] : [MX];
+PEX   = OUT ? MX - SPAN / 2 : MX + SPAN / 2;              // plate end circle center (outermost point)
+
+// Raised plate over the desk
+PH  = pocket_h;
+PY0 = OUT ? 0 : BASE_T + PH;                              // plate underside
+PY1 = PY0 + PT;                                           // plate top
+TOP = max(PY1, BASE_T);
+BASE_AUTO = OUT ? 30 : PEX + PR + 6;
+BASE_L = base_depth == 0 ? BASE_AUTO : max(base_depth, OUT ? 20 : PEX + PR + 2);
+base_bumped = base_depth > 0 && BASE_L > base_depth + 0.01;
+WALL_L = OUT ? 0 : PEX;                                   // side walls run back to the plate end's center
+
 
 // ---------------------------------------------------------------------
 // Helpers
@@ -308,7 +317,8 @@ module pressure_pad() {
 MOUNT_TXT = PLUG ? str("swivel-plug plate (", plug_hole, " mm hole, ", PT, " mm thick)")
           : MBOLT ? str(mount_bolt == "1/4-20" ? "1/4\"-20" : mount_bolt == "3/8-16" ? "3/8\"-16" : mount_bolt, " bolt sticking up ", stud_len, " mm")
           : str("two-hole plate (", HOLE_NAME, " screws, ", hole_spacing, " mm apart)");
-LOCK_TXT = WEDGE ? str("sliding wedge (1:10, ±", fmt(W_S * W_NOM), " mm take-up)") : str(bolt_size, " printed thumb bolt + captive nut");
+HEAD_TXT = bolt_head == "hex" ? "hex-head" : bolt_head == "socket" ? "socket-head" : "thumb-screw";
+LOCK_TXT = WEDGE ? str("sliding wedge (1:10, ±", fmt(W_S * W_NOM), " mm take-up)") : str(bolt_size, " printed ", HEAD_TXT, " bolt + captive nut");
 echo(str("[SPEC] Desk ", fmt(T), " mm (", inch(T), "\") | reaches ", fmt(REACH), " mm (", inch(REACH), "\") under the desk",
          " | Locks with: ", LOCK_TXT, " | Clamp ", fmt(WC), " mm (", inch(WC), "\") wide, base ", fmt(BASE_L), " mm (", inch(BASE_L), "\") on the desk"));
 echo(str("[SPEC] Mount: ", MOUNT_TXT, OUT ? str(", ", fmt(-MX), " mm out in front of the desk edge")
@@ -319,10 +329,11 @@ if (PLUG && OUT) echo("[SPEC] Fitting the fan: push the plug up through the hole
 if (MBOLT) echo(str("[SPEC] Bolt: push it up through the plate from underneath", OUT ? "" : " (through the hole in the base, with the clamp off the desk)", ", run the nut down tight on top, then screw your device onto the part sticking up and lock it against the nut."));
 if (HOLES) echo(str("[SPEC] Screws: go up through the plate into the device's base from underneath", OUT ? "." : " — with the clamp off the desk, pass each screw and the driver through the holes in the base."));
 if (WEDGE) echo(str("[SPEC] Wedge: slide the clamp on, push the wedge into the track from the end, thin end first, then push the tab to tighten; it holds itself (1:10 taper). Fits ", fmt(T - W_S * W_NOM), "–", fmt(T + W_S * W_NOM), " mm (", inch(T - W_S * W_NOM), "–", inch(T + W_S * W_NOM), "\") desks. Pull the tab back to release."));
-else echo(str("[SPEC] Thumb bolt: the ", bolt_size, " bolt, its nut and washer print separately in Fasteners (shopping list → 🖨️ Print it, already set up); this plate has the clamp and the pressure pad. Drop the nut into the pocket from inside the jaw, thread the bolt up from below, and put the pad on its tip."));
+else echo(str("[SPEC] Bolt: the ", bolt_size, " ", HEAD_TXT, " bolt, its nut and washer come from Fasteners, on this plate (or listed to print separately if you turned that off). Drop the nut into the pocket from inside the jaw, thread the bolt up from below, and put the pressure pad on its tip."));
 if (OUT) echo("[SPEC] WARNING: out past the edge, the weight pries the clamp off the desk's edge with a lot of leverage, and particleboard edges slowly crush. Fine for light things; for a fan, mount it over the desk.");
 if (reach_bumped) echo(str("[SPEC] WARNING: ", WEDGE ? "the wedge" : str("the ", bolt_size, " bolt and nut"), " needs ", fmt(REACH), " mm under the desk, but there's only ", fmt(ROOM), " mm before the rail. ",
                            WEDGE ? "Check there really is that much room." : "Use the sliding wedge, which fits tight spaces."));
+if (moved_back) echo(str("[SPEC] The mount sits ", fmt(M_IN), " mm back from the edge so a screwdriver from below clears the lower jaw (which reaches ", fmt(REACH), " mm under the desk)."));
 if (wc_bumped) echo(str("[SPEC] WARNING: the clamp needs to be at least ", fmt(WC_MIN), " mm wide for this mount — using ", fmt(WC), " mm."));
 if (base_bumped) echo(str("[SPEC] WARNING: the base has to reach past the mount — using ", fmt(BASE_L), " mm instead of ", base_depth, " mm."));
 if (!OUT && PH > 25) echo(str("[SPEC] WARNING: the pocket's side wall bridges ", fmt(PH), " mm as it prints. Most printers manage this cleanly; slow the bridge speed if it sags."));
@@ -347,9 +358,10 @@ if (HOLES) echo(str("[BOM] 2|", HOLE_NAME, " screws, long enough for ", PT, " mm
 if (!WEDGE) {
     BLEN = [for (l = [25, 30, 35, 40, 50, 60]) if (l >= LIP + NUT_H + BOLT_PROT + 8 + 4) l][0];
     IMPB = bolt_size == "3/8-16" || bolt_size == "1/2-13";
-    echo(str("[BOM] 1|", bolt_size, " × ", IMPB ? str(round(BLEN / 25.4 * 4) / 4, "\"") : str(BLEN, " mm"), " split & fold bolt, knurled head, + washer and print-thread nut|print|Fasteners → split bolt (strongest printed bolt); the washer holds the head halves together|01_fasteners.scad|",
-             IMPB ? str("part=both;bolt_style=split;unit_system=imperial;size_imperial=", bolt_size, ";thread_type=print;head_type=knurled;inch_length=", round(BLEN / 25.4 * 4) / 4, ";inch_shank=0;washers_per_bolt=1;washer_size=standard")
-                  : str("part=both;bolt_style=split;unit_system=metric;size=", bolt_size, ";thread_type=print;head_type=knurled;unthreaded_length=0;threaded_length=", BLEN, ";washers_per_bolt=1;washer_size=standard")));
+    HEAD_NAME = bolt_head == "hex" ? "hex head" : bolt_head == "socket" ? "socket head" : "thumb-screw (knurled) head";
+    echo(str("[BOM] 1|", bolt_size, " × ", IMPB ? str(round(BLEN / 25.4 * 4) / 4, "\"") : str(BLEN, " mm"), " split & fold bolt, ", HEAD_NAME, ", + washer and print-thread nut|print|Fasteners → split bolt (strongest printed bolt); the washer holds the head halves together|01_fasteners.scad|",
+             IMPB ? str("part=both;bolt_style=split;unit_system=imperial;size_imperial=", bolt_size, ";thread_type=print;head_type=", bolt_head, ";nut_style=hex;inch_length=", round(BLEN / 25.4 * 4) / 4, ";inch_shank=0;washers_per_bolt=1;washer_size=standard")
+                  : str("part=both;bolt_style=split;unit_system=metric;size=", bolt_size, ";thread_type=print;head_type=", bolt_head, ";nut_style=hex;unthreaded_length=0;threaded_length=", BLEN, ";washers_per_bolt=1;washer_size=standard")));
 }
 // screwdriver access, in the plate's frame (clamp as placed), driver coming from below the base
 CL_X0 = min(-SP_T, OUT ? PEX - PR : 0) - 1;
@@ -375,6 +387,7 @@ module asm_piece() {
     if (_asm == "wedge" && WEDGE) translate([0, W_S * W_NOM, W_NOM]) lock_wedge_inuse();
     if (_asm == "pad" && !WEDGE) translate([BOLT_X, -T, BOLT_Z]) rotate([90, 0, 0]) pressure_pad();
     if (_asm == "nut" && !WEDGE) translate([BOLT_X, Y_BI - NUT_H + 0.15, BOLT_Z]) rotate([-90, 0, 0]) rotate(30) cylinder(d = (NUT_AF - 0.4) / cos(30), h = NUT_H - 0.3, $fn = 6);
+    if (_asm == "driver" && !OUT) for (mx = M_PTS) translate([mx, Y_BOT - 30, CZ]) rotate([-90, 0, 0]) cylinder(d = ACC_D - 2, h = 30 + (Y_BOT < 0 ? -Y_BOT : 0) + BASE_T + 1);
     if (_asm == "bolt" && !WEDGE) translate([BOLT_X, -T - PP_H + 3, BOLT_Z]) rotate([90, 0, 0]) cylinder(d = BOLT_D, h = 40);
 }
 
