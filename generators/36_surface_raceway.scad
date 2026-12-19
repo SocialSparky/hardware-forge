@@ -2,9 +2,10 @@
 // @group Electrical, Cable & Enclosures
 // Surface raceway (base + snap-on lid) and the fittings to go with it: flat 90° elbows, inside and outside
 // corners, tees, crosses, joint covers, end caps, a single-gang device box and straps. Every fitting uses the
-// same profile as the raceway in Cable Management, so parts from either one fit together. Fitting covers
-// slip over the raceway (lid on) and click under the edge of the lid; the raceway just butts up to them.
-// Everything prints without supports.
+// same profile as the raceway in Cable Management, so parts from either one fit together. Elbows, tees,
+// crosses and end caps are a base and a lid in the raceway's own profile: the raceway butts up to them, like
+// two straight sections. The joint cover and the corner covers slip over the raceway (lid on) and click under
+// the edge of its lid. Everything prints without supports.
 include <BOSL2/std.scad>
 
 /* [1. What to Make] */
@@ -32,7 +33,7 @@ branch_angle = 90;
 cross_angle = 90;
 
 /* [4. Fitting Covers] */
-// How Far the Cover Slides Over the Raceway (mm) [10:10 mm (3/8"), 15:15 mm (5/8" — Default), 20:20 mm (13/16"), 25:25 mm (1")] @show_if(item=flat_elbow|inside_elbow|outside_elbow|tee|cross|coupling|end_cap)
+// How Far the Cover Slides Over the Raceway (mm) [10:10 mm (3/8"), 15:15 mm (5/8" — Default), 20:20 mm (13/16"), 25:25 mm (1")] @show_if(item=inside_elbow|outside_elbow|coupling)
 overlap = 15;
 
 // Cable Exit [none:None — Closed End, end:Notch in the End (Cable Goes Into the Wall), top:Round Hole in the Cover (Cable Comes Out the Front)] @show_if(item=end_cap)
@@ -53,10 +54,10 @@ box_entries = "bottom";
 strap_w = 12;
 
 /* [7. Mounting] */
-// How It Mounts [screws:Screws, adhesive:Adhesive Strip / Pad (No Holes)] @show_if(item=straight|flat_elbow|tee|cross)
+// How It Mounts [screws:Screws, adhesive:Adhesive Strip / Pad (No Holes)] @show_if(item=straight|flat_elbow|tee|cross|end_cap)
 mount = "screws";
 
-// Screw Size [3.5:#6 / M3.5, 4:#8 / M4 (Default), 5:#10 / M5] @show_if(item=straight|flat_elbow|tee|cross|device_box|strap)
+// Screw Size [3.5:#6 / M3.5, 4:#8 / M4 (Default), 5:#10 / M5] @show_if(item=straight|flat_elbow|tee|cross|end_cap|device_box|strap)
 screw_d = 4;
 
 /* [Hidden] */
@@ -64,7 +65,7 @@ $fn = 48;
 eps = 0.01;
 SD = screw_d;
 WOOD = SD == 3.5 ? "#6 (M3.5)" : SD == 4 ? "#8 (M4)" : "#10 (M5)";
-ADH = mount == "adhesive" && (item == "straight" || item == "flat_elbow" || item == "tee" || item == "cross");
+ADH = mount == "adhesive" && (item == "straight" || item == "flat_elbow" || item == "tee" || item == "cross" || item == "end_cap");
 function r1(x) = round(x * 10) / 10;
 function to_in(mm) = str(round(mm / 25.4 * 100) / 100, "\"");
 
@@ -132,7 +133,9 @@ GAP = item == "flat_elbow" ? 180 - TURN : item == "tee" ? BRANCH : item == "cros
 C0 = item == "coupling" ? 1 : item == "end_cap" ? (end_exit == "top" ? EXIT + 3 : 2) :
      max(WI / 2 + 3, (WI / 2) / tan(GAP / 2) + 2);
 ALEN = C0 + overlap;                    // cover arm length from the centre
-FLAT_BASE = item == "flat_elbow" || item == "tee" || item == "cross";
+FLAT_BASE = item == "flat_elbow" || item == "tee" || item == "cross" || item == "end_cap";   // base + lid fittings
+// base + lid fittings: how far each arm reaches from the centre (the raceway butts up to the arm ends)
+FA = item == "end_cap" ? max(LO + LT_ + 4, end_exit == "top" ? EXIT + 8 : 0) : C0 + 5;   // end cap: past the rounded end
 
 module plan_2d(w, ext) {                // round centre + an arm per direction
     circle(d = w);
@@ -158,12 +161,53 @@ module flat_cover() {
     for (a = ARMS) rotate(a - 90) translate([0, C0 + 1, 0]) bump_pair(overlap - 1.5);
 }
 
-// the base under a flat turn: the raceway base profile (no ridges) along each arm, screwed down in the middle
-module flat_base() {
+// base + lid fittings: the raceway's base and lid profiles run along each arm, and are spun around the centre
+// for a rounded outside corner (that also closes the end of an end cap). The channels are cut out afterwards.
+module race_base_solid_2d() { translate([-RO, 0]) square([2 * RO, RT]); for (s = [-1, 1]) mirror([s < 0 ? 1 : 0, 0]) ridge(RO, RT); }
+module half_2d() { intersection() { children(); translate([0, -1]) square([200, 200]); } }
+// the round hub only fills the sectors between arms (the outside corner, or the closed end of an end cap);
+// beside an arm, the arm's own straight wall and snap groove take over
+module hub_only_2d() {
+    // overlaps each arm by 0.5 mm so the two never meet face to face (the round edge is 0.01 mm off the arm's wall there)
+    difference() { circle(r = 3 * HL + RO + LT_, $fn = 72); for (a = ARMS) rotate(a) translate([0.5, -100]) square([FA + 1, 200]); }
+}
+module hub() { intersection() { rotate_extrude($fn = 72) half_2d() children(); translate([0, 0, -1]) linear_extrude(HL + 2) hub_only_2d(); } }
+module arms_and_hub() {
+    for (a = ARMS) rotate(a) rotate([90, 0, 90]) linear_extrude(FA) children();
+    hub() children();
+}
+module plan_channel(w, ext) { circle(d = w, $fn = 72); for (a = ARMS) rotate(a) translate([0, -w / 2]) square([FA + ext, w]); }
+module notch_cut(z0) {            // end cap: a notch through the closed end, for a cable into the wall
+    translate([-RO - LT_ - 2, -EXIT / 2, z0]) cube([RO + LT_ + 2 - race_w / 2 + 1, EXIT, min(EXIT + RF + 0.2, RT) - z0]);   // stays under the lid's top
+}
+// at an inside corner, one arm's snap ridge would run on into the next arm's lid leg: trim it there
+module ridge_trim(i) {
+    intersection() {
+        rotate(ARMS[i]) difference() { translate([-FA - 50, -FA - 50, -1]) cube([2 * FA + 100, 2 * FA + 100, RT + 2]); translate([-FA - 51, -RO + eps, -2]) cube([2 * FA + 102, 2 * (RO - eps), RT + 4]); }
+        translate([0, 0, RT - 2.6 - 0.1]) linear_extrude(1 + RRG + 0.2)
+            for (j = [0 : len(ARMS) - 1]) if (j != i) rotate(ARMS[j]) for (s = [-1, 1]) mirror([0, s < 0 ? 1 : 0]) translate([0, LO - RC]) square([FA + 1, LT_ + RC + 1]);
+    }
+}
+module fit_base() {
     difference() {
-        linear_extrude(RT) { circle(d = 2 * RO); for (a = ARMS) rotate(a) translate([0, -RO]) square([C0 - 0.3, 2 * RO]); }
-        translate([0, 0, RF]) linear_extrude(RT) { circle(d = race_w); for (a = ARMS) rotate(a) translate([0, -race_w / 2]) square([C0 + 1, race_w]); }
-        if (!ADH) countersunk([0, 0]);
+        union() {
+            for (i = [0 : len(ARMS) - 1]) difference() {
+                rotate(ARMS[i]) rotate([90, 0, 90]) linear_extrude(FA) race_base_solid_2d();
+                ridge_trim(i);
+            }
+            hub() race_base_solid_2d();
+        }
+        translate([0, 0, RF]) linear_extrude(RT) plan_channel(race_w, 1);
+        if (!ADH) countersunk(item == "end_cap" ? [FA / 2, 0] : [0, 0]);
+        if (item == "end_cap" && end_exit == "end") notch_cut(-1);
+    }
+}
+module fit_lid() {                // in place on the base: top at HL
+    difference() {
+        arms_and_hub() race_lid_2d_use();
+        translate([0, 0, RT - LEG - 1]) linear_extrude(LEG + 1) plan_channel(2 * LO, 1);   // inside the legs
+        if (item == "end_cap" && end_exit == "top") translate([FA / 2, 0, RT - 1]) cylinder(d = EXIT, h = RL + 2);
+        if (item == "end_cap" && end_exit == "end") notch_cut(-1);
     }
 }
 
@@ -275,33 +319,35 @@ module race_strap() {
 }
 
 // ------------------------------------------------------------------ output
-// print layout: base on the left, cover (upside down) on the right, 6 mm apart whatever the arm angles
-COVER_MINX = min([for (a = ARMS) ALEN * cos(a)]) - WO / 2;
-BASE_MAXX = max(0, max([for (a = ARMS) C0 * cos(a)])) + RO;
+// print layout: base on the left, lid on the right, 6 mm apart whatever the arm angles. Lids and covers print
+// top-down, turned over (rotated, not mirrored), so they match the base once flipped back.
+HALF = LO + LT_;
+LID_MINX = min(-HALF, min([for (a = ARMS) FA * cos(a)]) - HALF);
+BASE_MAXX = max(RO, max([for (a = ARMS) FA * cos(a)]) + RO) + RRG;
 if (item == "straight") straight();
 else if (FLAT_BASE) {
-    translate([-(BASE_MAXX + 3), 0, 0]) flat_base();
-    translate([3 - min(COVER_MINX, -WO / 2), 0, HO]) mirror([0, 0, 1]) flat_cover();
+    translate([-(BASE_MAXX + 3), 0, 0]) fit_base();
+    translate([3 - LID_MINX, 0, HL]) rotate([180, 0, 0]) fit_lid();
 }
-else if (item == "coupling" || item == "end_cap") translate([0, 0, HO]) mirror([0, 0, 1]) flat_cover();
+else if (item == "coupling") translate([0, 0, HO]) rotate([180, 0, 0]) flat_cover();
 else if (item == "inside_elbow" || item == "outside_elbow") corner_print();
 else if (item == "device_box") device_box();
 else if (item == "strap") race_strap();
 
 // ------------------------------------------------------------------ spec, warnings, shopping list
-NAMES = item == "straight" ? "Base,Lid" : FLAT_BASE ? "Base,Cover" : (item == "device_box") ? "Box" : item == "strap" ? "Strap" : "Cover";
+NAMES = item == "straight" ? "Base,Lid" : FLAT_BASE ? "Base,Lid" : (item == "device_box") ? "Box" : item == "strap" ? "Strap" : "Cover";
 echo(str("[PARTS] ", NAMES));
 SIZE = str(race_w, " × ", race_h, " mm raceway (", to_in(race_w), " × ", to_in(race_h), " inside, ", r1(WL), " × ", r1(HL), " mm outside with the lid on)");
 if (item == "straight")
     echo(str("[SPEC] Straight section, ", race_len, " mm (", to_in(race_len), "), ", SIZE, "  |  Base prints open side up, lid prints top-down; the lid snaps over the wall ridges"));
-if (FLAT_BASE)
+if (FLAT_BASE && item != "end_cap")
     echo(str("[SPEC] ", item == "flat_elbow" ? str("Flat ", TURN, "° elbow") : item == "tee" ? (BRANCH == 90 ? "Tee" : str(BRANCH, "° wye (angled tee)")) : str("Cross at ", XANG, "°"), " for ", SIZE,
-             "  |  Cut the raceway ", r1(C0), " mm (", to_in(C0), ") from the centre of the turn; screw the base down, lay the wires, then press the cover on until it clicks under the lids  |  The cover prints top-down"));
+             "  |  The arms reach ", r1(FA), " mm (", to_in(FA), ") from the centre: cut the raceway to butt up to them. Screw the base down, lay the wires, snap the lid on like the raceway's  |  The lid prints top-down"));
 if (item == "coupling")
     echo(str("[SPEC] Joint cover for ", SIZE, "  |  Butt the two raceway ends together and press it over the seam; ", 2 * ALEN, " mm (", to_in(2 * ALEN), ") long  |  Prints top-down"));
 if (item == "end_cap")
-    echo(str("[SPEC] End cap for ", SIZE, end_exit == "top" ? str(", with a ", EXIT, " mm hole in the front for the cable") : end_exit == "end" ? str(", with a ", EXIT, " mm notch for a cable into the wall") : "",
-             "  |  Stop the raceway ", r1(C0 + WI / 2), " mm (", to_in(C0 + WI / 2), ") short of where the cap should end  |  Prints top-down"));
+    echo(str("[SPEC] End cap for ", SIZE, end_exit == "top" ? str(", with a ", EXIT, " mm hole in the lid for the cable") : end_exit == "end" ? str(", with a ", EXIT, " mm notch for a cable into the wall") : "",
+             "  |  ", r1(FA + RO), " mm (", to_in(FA + RO), ") long: stop the raceway that far short of where the run should end, butt the cap's base up to it and snap its lid on  |  The lid prints top-down"));
 if (INSIDE)
     echo(str("[SPEC] Inside corner for ", SIZE, "  |  Stop each raceway ", r1(CE), " mm (", to_in(CE), ") from the other wall (or ceiling), then press the cover on  |  Prints standing on its two arm ends, open side up: use a brim"));
 if (item == "outside_elbow")
