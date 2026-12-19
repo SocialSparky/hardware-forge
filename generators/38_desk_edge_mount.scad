@@ -81,13 +81,41 @@ access_d = 12;
 // Size of What Sits on the Plate (mm) — the Fan's Swivel Hub or a Device's Foot; the Plate Is at Least This Wide [20:1:100]
 hub_d = 45;
 
-/* [4. Parts] */
-// Which Part(s) to Print [all:Everything, clamp:Clamp Only, lock:Wedge (or Bolt Pad) Only]
+/* [4. Swivel Plug] */
+// Swivel Plug [print:Print a New Swivel Plug (Copy of the Original — Measure It Below), original:Use the Fan's Original Plug] @show_if(mount_type=plug)
+plug_print = "print";
+
+// Plug Flange Thickness (mm) — the Wide Disc Under the Plate [1.5:0.5:8] @show_if(mount_type=plug)
+plug_flange_t = 3;
+
+// Plug Post Height (mm) — From the Underside of the Flange to the Top of the Post [3:0.5:40] @show_if(mount_type=plug)
+plug_post_h = 13;
+
+// Key Pocket in the Top of the Post, Width (mm) — for the Rectangular Boss in the Fan's Hub (0 = None) [0:0.5:20] @show_if(mount_type=plug)
+plug_key_w = 8;
+
+// Key Pocket Length (mm) [0:0.5:20] @show_if(mount_type=plug)
+plug_key_l = 12;
+
+// Key Pocket Depth (mm) [0:0.5:20] @show_if(mount_type=plug)
+plug_key_d = 5;
+
+// Fan Screw Size (mm) — Its Thread Diameter; It Passes Through the Plug and Threads Into the Fan [2:0.5:6] @show_if(mount_type=plug)
+plug_screw_d = 4;
+
+// Fan Screw Head Diameter (mm) — Recessed Into the Underside of the Flange [4:0.5:12] @show_if(mount_type=plug)
+plug_screw_head = 8;
+
+/* [5. Parts] */
+// Which Part(s) to Print [all:Everything, clamp:Clamp Only, lock:Wedge (or Bolt Pad) Only, plug:Swivel Plug Only]
 parts = "all";
 
-/* [5. Fit] */
+/* [6. Fit] */
 // Wedge Slide Clearance (mm per Side) — in Its Dovetail Track [0.15:0.15 mm (Snug), 0.25:0.25 mm (Default), 0.35:0.35 mm (Free)] @fit(free)
 slide_clear = 0.25;
+
+// Swivel Plug in Its Hole (mm, on the Diameter) — How Freely the Fan Turns [0.2:0.2 mm (Firm), 0.4:0.4 mm (Default), 0.6:0.6 mm (Free)] @fit(free)
+plug_clear = 0.4;
 
 /* [Hidden] */
 _asm = "";        // check mode: "clamp", "wedge", "desk", "rail", "pad", "nut", "bolt" in the in-use position
@@ -312,6 +340,40 @@ module pressure_pad() {
 }
 
 // ---------------------------------------------------------------------
+// Swivel plug: a copy of the fan's own plug. The flange sits in the pocket under the plate, the post goes up
+// through the hole into the fan's hub, and the fan's screw goes up through it from below into the fan.
+// Printed flange down; the screw head's recess has a 45° roof so it needs no support. No fillet at the post:
+// the flange has to seat flat against the plate's underside.
+// ---------------------------------------------------------------------
+PRINT_PLUG = PLUG && plug_print == "print";
+PG_FL_D  = plug_flange - 1;                      // a little smaller than the pocket it sits in
+PG_FL_T  = plug_flange_t;
+PG_POST_D = plug_hole - plug_clear;
+PG_H     = max(plug_post_h, PG_FL_T + 1);
+PG_SCR   = plug_screw_d + 0.4;                   // clearance: it threads into the fan, not the plug
+PG_HEAD  = max(plug_screw_head + 0.6, PG_SCR + 1);
+PG_KEY   = plug_key_w > 0 && plug_key_l > 0 && plug_key_d > 0;
+PG_KEY_D = PG_KEY ? min(plug_key_d, PG_H - 3) : 0;
+PG_FLOOR = 2.5;                                  // solid floor between the head recess and the key pocket
+PG_HEAD_DEPTH = max(0, PG_H - PG_KEY_D - PG_FLOOR - (PG_HEAD - PG_SCR) / 2);
+module swivel_plug() {
+    difference() {
+        union() {
+            cylinder(d = PG_FL_D, h = PG_FL_T);
+            cylinder(d = PG_POST_D, h = PG_H);
+        }
+        translate([0, 0, -1]) cylinder(d = PG_SCR, h = PG_H + 2, $fn = 48);                    // screw
+        // screw head recess from below, 45° roof up to the screw hole
+        rotate_extrude($fn = 48) polygon([[0, -1], [PG_HEAD / 2, -1], [PG_HEAD / 2, PG_HEAD_DEPTH],
+                                          [PG_SCR / 2 - 0.1, PG_HEAD_DEPTH + (PG_HEAD - PG_SCR) / 2 * 1.12], [0, PG_HEAD_DEPTH + (PG_HEAD - PG_SCR) / 2 * 1.12]]);
+        // key pocket for the fan hub's boss
+        if (PG_KEY) translate([-plug_key_w / 2, -plug_key_l / 2, PG_H - PG_KEY_D]) cube([plug_key_w, plug_key_l, PG_KEY_D + 1]);
+        // light chamfer on the post top so it starts into the hole
+        translate([0, 0, PG_H - 0.6]) difference() { cylinder(d = PG_POST_D + 2, h = 1); cylinder(d1 = PG_POST_D, d2 = PG_POST_D - 1.2, h = 0.6); }
+    }
+}
+
+// ---------------------------------------------------------------------
 // Messages
 // ---------------------------------------------------------------------
 MOUNT_TXT = PLUG ? str("swivel-plug plate (", plug_hole, " mm hole, ", PT, " mm thick)")
@@ -337,13 +399,20 @@ if (moved_back) echo(str("[SPEC] The mount sits ", fmt(M_IN), " mm back from the
 if (wc_bumped) echo(str("[SPEC] WARNING: the clamp needs to be at least ", fmt(WC_MIN), " mm wide for this mount — using ", fmt(WC), " mm."));
 if (base_bumped) echo(str("[SPEC] WARNING: the base has to reach past the mount — using ", fmt(BASE_L), " mm instead of ", base_depth, " mm."));
 if (!OUT && PH > 25) echo(str("[SPEC] WARNING: the pocket's side wall bridges ", fmt(PH), " mm as it prints. Most printers manage this cleanly; slow the bridge speed if it sags."));
+if (PRINT_PLUG) echo(str("[SPEC] Swivel plug: ", fmt(PG_FL_D), " mm flange × ", PG_FL_T, " mm, post Ø", fmt(PG_POST_D), " × ", fmt(PG_H), " mm", PG_KEY ? str(", ", plug_key_w, " × ", plug_key_l, " mm key pocket") : "",
+                           ", for a ", plug_screw_d, " mm screw. Measure your original plug and match these; print it flange down."));
+if (PRINT_PLUG && !OUT && PG_FL_D > 0 && PH < PG_FL_T + 1) echo(str("[SPEC] WARNING: the pocket (", PH, " mm) is barely taller than the plug's flange (", PG_FL_T, " mm) — make the pocket taller so the plug slides in."));
+if (PRINT_PLUG && PG_H < PG_FL_T + PT + 1) echo(str("[SPEC] WARNING: the plug's post only reaches ", fmt(PG_H - PG_FL_T), " mm above its flange, but the plate is ", PT, " mm thick — make the post taller so it reaches the fan."));
+if (PRINT_PLUG && PG_POST_D - 1.2 < PG_SCR + 2.4) echo("[SPEC] WARNING: the screw hole leaves a thin wall in the post — check the hole and screw sizes.");
+if (PRINT_PLUG && PG_KEY && max(plug_key_w, plug_key_l) * 1.0 > PG_POST_D - 2) echo("[SPEC] WARNING: the key pocket is nearly as wide as the post — check its size.");
 if (PLUG && plug_hole > plug_flange - 4) echo("[SPEC] WARNING: the plug's flange should be wider than the hole it holds in — check the flange diameter.");
 if (MBOLT && !OUT && PH < MB[3] + 1) echo(str("[SPEC] WARNING: a ", fmt(PH), " mm pocket is shallow for the bolt head; give it at least ", fmt(MB[3] + 1), " mm."));
 
 // ---------------------------------------------------------------------
 // Shopping list
 // ---------------------------------------------------------------------
-if (PLUG) echo(str("[BOM] 1|Your fan or lamp's own swivel plug and its screw|included|Taken off the original clip|", "|"));
+if (PLUG && PRINT_PLUG) echo(str("[BOM] 1|Your fan or lamp's own screw (from its original plug)|buy|Reused: it goes up through the printed plug into the fan|", "|"));
+if (PLUG && !PRINT_PLUG) echo(str("[BOM] 1|Your fan or lamp's own swivel plug and its screw|included|Taken off the original clip|", "|"));
 if (MBOLT) {
     BL_NEED = PT + MB[3] + stud_len;
     IMPM = mount_bolt == "1/4-20" || mount_bolt == "3/8-16";
@@ -374,8 +443,10 @@ if (!OUT) for (mx = M_PTS) echo(str("[ACCESS] ", mx - CL_X0, ",", -CL_Y0, ",", C
 SP = 8;
 show_clamp = parts == "all" || parts == "clamp";
 show_lock  = parts == "all" || parts == "lock";
+show_plug  = PRINT_PLUG && (parts == "all" || parts == "plug");
 CL_W = max(BASE_L, REACH) - CL_X0 + 1;
-echo(str("[PARTS] ", show_clamp ? "Clamp" : "", show_clamp && show_lock ? "," : "", show_lock ? (WEDGE ? "Wedge" : "Bolt_Pad") : ""));
+PART_LIST = [if (show_clamp) "Clamp", if (show_lock) (WEDGE ? "Wedge" : "Bolt_Pad"), if (show_plug) "Swivel_Plug"];
+echo(str("[PARTS] ", PART_LIST[0], len(PART_LIST) > 1 ? str(",", PART_LIST[1]) : "", len(PART_LIST) > 2 ? str(",", PART_LIST[2]) : ""));
 
 // ---------------------------------------------------------------------
 // In-use assembly (check mode only: _asm names one piece)
@@ -387,6 +458,7 @@ module asm_piece() {
     if (_asm == "wedge" && WEDGE) translate([0, W_S * W_NOM, W_NOM]) lock_wedge_inuse();
     if (_asm == "pad" && !WEDGE) translate([BOLT_X, -T, BOLT_Z]) rotate([90, 0, 0]) pressure_pad();
     if (_asm == "nut" && !WEDGE) translate([BOLT_X, Y_BI - NUT_H + 0.15, BOLT_Z]) rotate([-90, 0, 0]) rotate(30) cylinder(d = (NUT_AF - 0.4) / cos(30), h = NUT_H - 0.3, $fn = 6);
+    if (_asm == "plug" && PRINT_PLUG) translate([MX, PY0 - PG_FL_T - 0.01, CZ]) rotate([-90, 0, 0]) swivel_plug();   // as fitted: the screw pulls its flange up against the plate
     if (_asm == "driver" && !OUT) for (mx = M_PTS) translate([mx, Y_BOT - 30, CZ]) rotate([-90, 0, 0]) cylinder(d = ACC_D - 2, h = 30 + (Y_BOT < 0 ? -Y_BOT : 0) + BASE_T + 1);
     if (_asm == "bolt" && !WEDGE) translate([BOLT_X, -T - PP_H + 3, BOLT_Z]) rotate([90, 0, 0]) cylinder(d = BOLT_D, h = 40);
 }
@@ -398,4 +470,6 @@ if (_asm != "") asm_piece(); else {
         if (WEDGE) translate([x_lock, 0, 0]) lock_wedge();
         else translate([x_lock + PP_D / 2, PP_D / 2, 0]) pressure_pad();
     }
+    x_plug = (show_lock ? x_lock + (WEDGE ? W_W : PP_D) + SP : x_lock) + PG_FL_D / 2;
+    if (show_plug) translate([x_plug, PG_FL_D / 2, 0]) swivel_plug();
 }

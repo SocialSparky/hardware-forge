@@ -943,7 +943,7 @@ function renderDeskEdgeMount2D(card, vals) {
                      "A " + bs + " printed " + ({ hex: "hex-head", socket: "socket-head" }[vals.bolt_head] || "thumb-screw") + " bolt threads up through a captive nut (red) and presses a pad (purple) on the desk's underside. The bolt, nut and washer come from Fasteners and go on the same plate (unless 🔩 printed hardware is turned off).";
   card.innerHTML = VIS.title("Desk edge mount — side view, cut through the middle") + svg +
     VIS.info("The lower jaw stops short of the frame rail. " + lock + (OUT ? "" : " The plate sits over the desk, so the weight presses straight down; " +
-             (PLUG ? "the plug's flange (yellow dashes) sits in the pocket under it, and its screw is driven up through the hole in the base (pink) with the clamp off the desk." : "screws go in from underneath through the hole in the base (pink) with the clamp off the desk."))) +
+             (PLUG ? "the plug's flange (yellow dashes; " + (vals.plug_print === "original" ? "the fan's own plug" : "a printed copy comes with the clamp") + ") sits in the pocket under it, and its screw is driven up through the hole in the base (pink) with the clamp off the desk." : "screws go in from underneath through the hole in the base (pink) with the clamp off the desk."))) +
     VIS.warn(warn) +
     (IN ? VIS.slider("Desk thickness (in)", "desk_thickness_in", 0.375, 2.375, 0.0625, n("desk_thickness_in", 0.625), "#fde68a") + VIS.slider("Room under the desk (in)", "under_room_in", 0.25, 3, 0.03125, n("under_room_in", 0.375), "#cbd5e1")
         : VIS.slider("Desk thickness (mm)", "desk_thickness", 10, 60, 0.1, T, "#fde68a") + VIS.slider("Room under the desk (mm)", "under_room", 6, 80, 0.1, ROOM, "#cbd5e1"));
