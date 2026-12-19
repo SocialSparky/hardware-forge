@@ -2,7 +2,7 @@
 
 All notable changes to **Hardware Forge** are documented in this file.
 
-## [v1.11.1] - Unreleased
+## [v1.11.1] - 2026-12-18
 
 ### Fixed
 - **Surface raceway elbows, tees, crosses and end caps are now a full base and lid,** in the raceway's own profile (walls, snap ridges and a snap-on lid, with a rounded outside corner). Before, the base only filled the gap between the raceway ends, so it came out much smaller and narrower than its cover, with short stubs for walls. Now the base and lid are the same size, and the raceway butts up to the fitting's arms like two straight sections. The spec and drawing say how far each arm reaches. End caps now come with a base too.
