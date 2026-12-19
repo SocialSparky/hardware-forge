@@ -5,6 +5,7 @@ All notable changes to **Hardware Forge** are documented in this file.
 ## [v1.11.0] - Unreleased
 
 ### Added
+- **Printed parts are offered automatically, for every generator.** When a part's shopping list has something Hardware Forge can print (a printed bolt and nut for a clamp, an axle pin…), adding the part to the kit cart now lists those under **🖨️ Printed parts your kit needs**, at the right quantity for how many you added, with **➕ Add** and **➕ Add all**. "Buy or print" items are offered too, under "Or print instead of buying". Every printable line in a shopping list (the part's or the kit's) also has a **➕ Kit** button, so you can add it without leaving the part you're on, and shows **✓ In kit** once the kit has enough of it.
 - **New category: Desk Edge Mount** (Brackets, Clamps & Mounts). A clamp for the edge of a desk, made to replace the spring clip on clip fans and lamps:
   - **What it holds:** a swivel plug through a hole (sized to the original clip: plate thickness, hole, and the plug's flange), a camera or accessory bolt sticking up (1/4"-20, 3/8"-16, M5, M6 or M8, clamped by a nut), or a plate with two screw holes (M3, M4, #6 or #8).
   - **Over the desk or out past the edge.** Over the desk (the default) the plate sits on a pocket, so the weight presses straight down instead of prying the clamp, and a hole through the base lets the plug's screw be driven up from below with the clamp off the desk. Out past the edge warns about the leverage.

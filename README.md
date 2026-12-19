@@ -15,7 +15,7 @@ It runs entirely offline in Docker. OpenSCAD (with the BOSL2 library) builds the
 - **Two-color prints:** two-color parts export as .3MF files with Base and Text already assigned to filaments 1 and 2.
 - **Straight to the slicer:** 🚀 sends a part or a whole kit to OrcaSlicer or Bambu Studio, or downloads it as .3MF, .STL or a .ZIP.
 - **Kit cart:** queue several parts and quantities onto one auto-arranged plate, exported as one multi-object .3MF.
-- **Shopping lists:** parts that need hardware list it, with screw lengths worked out, 🔎 Find links, and 🖨️ Print it for anything Hardware Forge can print instead.
+- **Shopping lists:** parts that need hardware list it, with screw lengths worked out, 🔎 Find links, and 🖨️ Print it for anything Hardware Forge can print instead. Add a part to the kit and the kit cart offers the printed parts it needs (bolts, nuts, washers…) at the right quantity, ready to add in one click.
 - **Search, favorites, presets and settings codes:** find a part by name or setting ("M8", "608", "TPU"), star the categories you use, save presets and kit recipes, and share any part or kit as a short code that loads on another install.
 - **Optional print settings in the .3MF:** recommended per-part slicer settings (solid infill for bolts, soft infill for TPU, and so on). Off by default.
 - **Dark or light theme** and a choice of preview color.
