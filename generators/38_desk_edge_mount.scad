@@ -1,11 +1,12 @@
-// @title Desk Edge Mount (Clip Fans, Lamps & Gadgets)
+// @title Desk Edge Mount (Swivel Plugs, Camera Bolts & Accessory Plates)
 // @group Brackets, Clamps & Mounts
 // =====================================================================
 //  38_DESK_EDGE_MOUNT.SCAD — Clamp-On Mount for the Front or Side Edge of a Desk
-//  Replaces the spring clip on a clip fan or lamp: their swivel plug goes up
-//  through a plate and screws into the fan from below. Or mount a camera or
-//  gadget on a 1/4"-20 (or metric) bolt, or screw anything to a two-hole plate.
-//  The plate sits over the desk (the fan's weight presses straight down) or out
+//  Holds anything that mounts by a swivel plug (clip fans, lamps, lights and other
+//  clip-on accessories: their plug goes up through a plate and screws into the
+//  device from below), a camera or gadget on a 1/4"-20 (or metric) bolt, or
+//  anything screwed to a two-hole plate. The plate sits over the desk (the
+//  weight presses straight down) or out
 //  past the edge. A short lower jaw reaches under the desk only as far as the
 //  frame rail allows and locks with a self-locking 1:10 sliding wedge (no
 //  hardware), or a big printed thumb bolt where there's room under the desk.
@@ -45,7 +46,7 @@ clamp_width = 50;
 base_depth = 0;
 
 /* [3. Mount] */
-// What Mounts On It [plug:Swivel Plug Through a Hole (Clip Fans & Lamps — Their Plug Screws Up Into the Fan), bolt:Camera / Accessory Bolt Sticking Up (1/4"-20 Tripod Thread and Others), holes:Plate With Two Screw Holes]
+// What Mounts On It [plug:Swivel Plug Through a Hole (Clip-On Fans, Lamps, Lights… — the Plug Screws Up Into the Device), bolt:Camera / Accessory Bolt Sticking Up (1/4"-20 Tripod Thread and Others), holes:Plate With Two Screw Holes]
 mount_type = "plug";
 
 // Where the Mount Sits [over:Over the Desk (Strongest — the Weight Presses Straight Down), out:Out Past the Desk Edge (Leverage Pries the Clamp — Light Things Only)]
@@ -78,11 +79,11 @@ pocket_h = 10;
 // Screwdriver Hole Through the Base (mm) — Under the Plug, for Its Screw and the Driver [6:0.5:24] @show_if(mount_pos=over, mount_type=plug)
 access_d = 12;
 
-// Size of What Sits on the Plate (mm) — the Fan's Swivel Hub or a Device's Foot; the Plate Is at Least This Wide [20:1:100]
+// Size of What Sits on the Plate (mm) — the Device's Swivel Hub or Foot; the Plate Is at Least This Wide [20:1:100]
 hub_d = 45;
 
 /* [4. Swivel Plug] */
-// Swivel Plug [print:Print a New Swivel Plug (Copy of the Original — Measure It Below), original:Use the Fan's Original Plug] @show_if(mount_type=plug)
+// Swivel Plug [print:Print a New Swivel Plug (Copy of the Original — Measure It Below), original:Use the Device's Original Plug] @show_if(mount_type=plug)
 plug_print = "print";
 
 // Plug Flange Thickness (mm) — the Wide Disc Under the Plate [1.5:0.5:8] @show_if(mount_type=plug)
@@ -91,7 +92,7 @@ plug_flange_t = 3;
 // Plug Post Height (mm) — From the Underside of the Flange to the Top of the Post [3:0.5:40] @show_if(mount_type=plug)
 plug_post_h = 13;
 
-// Key Pocket in the Top of the Post, Width (mm) — for the Rectangular Boss in the Fan's Hub (0 = None) [0:0.5:20] @show_if(mount_type=plug)
+// Key Pocket in the Top of the Post, Width (mm) — for the Rectangular Boss in the Device's Hub (0 = None) [0:0.5:20] @show_if(mount_type=plug)
 plug_key_w = 8;
 
 // Key Pocket Length (mm) [0:0.5:20] @show_if(mount_type=plug)
@@ -100,10 +101,10 @@ plug_key_l = 12;
 // Key Pocket Depth (mm) [0:0.5:20] @show_if(mount_type=plug)
 plug_key_d = 5;
 
-// Fan Screw Size (mm) — Its Thread Diameter; It Passes Through the Plug and Threads Into the Fan [2:0.5:6] @show_if(mount_type=plug)
+// Device Screw Size (mm) — Its Thread Diameter; It Passes Through the Plug and Threads Into the Device [2:0.5:6] @show_if(mount_type=plug)
 plug_screw_d = 4;
 
-// Fan Screw Head Diameter (mm) — Recessed Into the Underside of the Flange [4:0.5:12] @show_if(mount_type=plug)
+// Device Screw Head Diameter (mm) — Recessed Into the Underside of the Flange [4:0.5:12] @show_if(mount_type=plug)
 plug_screw_head = 8;
 
 /* [5. Parts] */
@@ -114,7 +115,7 @@ parts = "all";
 // Wedge Slide Clearance (mm per Side) — in Its Dovetail Track [0.15:0.15 mm (Snug), 0.25:0.25 mm (Default), 0.35:0.35 mm (Free)] @fit(free)
 slide_clear = 0.25;
 
-// Swivel Plug in Its Hole (mm, on the Diameter) — How Freely the Fan Turns [0.2:0.2 mm (Firm), 0.4:0.4 mm (Default), 0.6:0.6 mm (Free)] @fit(free)
+// Swivel Plug in Its Hole (mm, on the Diameter) — How Freely the Device Turns [0.2:0.2 mm (Firm), 0.4:0.4 mm (Default), 0.6:0.6 mm (Free)] @fit(free)
 plug_clear = 0.4;
 
 /* [Hidden] */
@@ -340,8 +341,8 @@ module pressure_pad() {
 }
 
 // ---------------------------------------------------------------------
-// Swivel plug: a copy of the fan's own plug. The flange sits in the pocket under the plate, the post goes up
-// through the hole into the fan's hub, and the fan's screw goes up through it from below into the fan.
+// Swivel plug: a copy of the device's own plug. The flange sits in the pocket under the plate, the post goes up
+// through the hole into the device's hub, and the device's screw goes up through it from below into the device.
 // Printed flange down; the screw head's recess has a 45° roof so it needs no support. No fillet at the post:
 // the flange has to seat flat against the plate's underside.
 // ---------------------------------------------------------------------
@@ -350,7 +351,7 @@ PG_FL_D  = plug_flange - 1;                      // a little smaller than the po
 PG_FL_T  = plug_flange_t;
 PG_POST_D = plug_hole - plug_clear;
 PG_H     = max(plug_post_h, PG_FL_T + 1);
-PG_SCR   = plug_screw_d + 0.4;                   // clearance: it threads into the fan, not the plug
+PG_SCR   = plug_screw_d + 0.4;                   // clearance: it threads into the device, not the plug
 PG_HEAD  = max(plug_screw_head + 0.6, PG_SCR + 1);
 PG_KEY   = plug_key_w > 0 && plug_key_l > 0 && plug_key_d > 0;
 PG_KEY_D = PG_KEY ? min(plug_key_d, PG_H - 3) : 0;
@@ -366,7 +367,7 @@ module swivel_plug() {
         // screw head recess from below, 45° roof up to the screw hole
         rotate_extrude($fn = 48) polygon([[0, -1], [PG_HEAD / 2, -1], [PG_HEAD / 2, PG_HEAD_DEPTH],
                                           [PG_SCR / 2 - 0.1, PG_HEAD_DEPTH + (PG_HEAD - PG_SCR) / 2 * 1.12], [0, PG_HEAD_DEPTH + (PG_HEAD - PG_SCR) / 2 * 1.12]]);
-        // key pocket for the fan hub's boss
+        // key pocket for the boss in the device's hub
         if (PG_KEY) translate([-plug_key_w / 2, -plug_key_l / 2, PG_H - PG_KEY_D]) cube([plug_key_w, plug_key_l, PG_KEY_D + 1]);
         // light chamfer on the post top so it starts into the hole
         translate([0, 0, PG_H - 0.6]) difference() { cylinder(d = PG_POST_D + 2, h = 1); cylinder(d1 = PG_POST_D, d2 = PG_POST_D - 1.2, h = 0.6); }
@@ -386,13 +387,13 @@ echo(str("[SPEC] Desk ", fmt(T), " mm (", inch(T), "\") | reaches ", fmt(REACH),
 echo(str("[SPEC] Mount: ", MOUNT_TXT, OUT ? str(", ", fmt(-MX), " mm out in front of the desk edge")
          : str(", ", fmt(MX), " mm back from the edge, plate top ", fmt(PY1), " mm (", inch(PY1), "\") above the desk, ", PH, " mm pocket under it")));
 echo(str("[SPEC] Print as placed, on its side — no supports needed.", OUT ? "" : str(" The pocket's far side wall bridges ", fmt(PH), " mm between the base and the plate; the holes have small flat-topped peaks that bridge.")));
-if (PLUG && !OUT) echo("[SPEC] Fitting the fan: with the clamp OFF the desk, slide the plug into the pocket from the back, up through the hole, set the fan on it and drive its screw up through the hole in the base. Then slide the clamp onto the desk and lock it. (The desk covers the screwdriver hole once it's on.)");
-if (PLUG && OUT) echo("[SPEC] Fitting the fan: push the plug up through the hole from underneath, set the fan on it and drive its screw up from below.");
+if (PLUG && !OUT) echo("[SPEC] Fitting the device: with the clamp OFF the desk, slide the plug into the pocket from the back, up through the hole, set the device on it and drive its screw up through the hole in the base. Then slide the clamp onto the desk and lock it. (The desk covers the screwdriver hole once it's on.)");
+if (PLUG && OUT) echo("[SPEC] Fitting the device: push the plug up through the hole from underneath, set the device on it and drive its screw up from below.");
 if (MBOLT) echo(str("[SPEC] Bolt: push it up through the plate from underneath", OUT ? "" : " (through the hole in the base, with the clamp off the desk)", ", run the nut down tight on top, then screw your device onto the part sticking up and lock it against the nut."));
 if (HOLES) echo(str("[SPEC] Screws: go up through the plate into the device's base from underneath", OUT ? "." : " — with the clamp off the desk, pass each screw and the driver through the holes in the base."));
 if (WEDGE) echo(str("[SPEC] Wedge: slide the clamp on, push the wedge into the track from the end, thin end first, then push the tab to tighten; it holds itself (1:10 taper). Fits ", fmt(T - W_S * W_NOM), "–", fmt(T + W_S * W_NOM), " mm (", inch(T - W_S * W_NOM), "–", inch(T + W_S * W_NOM), "\") desks. Pull the tab back to release."));
 else echo(str("[SPEC] Bolt: the ", bolt_size, " ", HEAD_TXT, " bolt, its nut and washer come from Fasteners, on this plate (or listed to print separately if you turned that off). Drop the nut into the pocket from inside the jaw, thread the bolt up from below, and put the pressure pad on its tip."));
-if (OUT) echo("[SPEC] WARNING: out past the edge, the weight pries the clamp off the desk's edge with a lot of leverage, and particleboard edges slowly crush. Fine for light things; for a fan, mount it over the desk.");
+if (OUT) echo("[SPEC] WARNING: out past the edge, the weight pries the clamp off the desk's edge with a lot of leverage, and particleboard edges slowly crush. Fine for light things; mount anything heavier, or anything that moves (like a fan), over the desk.");
 if (reach_bumped) echo(str("[SPEC] WARNING: ", WEDGE ? "the wedge" : str("the ", bolt_size, " bolt and nut"), " needs ", fmt(REACH), " mm under the desk, but there's only ", fmt(ROOM), " mm before the rail. ",
                            WEDGE ? "Check there really is that much room." : "Use the sliding wedge, which fits tight spaces."));
 if (moved_back) echo(str("[SPEC] The mount sits ", fmt(M_IN), " mm back from the edge so a screwdriver from below clears the lower jaw (which reaches ", fmt(REACH), " mm under the desk)."));
@@ -402,7 +403,7 @@ if (!OUT && PH > 25) echo(str("[SPEC] WARNING: the pocket's side wall bridges ",
 if (PRINT_PLUG) echo(str("[SPEC] Swivel plug: ", fmt(PG_FL_D), " mm flange × ", PG_FL_T, " mm, post Ø", fmt(PG_POST_D), " × ", fmt(PG_H), " mm", PG_KEY ? str(", ", plug_key_w, " × ", plug_key_l, " mm key pocket") : "",
                            ", for a ", plug_screw_d, " mm screw. Measure your original plug and match these; print it flange down."));
 if (PRINT_PLUG && !OUT && PG_FL_D > 0 && PH < PG_FL_T + 1) echo(str("[SPEC] WARNING: the pocket (", PH, " mm) is barely taller than the plug's flange (", PG_FL_T, " mm) — make the pocket taller so the plug slides in."));
-if (PRINT_PLUG && PG_H < PG_FL_T + PT + 1) echo(str("[SPEC] WARNING: the plug's post only reaches ", fmt(PG_H - PG_FL_T), " mm above its flange, but the plate is ", PT, " mm thick — make the post taller so it reaches the fan."));
+if (PRINT_PLUG && PG_H < PG_FL_T + PT + 1) echo(str("[SPEC] WARNING: the plug's post only reaches ", fmt(PG_H - PG_FL_T), " mm above its flange, but the plate is ", PT, " mm thick — make the post taller so it reaches the device."));
 if (PRINT_PLUG && PG_POST_D - 1.2 < PG_SCR + 2.4) echo("[SPEC] WARNING: the screw hole leaves a thin wall in the post — check the hole and screw sizes.");
 if (PRINT_PLUG && PG_KEY && max(plug_key_w, plug_key_l) * 1.0 > PG_POST_D - 2) echo("[SPEC] WARNING: the key pocket is nearly as wide as the post — check its size.");
 if (PLUG && plug_hole > plug_flange - 4) echo("[SPEC] WARNING: the plug's flange should be wider than the hole it holds in — check the flange diameter.");
@@ -411,8 +412,8 @@ if (MBOLT && !OUT && PH < MB[3] + 1) echo(str("[SPEC] WARNING: a ", fmt(PH), " m
 // ---------------------------------------------------------------------
 // Shopping list
 // ---------------------------------------------------------------------
-if (PLUG && PRINT_PLUG) echo(str("[BOM] 1|Your fan or lamp's own screw (from its original plug)|buy|Reused: it goes up through the printed plug into the fan|", "|"));
-if (PLUG && !PRINT_PLUG) echo(str("[BOM] 1|Your fan or lamp's own swivel plug and its screw|included|Taken off the original clip|", "|"));
+if (PLUG && PRINT_PLUG) echo(str("[BOM] 1|Your device's own screw (from its original plug)|buy|Reused: it goes up through the printed plug into the device|", "|"));
+if (PLUG && !PRINT_PLUG) echo(str("[BOM] 1|Your device's own swivel plug and its screw|included|Taken off the original clip|", "|"));
 if (MBOLT) {
     BL_NEED = PT + MB[3] + stud_len;
     IMPM = mount_bolt == "1/4-20" || mount_bolt == "3/8-16";

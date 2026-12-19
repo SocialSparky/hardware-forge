@@ -923,9 +923,9 @@ function renderDeskEdgeMount2D(card, vals) {
     if (!OUT) svg += Rr(px - ACC / 2, -0.01, px + ACC / 2, BASE_T + 0.01, bg) +
       '<line x1="' + X(px) + '" y1="' + Y(-T - 2) + '" x2="' + X(px) + '" y2="' + Y(PY0 - 1) + '" stroke="#f472b6" stroke-dasharray="3,2"/>';
   });
-  // what it holds: the plug's flange and the fan's hub, ghosted
+  // what it holds: the plug's flange and the device's hub, ghosted
   if (PLUG) svg += Rr(MX - POCKET / 2, PY0 - Math.min(4, OUT ? 4 : PH - 1), MX + POCKET / 2, PY0, "none", ' stroke="#fcd34d" stroke-dasharray="3,2"') + Rr(MX - HOLE / 2 + 0.6, PY0, MX + HOLE / 2 - 0.6, PY1 + 3, "none", ' stroke="#fcd34d" stroke-dasharray="3,2"');
-  svg += Rr(MX - hub / 2, PY1, MX + hub / 2, PY1 + 9, "none", ' stroke="#94a3b8" stroke-dasharray="4,3"') + VIS.text(X(MX), Y(PY1 + 9) - 3, PLUG ? "fan hub" : "device", "#94a3b8", "middle", 8);
+  svg += Rr(MX - hub / 2, PY1, MX + hub / 2, PY1 + 9, "none", ' stroke="#94a3b8" stroke-dasharray="4,3"') + VIS.text(X(MX), Y(PY1 + 9) - 3, PLUG ? "device hub" : "device", "#94a3b8", "middle", 8);
   // lock: wedge at mid travel (cut through the middle), or bolt, nut and pad
   if (wedge) svg += Rr(0.4, rampMid, REACH - 0.3, -T, "#f97316");
   else svg += Rr(BX - NAF / 2, YBI - NH, BX + NAF / 2, YBI, "#ef4444") + Rr(BX - BT[0] / 2, YBOT - 16, BX + BT[0] / 2, -T - PPH + 3, "#eab308") +
@@ -938,12 +938,12 @@ function renderDeskEdgeMount2D(card, vals) {
   svg += '</svg>';
   var warn = [];
   if (bumped) warn.push((wedge ? "The wedge" : "The " + bs + " bolt and nut") + " needs " + VIS.f1(REACH) + " mm under the desk, but there's only " + VIS.f1(ROOM) + " mm before the rail." + (wedge ? "" : " Use the sliding wedge."));
-  if (OUT) warn.push("Out past the edge, the weight pries the clamp off the edge with a lot of leverage. Fine for light things; mount a fan over the desk.");
+  if (OUT) warn.push("Out past the edge, the weight pries the clamp off the edge with a lot of leverage. Fine for light things; mount anything heavier, or anything that moves, over the desk.");
   var lock = wedge ? "The wedge (orange, at mid travel) slides along a 1:10 ramp in a dovetail track and holds itself; it fits " + VIS.f1(T - WS * NOM) + "–" + VIS.f1(T + WS * NOM) + " mm desks." :
                      "A " + bs + " printed " + ({ hex: "hex-head", socket: "socket-head" }[vals.bolt_head] || "thumb-screw") + " bolt threads up through a captive nut (red) and presses a pad (purple) on the desk's underside. The bolt, nut and washer come from Fasteners and go on the same plate (unless 🔩 printed hardware is turned off).";
   card.innerHTML = VIS.title("Desk edge mount — side view, cut through the middle") + svg +
     VIS.info("The lower jaw stops short of the frame rail. " + lock + (OUT ? "" : " The plate sits over the desk, so the weight presses straight down; " +
-             (PLUG ? "the plug's flange (yellow dashes; " + (vals.plug_print === "original" ? "the fan's own plug" : "a printed copy comes with the clamp") + ") sits in the pocket under it, and its screw is driven up through the hole in the base (pink) with the clamp off the desk." : "screws go in from underneath through the hole in the base (pink) with the clamp off the desk."))) +
+             (PLUG ? "the plug's flange (yellow dashes; " + (vals.plug_print === "original" ? "the device's own plug" : "a printed copy comes with the clamp") + ") sits in the pocket under it, and its screw is driven up through the hole in the base (pink) with the clamp off the desk." : "screws go in from underneath through the hole in the base (pink) with the clamp off the desk."))) +
     VIS.warn(warn) +
     (IN ? VIS.slider("Desk thickness (in)", "desk_thickness_in", 0.375, 2.375, 0.0625, n("desk_thickness_in", 0.625), "#fde68a") + VIS.slider("Room under the desk (in)", "under_room_in", 0.25, 3, 0.03125, n("under_room_in", 0.375), "#cbd5e1")
         : VIS.slider("Desk thickness (mm)", "desk_thickness", 10, 60, 0.1, T, "#fde68a") + VIS.slider("Room under the desk (mm)", "under_room", 6, 80, 0.1, ROOM, "#cbd5e1"));
