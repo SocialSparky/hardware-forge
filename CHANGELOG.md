@@ -2,6 +2,22 @@
 
 All notable changes to **Hardware Forge** are documented in this file.
 
+## [v1.11.0] - Unreleased
+
+### Added
+- **Printed hardware comes on the same plate, for every generator.** When a part's shopping list says to print something in another generator (a printed bolt, nut and washer for a clamp, an axle pin…), it's now rendered and put on the plate next to the part, at the right quantity, for single parts and the kit. The STL, 3MF (each piece its own named object), slicer and library buttons all include it, and the shopping list shows it under "Printed with this part". Turn it off with **🔩 Put printed hardware on the same plate** (next to the .3MF settings switch); the choice is remembered. Hardware renders are cached, so changing the part's settings doesn't re-render the bolt every time.
+  - With it off, adding a part to the kit cart lists what it needs printed under **🖨️ Printed parts your kit needs**, with **➕ Add** and **➕ Add all**. "Buy or print" items are always offered there, under "Or print instead of buying". Every printable shopping-list line also has a **➕ Kit** button and shows **✓ In kit** once the kit has enough.
+- **New category: Desk Edge Mount** (Brackets, Clamps & Mounts). A clamp for the edge of a desk that holds accessories in place of their spring clips or stands:
+  - **What it holds:** a swivel plug through a hole (sized to the original clip: plate thickness, hole, and the plug's flange), a camera or accessory bolt sticking up (1/4"-20, 3/8"-16, M5, M6 or M8, clamped by a nut), or a plate with two screw holes (M3, M4, #6 or #8).
+  - **Over the desk or out past the edge.** Over the desk (the default) the plate sits on a pocket, so the weight presses straight down instead of prying the clamp, and a hole through the base lets the plug's screw be driven up from below with the clamp off the desk. The mount moves back as needed so the screwdriver always clears the lower jaw, however far the jaw reaches under the desk. Out past the edge warns about the leverage.
+  - **Fits tight spaces under the desk:** the lower jaw only reaches as far as you have room before a frame rail or apron (down to about 7 mm), and locks with a self-locking 1:10 sliding wedge in a dovetail track: no hardware, ±1.3 mm of take-up at the default width. Desks with more room can use a printed M10, 3/8"-16, M12 or 1/2"-13 thumb bolt with a captive nut and pressure pad.
+  - **Prints a new swivel plug** by default (a copy of the original, sized from a few measurements of it: flange, post, the key pocket for the boss in the device's hub, and the device's screw), so a device can move between clamps. Or reuse the device's own plug. It prints flange down without supports; the screw head's recess has a 45° roof.
+  - The thumb bolt has a thumb-screw (knurled) head by default, or a hex or socket head, and comes on the clamp's plate with its nut and washer.
+  - Metric and inch. Prints on its side without supports (only short bridges: the pocket wall and the tops of the holes). The 2D drawing shows the clamp cut through the middle with the desk, the rail, the wedge or bolt, and the plug, hub and screwdriver path.
+
+### Fixed
+- **The settings panel scrolls as one.** The 2D drawing, reference card, shopping list and settings now scroll together, so a tall drawing no longer squeezes the settings into a small box at the bottom.
+
 ## [v1.10.0] - 2026-12-15
 
 ### Added

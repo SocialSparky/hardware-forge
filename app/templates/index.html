@@ -73,6 +73,11 @@
   .bom-row .it small { display:block; color:#94a3b8; font-size:0.68rem; }
   .bom-row a, .bom-row button { font-size:0.68rem; white-space:nowrap; color:#93c5fd; background:none; border:none; padding:0; width:auto; cursor:pointer; text-decoration:underline; }
   .bom-sub { color:#86efac; font-size:0.7rem; margin:5px 0 1px; }
+  .bom-row .in-kit { font-size:0.68rem; color:#86efac; white-space:nowrap; }
+  #kit-offers { padding:7px 9px; background:rgba(120,53,15,0.25); border:1px solid #d97706; border-radius:6px; font-size:0.74rem; color:#fef3c7; }
+  #kit-offers .bom-head { color:#fcd34d; }
+  #kit-offers .bom-head button { background:#78350f; border-color:#d97706; color:#fef3c7; }
+  body.light #kit-offers { background:#fffbeb; color:#78350f; }
 
   /* ---------- Light theme (dark is the default). The 2D drawings keep their dark background. ---------- */
   body.light { --bg:#f3f4f6; --panel:#ffffff; --border:#d1d5db; --text:#111827; --muted:#4b5563; --accent:#2563eb; }
@@ -132,7 +137,8 @@
   }
   .btn-mini:hover { background: #2563eb; color: #fff; }
 
-  #controls-container { flex: 1; overflow-y: auto; padding: 8px 18px 20px 18px; }
+  #sidebar-scroll { flex: 1; min-height: 0; overflow-y: auto; }
+  #controls-container { padding: 8px 18px 20px 18px; }
   .group-title {
     font-size: 0.71rem; text-transform: uppercase; letter-spacing: 0.08em;
     color: var(--accent); margin: 14px 0 7px 0; font-weight: 700; border-bottom: 1px solid var(--border); padding-bottom: 3px;
@@ -269,12 +275,16 @@
     </div>
   </div>
 
+  <!-- Everything between the header and the footer scrolls together: the reference card, the 2D drawing,
+       the shopping list and the settings (a tall drawing no longer squeezes the settings into a small box) -->
+  <div id="sidebar-scroll">
   <div id="tool-ref-card"></div>
   <div id="box-designer-card" style="margin:8px 18px 0 18px; padding:10px 12px; background:rgba(15, 23, 42, 0.75); border:1px solid #3b82f6; border-radius:6px; font-size:0.76rem; color:#dbeafe; display:none;"></div>
 
   <div id="bom-box" style="display:none;"></div>
 
   <div id="controls-container"></div>
+  </div>
 
   <div id="footer">
     <input type="text" id="custom-name" placeholder="Optional part/kit name (auto-named if blank)">
@@ -325,6 +335,7 @@
       <div id="kit-items-list">
         <div class="kit-empty">Your kit cart is empty.<br>Add bolts, nuts, washers, or tools to pack them onto a unified build plate!</div>
       </div>
+      <div id="kit-offers" style="display:none;"></div>
 
       <div style="display:flex; gap:8px; align-items:center;">
         <label style="margin:0; white-space:nowrap; font-size:0.75rem; color:var(--muted);">Part Gap (mm):</label>
@@ -334,6 +345,10 @@
       <label class="auto-toggle" style="font-size:0.74rem; margin:2px 0 0;" title="Off: the .3MF has only the shapes, and OrcaSlicer uses your own process settings. On: each part also carries recommended per-object settings (e.g. 4 walls and 100% aligned infill for bolts, soft gyroid for TPU tires), shown in OrcaSlicer's object list where you can change or remove them.">
         <input type="checkbox" id="print-settings-3mf" onchange="setPrintSettingsPref(this.checked)">
         <span>Include recommended print settings in the .3MF (OrcaSlicer / Bambu Studio)</span>
+      </label>
+      <label class="auto-toggle" style="font-size:0.74rem; margin:2px 0 0;" title="On: when a part needs printed hardware (a printed bolt and nut for a clamp, an axle pin...), it's put on the same plate, for single parts and the kit. Off: it's listed in the shopping list to print separately, with ➕ Kit buttons.">
+        <input type="checkbox" id="include-printed-hw" checked onchange="setIncludeHwPref(this.checked)">
+        <span>🔩 Put printed hardware (bolts, nuts, pins) on the same plate</span>
       </label>
 
       <button class="btn-primary" onclick="renderKitPlate()">🖥️ Arrange & Preview Full Kit on Bed</button>
@@ -601,6 +616,7 @@ function summarizeCurrentItem(genFilename, params) {
     return `${params.tag_type === "keychain" ? "Keychain" : params.tag_type === "cable_flag" ? "Cable_Flag" : params.tag_type === "desk_sign" ? "Desk_Sign" : "Label"}_${first}`.replace(/[^A-Za-z0-9_\-]+/g, "_").slice(0, 60);
   }
   if (genFilename === "35_desk_wall_brace.scad") return `Desk_Wall_Brace_desk${params.units === "inch" ? params.desk_thickness_in + "in" : params.desk_thickness + "mm"}_gap${params.units === "inch" ? params.wall_gap_in + "in" : params.wall_gap + "mm"}_wheel${params.wheel_od}_${params.clamp_lock}_${params.axle}` + (params.parts && params.parts !== "all" ? `_${params.parts}` : "");
+  if (genFilename === "38_desk_edge_mount.scad") return `Desk_Edge_Mount_desk${params.units === "inch" ? params.desk_thickness_in + "in" : params.desk_thickness + "mm"}_${params.mount_type}_${params.mount_pos}_${params.clamp_lock}` + (params.parts && params.parts !== "all" ? `_${params.parts}` : "");
   if (genFilename === "34_gridfinity.scad") return params.item === "baseplate" ? `Gridfinity_Baseplate_` + (params.fit_mode === "drawer" ? `drawer_${params.drawer_w}x${params.drawer_d}` : `${params.grid_x}x${params.grid_y}`) + `_${params.bp_style}` : `Gridfinity_${params.item === "bits" ? "BitHolder" : "Bin"}_${params.grid_x}x${params.grid_y}x${params.height_u}` + (params.item === "bin" && (params.div_x > 1 || params.div_y > 1) ? `_${params.div_x}x${params.div_y}comp` : "") + (params.label ? `_${params.label.replace(/[^A-Za-z0-9]+/g, "_")}` : "");
   if (genFilename === "33_pegboard.scad") return ["hook", "hook_v", "bracket"].includes(params.item) ? `Pegboard_${params.board}_${params.item}_${params.arm_len}mm` : `Pegboard_${params.board}_${params.item}_${params.span}col` + (params.item === "rack" ? `_${params.openings}${params.openings === "none" ? "" : params.hole}` : params.item === "bin" && params.label ? `_${params.label.replace(/[^A-Za-z0-9]+/g, "_")}` : "");
   if (genFilename === "32_vbelt_pulleys.scad") return `VBelt_Pulley_${params.section.toUpperCase()}_${params.size_by === "od" ? "OD" : "PD"}${params.dia}_${params.grooves}groove_bore${params.bore}`;
@@ -643,19 +659,107 @@ function addCurrentToKit() {
   const label = summarizeCurrentItem(currentGenerator.filename, params);
   // Remember which fit settings came from the printer profile, so they follow later profile switches
   const fitAuto = (typeof profileDrivenFitParams === "function") ? profileDrivenFitParams(currentGenerator, params) : [];
-  pushToKitCart(currentGenerator.filename, params, qty, label, fitAuto);
-  setStatus(`🛒 Added ${qty}× ${label} to Kit Cart`, "#f59e0b");
+  // The shopping list shown is for exactly these settings: keep the parts it says to print (bolts, nuts, ...)
+  // so the kit cart can offer them
+  const needs = (lastBomSource && lastBomSource.generator === currentGenerator.filename && lastBomSource.key === JSON.stringify(params))
+              ? bomPrintables(lastBom).map(e => ({ generator: e.generator, params: e.params || {}, qty: e.qty, item: e.item, kind: e.kind }))
+              : null;
+  pushToKitCart(currentGenerator.filename, params, qty, label, fitAuto, needs);
+  const offered = needs ? needs.filter(n => n.kind === "print").length : 0;
+  setStatus(`🛒 Added ${qty}× ${label} to Kit Cart` + (offered ? ` — it needs ${offered === 1 ? "a printed part" : offered + " printed parts"}: add ${offered === 1 ? "it" : "them"} from the kit cart` : ""), "#f59e0b");
 }
 
-function pushToKitCart(generator, params, qty, label, fitAuto) {
+function pushToKitCart(generator, params, qty, label, fitAuto, needs) {
   const paramKey = JSON.stringify({ generator, params });
   const existing = kitCart.find(i => i.key === paramKey);
   if (existing) {
     existing.qty += qty;
+    if (needs) existing.needs = needs;
   } else {
-    kitCart.push({ key: paramKey, generator, params, qty, label, fitAuto: fitAuto || [] });
+    kitCart.push({ key: paramKey, generator, params, qty, label, fitAuto: fitAuto || [], needs: needs || null });
   }
   renderKitCartList();
+  if (lastBom.length) renderBom(lastBom, lastBomSource);       // refresh the ✓ In kit marks
+  if (lastKitBom.length) renderKitBom(lastKitBom);
+}
+
+// ---------- Printed parts from other generators (a shopping-list line with a generator and settings) ----------
+function bomPrintables(list) { return (list || []).filter(e => e.generator && (e.kind === "print" || e.kind === "buy_or_print")); }
+// Full, typed settings for that generator: its defaults with the shopping list's settings on top
+function bomItemParams(e) {
+  const gen = generators.find(g => g.filename === e.generator);
+  if (!gen) return null;
+  const params = {};
+  gen.parameters.forEach(p => {
+    const raw = (e.params && e.params[p.name] !== undefined) ? e.params[p.name] : p.default;
+    if (p.type === "bool") params[p.name] = raw === true || String(raw) === "true";
+    else if (p.type === "number") { const v = parseFloat(raw); params[p.name] = isNaN(v) ? 0 : v; }
+    else params[p.name] = String(raw ?? "");
+  });
+  return params;
+}
+// How many of a printable shopping-list item the kit cart already holds
+function kitQtyOf(e) {
+  return kitCart.filter(i => i.generator === e.generator &&
+      Object.entries(e.params || {}).every(([k, v]) => String(i.params[k]) === String(v)))
+    .reduce((a, i) => a + i.qty, 0);
+}
+function addPrintableToKit(e, qty) {
+  const gen = generators.find(g => g.filename === e.generator);
+  const params = bomItemParams(e);
+  if (!gen || !params) { setStatus(`⚠️ Generator ${e.generator} not found`, "#f59e0b"); return false; }
+  const fitAuto = (typeof profileDrivenFitParams === "function") ? profileDrivenFitParams(gen, params) : [];
+  pushToKitCart(e.generator, params, Math.max(1, qty), e.item, fitAuto);
+  return true;
+}
+function addBomItemToKit(which, k) {
+  const e = (which === "kit" ? lastKitBom : lastBom)[k];
+  if (!e || !e.generator) return;
+  const mult = which === "kit" ? 1 : Math.max(1, parseInt(document.getElementById("add-qty").value) || 1);
+  if (addPrintableToKit(e, e.qty * mult)) setStatus(`🛒 Added ${e.qty * mult}× ${e.item} to Kit Cart`, "#f59e0b");
+}
+// What the parts in the kit need printed, minus what's already in it
+function kitOffers() {
+  const want = new Map();
+  const onPlate = includeHwOn();
+  kitCart.forEach(it => (it.needs || []).forEach(n => {
+    if (onPlate && n.kind === "print") return;      // the kit puts these on the plate by itself
+    const key = n.generator + "|" + JSON.stringify(n.params || {});
+    const w = want.get(key) || { e: n, qty: 0, kind: n.kind, for: [] };
+    w.qty += n.qty * it.qty;
+    if (n.kind === "print") w.kind = "print";
+    if (!w.for.includes(it.label)) w.for.push(it.label);
+    want.set(key, w);
+  }));
+  const out = [];
+  want.forEach(w => { const have = kitQtyOf(w.e); if (have < w.qty) out.push(Object.assign(w, { have, missing: w.qty - have })); });
+  return out;
+}
+let lastKitOffers = [];
+function renderKitOffers() {
+  const box = document.getElementById("kit-offers");
+  if (!box) return;
+  lastKitOffers = kitOffers();
+  if (!lastKitOffers.length) { box.style.display = "none"; box.innerHTML = ""; return; }
+  const row = (w, i) => `<div class="bom-row"><span class="q">${w.missing}×</span><span class="it">${escHtml(w.e.item)}` +
+      `<small>For ${escHtml(w.for.join(", "))}${w.have ? ` — ${w.have} already in the kit` : ""}</small></span>` +
+      `<button onclick="addKitOffer(${i})" title="Add it to the kit cart">➕ Add</button></div>`;
+  const must = lastKitOffers.map((w, i) => [w, i]).filter(([w]) => w.kind === "print");
+  const opt  = lastKitOffers.map((w, i) => [w, i]).filter(([w]) => w.kind !== "print");
+  let h = `<div class="bom-head">🖨️ Printed parts your kit needs` + (must.length > 1 ? `<button onclick="addAllKitOffers()" title="Add all of them">➕ Add all</button>` : "") + `</div>`;
+  if (must.length) h += must.map(([w, i]) => row(w, i)).join("");
+  if (opt.length) h += `<div class="bom-sub">Or print instead of buying:</div>` + opt.map(([w, i]) => row(w, i)).join("");
+  box.innerHTML = h;
+  box.style.display = "block";
+}
+function addKitOffer(i) {
+  const w = lastKitOffers[i];
+  if (w && addPrintableToKit(w.e, w.missing)) setStatus(`🛒 Added ${w.missing}× ${w.e.item} to Kit Cart`, "#f59e0b");
+}
+function addAllKitOffers() {
+  const list = lastKitOffers.filter(w => w.kind === "print");
+  list.forEach(w => addPrintableToKit(w.e, w.missing));
+  if (list.length) setStatus(`🛒 Added ${list.length} printed part${list.length === 1 ? "" : "s"} to Kit Cart`, "#f59e0b");
 }
 
 function renderKitCartList() {
@@ -664,6 +768,7 @@ function renderKitCartList() {
   const totalPcs = kitCart.reduce((acc, item) => acc + item.qty, 0);
   badgeEl.textContent = `${totalPcs} pcs`;
 
+  renderKitOffers();
   if (kitCart.length === 0) {
     listEl.innerHTML = `<div class="kit-empty">Your kit cart is empty.<br>Add bolts, nuts, washers, or tools to pack them onto a unified build plate!</div>`;
     return;
@@ -723,6 +828,7 @@ async function renderKitPlate() {
     spacing: parseFloat(document.getElementById("kit-spacing").value) || 4.0,
     kit_name: kitBaseName(),
     print_settings: printSettingsOn(),
+    include_printed: includeHwOn(),
     bed: activeBed()
   };
 
@@ -776,6 +882,7 @@ async function saveKitToLibrary() {
     spacing: parseFloat(document.getElementById("kit-spacing").value) || 4.0,
     kit_name: kitBaseName(),
     print_settings: printSettingsOn(),
+    include_printed: includeHwOn(),
     bed: activeBed()
   };
   const res = await fetch("/api/save_kit_to_library", {
@@ -1193,6 +1300,7 @@ async function renderPart() {
     generator: currentGenerator.filename,
     params: collectParams(),
     custom_name: document.getElementById("custom-name").value,
+    include_printed: includeHwOn(),
     bed: activeBed()
   };
 
@@ -1220,7 +1328,7 @@ async function renderPart() {
       viewerReady.then(() => loadColorParts(data.colors, mySeq));
     }
 
-    renderBom(data.bom);
+    renderBom(data.bom, { generator: payload.generator, key: JSON.stringify(payload.params) });
     const specBanner = document.getElementById("spec-banner");
     if (data.specs) {
       specBanner.textContent = "🔧 " + data.specs;
@@ -1587,8 +1695,15 @@ async function setSlicerPref(v) {
 // Shopping list: hardware a part needs. "Print it" opens the generator that makes it.
 // ---------------------------------------------------------------------------
 const SHOP_SEARCH_URL = "https://www.amazon.com/s?k=";   // add an affiliate tag here later, e.g. "...?tag=yourtag-20&k="
-let lastBom = [], lastKitBom = [];
+let lastBom = [], lastKitBom = [], lastBomSource = null;   // lastBomSource: {generator, key} of the render that made lastBom
 function escHtml(t) { return String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+// ➕ Kit adds a printable item to the kit cart without leaving this part; ✓ once the kit has enough of it
+function kitButtonHtml(e, which, k) {
+  const need = e.qty * (which === "kit" ? 1 : Math.max(1, parseInt((document.getElementById("add-qty") || {}).value) || 1));
+  const have = kitQtyOf(e);
+  return have >= need ? `<span class="in-kit" title="${have} in the kit cart">✓ In kit</span>`
+                      : `<button onclick="addBomItemToKit('${which}', ${k})" title="Add it to the kit cart, to print with the rest">➕ Kit</button>`;
+}
 function bomRowsHtml(list, which) {
   const buy = list.filter(e => e.kind === "buy" || e.kind === "buy_or_print"), inc = list.filter(e => e.kind === "included"), prt = list.filter(e => e.kind === "print");
   let h = "";
@@ -1599,7 +1714,7 @@ function bomRowsHtml(list, which) {
       const search = (e.note && /^Search:/i.test(e.note)) ? e.note.replace(/^Search:\s*/i, "") : e.item;
       const note = (e.note && !/^Search:/i.test(e.note)) ? `<small>${escHtml(e.note)}</small>` : "";
       h += `<div class="bom-row"><span class="q">${e.qty}×</span><span class="it">${escHtml(e.item)}${note}</span>` +
-           (e.kind === "buy_or_print" && e.generator ? `<button onclick="printBomItem('${which}', ${k})" title="Open the generator that prints this">🖨️ Print it</button>` : "") +
+           (e.kind === "buy_or_print" && e.generator ? `<button onclick="printBomItem('${which}', ${k})" title="Open the generator that prints this">🖨️ Print it</button>` + kitButtonHtml(e, which, k) : "") +
            `<a href="${SHOP_SEARCH_URL}${encodeURIComponent(search)}" target="_blank" rel="noopener" title="Search for it">🔎 Find</a></div>`;
     });
   }
@@ -1608,7 +1723,7 @@ function bomRowsHtml(list, which) {
     prt.forEach(e => {
       const k = list.indexOf(e);
       h += `<div class="bom-row"><span class="q">${e.qty}×</span><span class="it">${escHtml(e.item)}${e.note ? `<small>${escHtml(e.note)}</small>` : ""}</span>` +
-           (e.generator ? `<button onclick="printBomItem('${which}', ${k})" title="Open the generator that prints this">🖨️ Print it</button>` : "") + `</div>`;
+           (e.generator ? `<button onclick="printBomItem('${which}', ${k})" title="Open the generator that prints this">🖨️ Print it</button>` + kitButtonHtml(e, which, k) : "") + `</div>`;
     });
   }
   if (inc.length) {
@@ -1622,8 +1737,9 @@ function bomRowsHtml(list, which) {
 function bomPlainText(list) {
   return list.map(e => `${e.qty} x ${e.item}` + (e.kind === "included" ? " (printed with the part)" : e.kind === "print" ? " (print separately)" : e.kind === "buy_or_print" ? " (buy or print)" : "")).join("\n");
 }
-function renderBom(list) {
+function renderBom(list, source) {
   lastBom = Array.isArray(list) ? list : [];
+  lastBomSource = source || null;
   const box = document.getElementById("bom-box");
   if (!lastBom.length) { box.style.display = "none"; return; }
   const needsBuy = lastBom.some(e => e.kind !== "included");   // buy, buy_or_print or print
@@ -1754,6 +1870,16 @@ async function deleteKitRecipe() {
 // ---------------------------------------------------------------------------
 // Optional recommended print settings in the .3MF (off by default; remembered on the server)
 // ---------------------------------------------------------------------------
+function includeHwOn() {
+  const cb = document.getElementById("include-printed-hw");
+  return !cb || cb.checked;
+}
+async function setIncludeHwPref(on) {
+  try { await fetch("/api/prefs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ include_printed_hardware: !!on }) }); } catch (e) {}
+  setStatus(on ? "🔩 Printed bolts, nuts and pins go on the same plate as the part" : "🔩 Printed bolts, nuts and pins are listed to print separately", "#93c5fd");
+  renderKitCartList();
+  renderPart();
+}
 function printSettingsOn() {
   const cb = document.getElementById("print-settings-3mf");
   return !!(cb && cb.checked);
@@ -1764,6 +1890,7 @@ async function loadPrefs() {
     if (r.ok) {
       const d = await r.json();
       document.getElementById("print-settings-3mf").checked = !!d.print_settings_in_3mf;
+      document.getElementById("include-printed-hw").checked = d.include_printed_hardware !== false;
       slicerPref = d.slicer || "orca";
       updateSlicerButtons();
       applyLook(d.theme || "dark", d.model_color || "#3b82f6");
@@ -1918,6 +2045,6 @@ window.addEventListener("DOMContentLoaded", () => {
 refreshKitRecipes();
 try { initThree(); } catch(e) { console.error(e); }
 </script>
-  <script src="/static/js/box_designer.js?v=2.8.0"></script>
+  <script src="/static/js/box_designer.js?v=2.8.6"></script>
 </body>
 </html>

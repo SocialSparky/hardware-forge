@@ -77,7 +77,7 @@ The app reads `echo()` lines that start with a tag:
 | `[SPEC] text` | A line in the spec box under the preview. Use `  \|  ` between items. |
 | `[SPEC] WARNING: text` | Shown as a warning, for example when a size was capped or needs a check. |
 | `[PARTS] Base,Lid` | Names the separate bodies, ordered left to right, then front to back on the plate. Each becomes its own object in the .3MF. When the plate is bigger than the user's bed, the app moves these bodies into columns (and extra plates) without changing that order, so you don't need to lay parts out for every bed size. Keep separate pieces from touching, and keep a lid and its base overlapping if they must stay together. |
-| `[BOM] qty\|item\|kind\|note\|generator\|k=v;k=v` | A shopping-list line. `kind` is `buy`, `included`, `buy_or_print` or `print`. The last two fields (optional) give a 🖨️ "Print it" link to another generator with those settings. |
+| `[BOM] qty\|item\|kind\|note\|generator\|k=v;k=v` | A shopping-list line. `kind` is `buy`, `included`, `buy_or_print` or `print`. The last two fields (optional) give a 🖨️ "Print it" link to another generator with those settings, and a ➕ Kit button. A `print` line is rendered and put on the same plate as the part (unless the user turns off "🔩 Put printed hardware on the same plate"), so write its settings to make exactly the piece(s) needed, with its own `[PARTS]` names. `buy_or_print` lines are offered in the kit cart instead. |
 | `[COLORS] Base,Text` | Two-color part: the app renders with `color_part="Base"` and `"Text"` and assigns them to filaments 1 and 2. |
 
 ### Text, icons and logos
