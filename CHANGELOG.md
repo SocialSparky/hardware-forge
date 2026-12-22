@@ -2,7 +2,7 @@
 
 All notable changes to **Hardware Forge** are documented in this file.
 
-## [v1.12.0] - Unreleased
+## [v1.12.0] - 2026-12-22
 
 ### Added
 - **New category: Caster Stem Tube Adapters** (Knobs, Handles & Repair Parts). A plug that presses into the end of a cart or chair leg tube and holds a caster's stem or its bushing sleeve.
