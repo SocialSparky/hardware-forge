@@ -207,6 +207,8 @@ function updateMaster2DDesigner(forceReset) {
       renderApplianceKnob2D(card, vals);
     } else if (fname === "31_cable_management.scad") {
       renderCable2D(card, vals);
+    } else if (fname === "39_caster_stem_adapter.scad") {
+      renderCasterAdapter2D(card, vals);
     } else if (fname === "37_qr_placard.scad") {
       renderQRPlacard2D(card, vals);
     } else if (fname === "32_vbelt_pulleys.scad") {
@@ -954,6 +956,56 @@ var CABLE_SIZES = { nm14_2: [9.45, 4.47, "#f1f5f9"], nm12_2: [10.72, 4.83, "#fac
   nm14_3: [12.14, 4.47, "#f1f5f9"], nm12_3: [13.31, 4.83, "#facc15"], nm10_3: [16.0, 5.59, "#fb923c"], cat5e: [5.3, 5.3, "#22d3ee"],
   cat6: [6.2, 6.2, "#22d3ee"], cat6a: [7.6, 7.6, "#22d3ee"], rg6: [6.9, 6.9, "#334155"], rg59: [6.1, 6.1, "#334155"], usb: [3.5, 3.5, "#e2e8f0"],
   cord18: [7.6, 7.6, "#334155"], cord16: [8.4, 8.4, "#f97316"], mc12: [12.7, 12.7, "#cbd5e1"] };
+// ============================================================================
+// Caster stem tube adapter: left, looking down the tube (outline, ribs, hole); right, a section through it.
+// ============================================================================
+function renderCasterAdapter2D(card, vals) {
+  card.style.display = "block";
+  var n = function(k, d) { return VIS.num(vals, k, d); };
+  var shape = vals.tube_shape || "oval", maj = n("tube_major", 15), mnr = shape === "round" ? maj : n("tube_minor", 13.1);
+  var depth = n("insert_depth", 24), bd = n("bore_d", 9.4), fit = vals.bore_fit || "press";
+  var BORE = bd + (fit === "press" ? -0.05 : fit === "snug" ? 0.10 : 0.30), clr = n("body_clear", 0.3), ri = n("rib_interference", 0.2), rc = n("rib_count", 6);
+  var cd = n("collar_d", 18.5), chh = n("collar_h", 12.5), TOTAL = chh + depth, MAJ = maj - clr, MIN = mnr - clr;
+  var wall = Math.min(MAJ, MIN) / 2 - BORE / 2;
+  var SW = 440, SH = 250, tube = "#475569", body = "#3b82f6", hole = "#0b1220", dimc = "#fcd34d";
+  // --- left: top view, scaled to the collar
+  var s1 = 150 / Math.max(cd, maj + 4), cx = 95, cy = 120;
+  var ell = function(a, b, fill, extra) {
+    if (shape === "square") return '<rect x="' + (cx - a / 2 * s1) + '" y="' + (cy - b / 2 * s1) + '" width="' + a * s1 + '" height="' + b * s1 + '" rx="' + Math.min(n("tube_corner", 1), Math.min(a, b) / 2) * s1 + '" fill="' + fill + '"' + (extra || "") + '/>';
+    return '<ellipse cx="' + cx + '" cy="' + cy + '" rx="' + a / 2 * s1 + '" ry="' + b / 2 * s1 + '" fill="' + fill + '"' + (extra || "") + '/>';
+  };
+  var svg = '<circle cx="' + cx + '" cy="' + cy + '" r="' + cd / 2 * s1 + '" fill="#1e3a8a"/>' + ell(maj + 2.4, mnr + 2.4, tube) + ell(maj, mnr, "#0f172a");
+  if (ri > 0) for (var i = 0; i < rc; i++) {
+    var ang = (i * 360 / rc + (shape === "square" ? 45 : 0)) * Math.PI / 180, c = Math.cos(ang), sn = Math.sin(ang);
+    // rib tip on the rib outline, along this direction
+    var a = (maj + ri) / 2, b = (mnr + ri) / 2, r = shape === "square" ? Math.min(a / Math.abs(c || 1e-9), b / Math.abs(sn || 1e-9)) : a * b / Math.sqrt(Math.pow(b * c, 2) + Math.pow(a * sn, 2));
+    svg += '<line x1="' + cx + '" y1="' + cy + '" x2="' + (cx + r * c * s1).toFixed(1) + '" y2="' + (cy - r * sn * s1).toFixed(1) + '" stroke="#93c5fd" stroke-width="' + Math.max(2, 1.2 * s1) + '"/>';
+  }
+  svg += ell(MAJ, MIN, body) + '<circle cx="' + cx + '" cy="' + cy + '" r="' + BORE / 2 * s1 + '" fill="' + hole + '"/>';
+  svg += VIS.dimH(cx - maj / 2 * s1, cx + maj / 2 * s1, cy - Math.max(cd, mnr) / 2 * s1 - 10, VIS.f1(maj) + (shape === "round" ? " round" : " × " + VIS.f1(mnr)), dimc);
+  svg += VIS.text(cx, 232, "Looking down the tube (grey = tube)", "#94a3b8", "middle", 9);
+  // --- right: section
+  var s2 = 190 / Math.max(TOTAL, cd * 1.4), bx = 300, by = 224, X = function(x) { return bx + x * s2; }, Y = function(z) { return by - z * s2; };
+  var P = function(pts, f) { return VIS.poly(pts.map(function(q) { return [X(q[0]), Y(q[1])]; }), f); };
+  [-1, 1].forEach(function(sg) {
+    svg += P([[sg * BORE / 2, 0], [sg * cd / 2, 0], [sg * cd / 2, chh - 0.8], [sg * MAJ / 2, chh], [sg * MAJ / 2, TOTAL - 2], [sg * (MAJ / 2 - 0.4), TOTAL], [sg * BORE / 2, TOTAL]], body);
+    svg += P([[sg * maj / 2, chh + 0.01], [sg * (maj / 2 + 1.2), chh + 0.01], [sg * (maj / 2 + 1.2), TOTAL + 8], [sg * maj / 2, TOTAL + 8]], tube);
+  });
+  svg += VIS.dimV(X(cd / 2) + 10, Y(0), Y(chh), VIS.f1(chh) + " collar", dimc) + VIS.dimV(X(cd / 2) + 10, Y(chh), Y(TOTAL), VIS.f1(depth) + " in tube", "#93c5fd");
+  svg += VIS.dimH(X(-BORE / 2), X(BORE / 2), Y(TOTAL / 2) + 4, VIS.f1(BORE), "#f1f5f9");
+  svg += VIS.dimH(X(-cd / 2), X(cd / 2), Y(0) + 12, VIS.f1(cd), dimc);
+  var info = "Hole " + BORE.toFixed(2) + " mm (" + fit + " fit on " + bd + " mm). Body " + MAJ.toFixed(2) + " × " + MIN.toFixed(2) + " mm" + (ri > 0 ? ", " + rc + " ribs out to " + (maj + ri).toFixed(2) + " mm" : "") +
+             ". " + TOTAL.toFixed(1) + " mm (" + (TOTAL / 25.4).toFixed(2) + "\") tall; the collar adds " + VIS.f1(chh) + " mm (" + (chh / 25.4).toFixed(2) + "\") under the leg. Prints collar-down.";
+  var warn = [];
+  if (wall <= 0) warn.push("The stem is bigger than the tube's inside: this tube can't take this stem.");
+  else if (wall < 1.2) warn.push("Only " + wall.toFixed(2) + " mm of wall around the hole: the tube is too small for this stem.");
+  else if (wall < 1.5) warn.push("Thin wall around the hole (" + wall.toFixed(2) + " mm): use 100% infill.");
+  if (cd < Math.max(maj, mnr) + 1.5) warn.push("Make the collar wider than the tube's outside, so the leg sits on it.");
+  var sliders = VIS.slider("Tube wide way (mm)", "tube_major", 8, 40, 0.1, maj, dimc) + (shape !== "round" ? VIS.slider("Tube narrow way (mm)", "tube_minor", 8, 40, 0.1, mnr, dimc) : "") +
+                VIS.slider("Depth in tube (mm)", "insert_depth", 10, 60, 1, depth, "#93c5fd") + VIS.slider("Collar height (mm)", "collar_h", 1, 40, 0.5, chh, dimc);
+  card.innerHTML = VIS.title("Caster stem adapter — top view and section") + VIS.svgOpen(SW, SH) + svg + '</svg>' + VIS.info(info) + VIS.warn(warn) + sliders;
+}
+
 // ============================================================================
 // QR code placard: the plate to scale, where the code, caption and holes go, and the size of the squares.
 // The real code is made in OpenSCAD (lib/hf_qr.scad); this works out its version from the same capacities.

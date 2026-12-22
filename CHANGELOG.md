@@ -2,6 +2,18 @@
 
 All notable changes to **Hardware Forge** are documented in this file.
 
+## [v1.12.0] - Unreleased
+
+### Added
+- **New category: Caster Stem Tube Adapters** (Knobs, Handles & Repair Parts). A plug that presses into the end of a cart or chair leg tube and holds a caster's stem or its bushing sleeve.
+  - Fits **oval (squished), round and square tubes**, set by the inside size both ways, and goes as deep into the tube as you choose.
+  - The hole fits a 9.4 mm bushing sleeve or a 5/16", 3/8", 10 mm, 7/16" grip-ring, 12 mm or 1/2" stem, with a press, snug or free fit.
+  - **Crush ribs** (4, 6 or 8, with how hard they grip) lock it in the tube, and a lead-in at the top starts it in easily.
+  - A **collar** under the leg can add height (up to 1") for a stem that's too long.
+  - Prints collar-down with no supports, as many as you need on one plate.
+  - Warns when the wall around the hole gets thin, when the collar is narrower than the tube, and when the plug is short for a wide tube.
+  - Based on a design for a school cart with a 15 × 13.1 mm oval leg and a 9.4 mm bushing sleeve; those are the defaults.
+
 ## [v1.11.2] - 2026-12-18
 
 ### Removed
