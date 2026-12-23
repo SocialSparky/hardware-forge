@@ -3933,21 +3933,26 @@ window.loadPresets = async function(keepSelectedName) {
 };
 var loadPresets = window.loadPresets;
 
+// The generator file a preset belongs to. Menu positions shift when categories are added or removed, so
+// they're only used for very old presets that didn't store a file name.
+function presetGenerator(p) {
+  if (/\.scad$/.test(String(p.generator || ""))) return p.generator;
+  var idx = String(p.generator || "") !== "" ? p.generator : p.generator_idx;
+  var g = (typeof generators !== "undefined" && String(idx === undefined ? "" : idx) !== "") ? generators[Number(idx)] : null;
+  return g ? g.filename : "";
+}
+
 function refreshPresetDropdownForCurrentCategory(selectedName) {
   var sel = document.getElementById("preset-select");
   if (!sel) return;
   var prevVal = (selectedName !== undefined) ? selectedName : (sel.value || "");
   var curGen = getActiveGeneratorFilename();
-  var genSel = document.getElementById("generator-select");
-  var curIdx = genSel ? String(genSel.value) : "";
   var catLabel = curGen ? curGen.replace(/^\d+_/, "").replace(".scad", "").replace(/_/g, " ") : "current category";
 
   var matchingKeys = Object.keys(allPresetsCache).filter(function(name) {
     var p = allPresetsCache[name];
     if (!p || p.preset_type === "kit") return false; // kit recipes live in the Kit Cart panel
-    return (p.generator === curGen) ||
-           (curIdx !== "" && String(p.generator) === curIdx) ||
-           (curIdx !== "" && String(p.generator_idx) === curIdx);
+    return presetGenerator(p) === curGen;
   });
 
   sel.innerHTML = '<option value="">-- Saved in ' + catLabel.toUpperCase() + ' (' + matchingKeys.length + ') --</option>';
@@ -4024,18 +4029,15 @@ window.applyPreset = async function(explicitName) {
     // 1. Ensure the correct generator is active in index.html
     var genSel = document.getElementById("generator-select");
     var curGen = getActiveGeneratorFilename();
-    var targetGen = p.generator;
+    var targetGen = presetGenerator(p);
 
     if (genSel && targetGen && curGen !== targetGen) {
-      var targetOpt = Array.from(genSel.options).find(function(o) {
-        return o.value === targetGen || (p.generator_idx !== undefined && p.generator_idx !== "" && o.value === String(p.generator_idx));
-      });
-      if (!targetOpt && typeof generators !== "undefined" && Array.isArray(generators)) {
-        var gIdx = generators.findIndex(function(g) { return g.filename === targetGen; });
-        if (gIdx !== -1) {
-          targetOpt = Array.from(genSel.options).find(function(o) { return o.value === String(gIdx) || o.value === generators[gIdx].filename; });
-        }
+      var gIdx = generators.findIndex(function(g) { return g.filename === targetGen; });
+      if (gIdx < 0) {
+        setStatus('❌ "' + presetName + '" is for ' + targetGen + ", which this install doesn't have", "#ef4444");
+        return;
       }
+      var targetOpt = Array.from(genSel.options).find(function(o) { return o.value === String(gIdx); });
       if (targetOpt && genSel.value !== targetOpt.value) {
         genSel.value = targetOpt.value;
         // Trigger index.html's native generator change logic so its lexical `currentGenerator` updates!

@@ -37,6 +37,44 @@ LEGACY_PRESET_FILES = [APP_DIR / "presets" / "presets.json", OUTPUT_DIR / "saved
 
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
+
+def read_store(path: Path):
+    """A saved JSON object (presets, printer profiles, preferences), or None if there isn't one yet.
+    A damaged file is never overwritten: it's set aside as <name>.damaged-<time>.json and the previous
+    good copy (.bak) is used. A file that can't be read at all (permissions, disk) raises instead."""
+    def load(p):
+        data = json.loads(p.read_text(encoding="utf-8"))
+        if not isinstance(data, dict):
+            raise ValueError("not a JSON object")
+        return data
+    try:
+        return load(path)
+    except FileNotFoundError:
+        return None
+    except ValueError as e:                      # bad JSON or bad text encoding
+        aside = path.with_name(f"{path.stem}.damaged-{time.strftime('%Y%m%d-%H%M%S')}{path.suffix}")
+        print(f"{path.name} is damaged ({e}); kept as {aside.name}")
+        bak = path.with_name(path.name + ".bak")
+        try:
+            data = load(bak)
+        except (FileNotFoundError, ValueError):
+            data = None
+        os.replace(path, aside)
+        if data is not None:
+            print(f"Restored {path.name} from {bak.name}")
+            write_store(path, data)
+        return data
+
+
+def write_store(path: Path, data: Dict[str, Any]):
+    """Swaps the new file in whole, so a crash mid-write can't damage it, and keeps the last one as .bak."""
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
+    if path.exists():
+        shutil.copyfile(path, path.with_name(path.name + ".bak"))
+    os.replace(tmp, path)
+
+
 app = FastAPI(title="Hardware Forge")
 app.mount("/static", StaticFiles(directory=str(APP_DIR / "static")), name="static")
 
@@ -328,6 +366,7 @@ def run_openscad_to_file(generator_name: str, params: Dict[str, Any], out_stl: P
             older = _active_render_proc
             _active_render_proc = proc
         if older is not None and older.poll() is None:
+            older.hf_superseded = True
             older.kill()  # the user has moved on; stop burning CPU on the old preview
     try:
         try:
@@ -336,11 +375,15 @@ def run_openscad_to_file(generator_name: str, params: Dict[str, Any], out_stl: P
             proc.kill()
             proc.communicate()
             raise HTTPException(status_code=504, detail=f"OpenSCAD render timed out after {RENDER_TIMEOUT}s. Try smaller or simpler settings.")
-        if track_as_preview and proc.returncode < 0:
-            raise RenderSuperseded()
+        if proc.returncode < 0:
+            if getattr(proc, "hf_superseded", False):
+                raise RenderSuperseded()
+            # nobody here stopped it: the system did, nearly always because memory ran out
+            raise HTTPException(status_code=500, detail=f"OpenSCAD was stopped by the system (signal {-proc.returncode}), "
+                                                        "most likely because it ran out of memory. Try smaller or simpler settings.")
         if proc.returncode != 0 or not cmd_tmp.exists():
             raise HTTPException(status_code=500, detail=f"OpenSCAD Error:\n{stderr}")
-        bed_info = None
+        bed_info, landed = None, None
         bed = parse_bed(bed)
         # two-color parts are left as designed, so their per-color renders keep lining up
         if bed and str(params.get("color_part", "all")) == "all" and "[COLORS]" not in (stdout + stderr):
@@ -353,10 +396,12 @@ def run_openscad_to_file(generator_name: str, params: Dict[str, Any], out_stl: P
                     raise RenderSuperseded()  # a newer preview already landed; don't overwrite it
                 os.replace(cmd_tmp, out_stl)
                 _committed_seq = my_seq
+                landed = os.stat(out_stl).st_mtime_ns     # identifies this render's preview.stl
         else:
             os.replace(cmd_tmp, out_stl)
         done = subprocess.CompletedProcess(cmd, proc.returncode, stdout, stderr)
         done.bed_info = bed_info
+        done.landed = landed
         return done
     finally:
         if track_as_preview:
@@ -931,12 +976,13 @@ def body_names(base_name: str, count: int, part_names=None):
     return [f"{base_name}_{i + 1}" for i in range(count)]
 
 
-def write_split_3mf(out_3mf_path: Path, stl_path: Path, base_name: str, part_names=None, generator: str = "", print_settings: bool = False):
+def write_split_3mf(out_3mf_path: Path, stl_path: Path, base_name: str, part_names=None, generator: str = "", print_settings: bool = False,
+                    colors_meta=None):
     """Writes one model as a .3MF with each separate body as its own object (same layout as the preview).
     With print_settings, each object also carries the recommended OrcaSlicer settings.
     If the last preview was a multi-color part, each piece gets a part per color instead."""
-    meta = read_preview_colors()
-    if len(meta.get("colors", [])) > 1 and meta.get("stl_mtime") == os.path.getmtime(stl_path):
+    meta = read_preview_colors() if colors_meta is None else colors_meta
+    if len(meta.get("colors", [])) > 1 and (colors_meta is not None or meta.get("stl_mtime") == os.path.getmtime(stl_path)):
         with tempfile.TemporaryDirectory(dir=OUTPUT_DIR, prefix=".color_") as tmp:
             _, _, _, _, cbodies = render_color_bodies(meta["generator"], meta["params"], meta["colors"], Path(tmp))
         names = body_names(base_name, len(cbodies), part_names)
@@ -992,6 +1038,7 @@ KIT_ZIP_PATH = OUTPUT_DIR / "kit_bundle.zip"
 HW_CACHE_DIR = OUTPUT_DIR / ".hardware_cache"
 HW_CACHE_KEEP = 64
 HW_GAP = 6.0
+FIT_BASELINE = {"snug": 0.10, "free": 0.20}     # keep in sync with FIT_BASELINE in box_designer.js
 
 
 def printed_hardware_lines(bom):
@@ -1017,10 +1064,41 @@ def typed_bom_params(generator: str, raw: Dict[str, Any]) -> Dict[str, Any]:
     return out
 
 
+def active_profile() -> Dict[str, Any]:
+    with _profiles_lock:
+        data = _read_profiles()
+    return data["profiles"].get(data.get("active")) or {}
+
+
+def profile_params(generator: str) -> Dict[str, Any]:
+    """What the active printer profile sets in a generator: its @fit clearances and @bed sizes. The same sums
+    as fitValueFor() and applyPrinterProfileToControls() in box_designer.js."""
+    prof, out = active_profile(), {}
+    if not prof:
+        return out
+    for p in parse_scad_parameters(resolve_generator(generator)):
+        fit = p.get("fit")
+        if p.get("bed") and prof.get("bed_w"):
+            out[p["name"]] = {"w": prof["bed_w"], "d": prof["bed_d"], "h": prof["bed_h"],
+                              "min": min(prof["bed_w"], prof["bed_d"])}[p["bed"]]
+        elif fit and p["type"] == "number":
+            v = p["default"] + (prof[fit["class"]] - FIT_BASELINE[fit["class"]]) * (fit["scale"] or 1)
+            v = math.floor(v * 100 + 0.5) / 100
+            out[p["name"]] = v if fit["signed"] else max(0, v)
+    return out
+
+
+def profile_key():
+    """The parts of the active profile that change what gets rendered."""
+    prof = active_profile()
+    return [prof.get(k) for k in ("snug", "free", "bed_w", "bed_d", "bed_h")]
+
+
 def render_printed_hardware(entry):
-    """(triangles, [PARTS] names, shopping list) of one printed-hardware line, rendered once and cached."""
+    """(triangles, [PARTS] names, shopping list) of one printed-hardware line, rendered once and cached.
+    Clearances the shopping list doesn't set follow the active printer profile."""
     gen = entry["generator"]
-    params = typed_bom_params(gen, entry.get("params", {}))
+    params = {**profile_params(gen), **typed_bom_params(gen, entry.get("params", {}))}
     scad = resolve_generator(gen)
     key = hashlib.sha1(json.dumps([gen, params, os.path.getmtime(scad)], sort_keys=True).encode()).hexdigest()[:20]
     HW_CACHE_DIR.mkdir(parents=True, exist_ok=True)
@@ -1082,14 +1160,27 @@ def add_printed_hardware(main_tris, main_parts, bom):
 def kit_signature(items: List[KitItem], spacing: float, print_settings: bool = False, bed=None, include_printed: bool = True) -> str:
     return json.dumps({"items": [i.model_dump() if hasattr(i, "model_dump") else i.dict() for i in items],
                        "spacing": spacing, "print_settings": bool(print_settings), "bed": bed or {},
-                       "include_printed": bool(include_printed)}, sort_keys=True)
+                       "include_printed": bool(include_printed), "profile": profile_key() if include_printed else None}, sort_keys=True)
 
 
 _last_kit_bom = []
 _last_kit_plates = 1
+_last_kit_parts = 0
+
+
+def unique_name(name: str, used: set) -> str:
+    """name, or name_2, name_3... if it's taken (ignoring case, as Windows and macOS do). Adds it to used."""
+    p, n, out = Path(name), 1, name
+    while out.lower() in used:
+        n += 1
+        out = f"{p.stem}_{n}{p.suffix}"
+    used.add(out.lower())
+    return out
+
 
 def pack_kit_meshes(items: List[KitItem], spacing: float, print_settings: bool = False, bed=None, include_printed: bool = True):
-    global _last_kit_signature, _last_kit_bom, _last_kit_plates
+    global _last_kit_signature, _last_kit_bom, _last_kit_plates, _last_kit_parts
+    signature = kit_signature(items, spacing, print_settings, bed, include_printed)
     # One kit build at a time, with every intermediate file in a private temp folder
     with _kit_lock, tempfile.TemporaryDirectory(dir=OUTPUT_DIR, prefix=".kit_") as tmp:
         tmp_dir = Path(tmp)
@@ -1166,9 +1257,15 @@ def pack_kit_meshes(items: List[KitItem], spacing: float, print_settings: bool =
         curr_y = 0.0
         row_depth = 0.0
         plate = 0
+        last_plate = 0
 
         for inst in instances:
             w, d = inst["w"], inst["d"]
+            # an item already spread over several plates (or wider than one) gets those plates to itself
+            span = max(1, math.ceil((w + PLATE_GAP) / (bed_dims[0] + PLATE_GAP))) if bed_dims else 1
+            if span > 1 and (curr_x > 0 or curr_y > 0):
+                plate += 1
+                curr_x = curr_y = row_depth = 0.0
             if curr_x > 0 and (curr_x + w) > target_row_width:
                 curr_x = 0.0
                 curr_y += row_depth + spacing
@@ -1197,6 +1294,11 @@ def pack_kit_meshes(items: List[KitItem], spacing: float, print_settings: bool =
                     "settings": recommended_settings(inst["generator"], b_names[b_i]) if print_settings else None
                 })
 
+            last_plate = plate + span - 1
+            if span > 1:
+                plate += span
+                curr_x = curr_y = row_depth = 0.0
+                continue
             curr_x += w + spacing
             if d > row_depth:
                 row_depth = d
@@ -1218,16 +1320,18 @@ def pack_kit_meshes(items: List[KitItem], spacing: float, print_settings: bool =
             kit_bom = merge_bom(kit_bom)
             if kit_bom:
                 zf.writestr("Shopping_List.txt", bom_text(kit_bom, "Hardware Forge kit: shopping list"))
+            used = {n.lower() for n in zf.namelist()}
             for fname, fpath, qty in individual_files:
                 stem = Path(fname).stem
                 arc = f"{stem}_x{qty}.stl" if qty > 1 else fname
-                zf.write(fpath, arcname=arc)
+                zf.write(fpath, arcname=unique_name(arc, used))
 
         os.replace(tmp_kit_stl, KIT_STL_PATH)
         os.replace(tmp_kit_3mf, KIT_3MF_PATH)
         os.replace(tmp_zip, KIT_ZIP_PATH)
-        _last_kit_signature = kit_signature(items, spacing, print_settings, bed, include_printed)
-        _last_kit_plates = plate + 1
+        _last_kit_signature = signature
+        _last_kit_plates = last_plate + 1
+        _last_kit_parts = len(instances)
         _last_kit_bom = kit_bom
 
     return KIT_STL_PATH, KIT_3MF_PATH, KIT_ZIP_PATH, len(instances), (plate_x, plate_y, plate_z)
@@ -1326,9 +1430,34 @@ def get_logo(name: str):
     return FileResponse(LOGO_DIR / name, media_type="image/svg+xml")
 
 
+def preview_source(req: RenderRequest) -> Dict[str, Any]:
+    """Everything that decides what a preview looks like (as it reads back from JSON)."""
+    return json.loads(json.dumps({"generator": req.generator, "params": req.params, "bed": req.bed,
+                                  "include_printed": req.include_printed, "profile": profile_key(),
+                                  "scad_mtime": os.path.getmtime(resolve_generator(req.generator))}))
+
+
+def snapshot_preview(req: RenderRequest, dest: Path):
+    """Copies the current preview to dest if it was made from exactly these settings.
+    Returns (color info, part names, shopping list), or None when the preview is of something else."""
+    out_stl, source = OUTPUT_DIR / "preview.stl", preview_source(req)
+    with _render_lock:
+        meta = read_preview_colors()
+        if (not out_stl.exists() or meta.get("stl_mtime") != os.path.getmtime(out_stl)
+                or any(meta.get(k) != v for k, v in source.items())):
+            return None
+        shutil.copyfile(out_stl, dest)
+        try:
+            bom = json.loads(PREVIEW_BOM_PATH.read_text())
+        except (OSError, ValueError):
+            bom = []
+        return meta, read_preview_part_names(), bom
+
+
 @app.post("/api/render")
 def render_model(req: RenderRequest):
     out_stl = OUTPUT_DIR / "preview.stl"
+    source = preview_source(req)
     try:
         proc = run_openscad_to_file(req.generator, req.params, out_stl, track_as_preview=True, bed=req.bed)
     except RenderSuperseded:
@@ -1341,8 +1470,8 @@ def render_model(req: RenderRequest):
     bed_info = getattr(proc, "bed_info", None)
     # printed hardware (a printed bolt and nut...) goes on the same plate, unless turned off; not for multi-color
     # parts, whose per-color renders have to line up with the preview
+    tmp = None
     if req.include_printed and len(colors) <= 1 and printed_hardware_lines(bom):
-        landed = os.path.getmtime(out_stl)
         tris, part_names, bom = add_printed_hardware(read_stl_triangles(out_stl), part_names, bom)
         if tris is not None:
             bed_dims = parse_bed(req.bed)
@@ -1352,18 +1481,17 @@ def render_model(req: RenderRequest):
                     tris = new_tris
             tmp = out_stl.with_name(f".tmp_hw_{time.time_ns()}.stl")
             write_binary_stl(tmp, tris)
-            with _render_lock:
-                if os.path.getmtime(out_stl) != landed:      # a newer preview landed meanwhile: it wins
-                    tmp.unlink()
-                    raise HTTPException(status_code=409, detail="Superseded by a newer render")
-                os.replace(tmp, out_stl)
-    try:
-        PREVIEW_COLORS_PATH.write_text(json.dumps({"generator": req.generator, "params": req.params, "colors": colors,
-                                                   "stl_mtime": os.path.getmtime(out_stl)}))
+    with _render_lock:
+        if os.stat(out_stl).st_mtime_ns != proc.landed:      # a newer preview landed meanwhile: it wins
+            if tmp is not None:
+                tmp.unlink()
+            raise HTTPException(status_code=409, detail="Superseded by a newer render")
+        if tmp is not None:
+            os.replace(tmp, out_stl)
+        # what this preview was made from, so Save to Library can tell whether it's still the part being asked for
+        PREVIEW_COLORS_PATH.write_text(json.dumps({**source, "colors": colors, "stl_mtime": os.path.getmtime(out_stl)}))
         PREVIEW_PARTS_PATH.write_text(json.dumps(part_names))
         PREVIEW_BOM_PATH.write_text(json.dumps(bom))
-    except OSError:
-        pass
     specs = []
     for line in (proc.stderr + "\n" + proc.stdout).splitlines():
         body = _echo_payload(line, "SPEC")
@@ -1431,30 +1559,34 @@ def get_preview_3mf(download_name: str = "part.3mf", generator: str = "", settin
 
 @app.post("/api/save_to_library")
 def save_to_library(req: RenderRequest):
-    out_stl = OUTPUT_DIR / "preview.stl"
-    if not out_stl.exists():
-        raise HTTPException(status_code=400, detail="Render a model first before saving.")
-
     filename = build_filename(req.generator, req.params, req.custom_name)
     try:
-        category = re.sub(r'^\d+_', '', Path(req.generator).stem).replace("_", " ").title()
-        target_dir = LIBRARY_DIR / category
-        target_dir.mkdir(parents=True, exist_ok=True)
-        dest = target_dir / filename
-        shutil.copy2(out_stl, dest)
-        # Hardware to buy? Save the shopping list next to the part.
-        try:
-            bom = json.loads(PREVIEW_BOM_PATH.read_text())
-        except (OSError, ValueError):
-            bom = []
-        if any(e.get("kind") != "included" for e in bom):
-            dest.with_name(dest.stem + "_Shopping_List.txt").write_text(bom_text(bom, f"{dest.stem}: shopping list"))
-        # Several separate bodies (e.g. wheel + tire)? Also save a .3MF that keeps them as separate objects.
-        dest_3mf = dest.with_suffix(".3mf")
-        if write_split_3mf(dest_3mf, out_stl, dest.stem, read_preview_part_names()) > 1:
-            return {"status": "saved", "path": f"{LIBRARY_DISPLAY_PATH}/{category}/{filename} (+ {dest_3mf.name} with separate objects)"}
-        dest_3mf.unlink()
-        return {"status": "saved", "path": f"{LIBRARY_DISPLAY_PATH}/{category}/{filename}"}
+        with tempfile.TemporaryDirectory(dir=OUTPUT_DIR, prefix=".save_") as tmp:
+            # Save the part that was asked for: if the preview shows other settings, render these first
+            stl = Path(tmp) / "part.stl"
+            snap = snapshot_preview(req, stl)
+            if snap is None:
+                render_model(req)
+                snap = snapshot_preview(req, stl)
+            if snap is None:
+                raise HTTPException(status_code=409, detail="Another render finished first. Try saving again.")
+            colors_meta, part_names, bom = snap
+            category = re.sub(r'^\d+_', '', Path(req.generator).stem).replace("_", " ").title()
+            target_dir = LIBRARY_DIR / category
+            target_dir.mkdir(parents=True, exist_ok=True)
+            dest = target_dir / filename
+            shutil.copyfile(stl, dest)
+            # Hardware to buy? Save the shopping list next to the part.
+            if any(e.get("kind") != "included" for e in bom):
+                dest.with_name(dest.stem + "_Shopping_List.txt").write_text(bom_text(bom, f"{dest.stem}: shopping list"))
+            # Several separate bodies (e.g. wheel + tire)? Also save a .3MF that keeps them as separate objects.
+            dest_3mf = dest.with_suffix(".3mf")
+            if write_split_3mf(dest_3mf, stl, dest.stem, part_names, colors_meta=colors_meta) > 1:
+                return {"status": "saved", "path": f"{LIBRARY_DISPLAY_PATH}/{category}/{filename} (+ {dest_3mf.name} with separate objects)"}
+            dest_3mf.unlink()
+            return {"status": "saved", "path": f"{LIBRARY_DISPLAY_PATH}/{category}/{filename}"}
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -1508,7 +1640,7 @@ def save_kit_to_library(req: KitRequest):
                  and KIT_STL_PATH.exists() and KIT_3MF_PATH.exists() and KIT_ZIP_PATH.exists())
     if reuse:
         kit_stl, kit_3mf, zip_path = KIT_STL_PATH, KIT_3MF_PATH, KIT_ZIP_PATH
-        total_parts = sum(max(1, i.qty) for i in req.items)
+        total_parts = _last_kit_parts
     else:
         kit_stl, kit_3mf, zip_path, total_parts, _ = pack_kit_meshes(req.items, req.spacing, req.print_settings, req.bed, req.include_printed)
     base_name = re.sub(r'[^a-zA-Z0-9_\-]', '_', req.kit_name.strip() or "Hardware_Kit")
@@ -1605,25 +1737,11 @@ def _migrate_legacy_presets() -> Dict[str, Any]:
 
 
 def _read_presets_disk() -> Dict[str, Any]:
-    if not PRESETS_FILE.exists():
-        migrated = _migrate_legacy_presets()
-        _write_presets_disk(migrated)
-        return migrated
-    try:
-        data = json.loads(PRESETS_FILE.read_text(encoding="utf-8"))
-        if not isinstance(data, dict):
-            return {}
-        return {k: _normalize_preset(v) for k, v in data.items() if isinstance(v, dict)}
-    except Exception as e:
-        print("Error reading presets file:", e)
-        return {}
-
-
-def _write_presets_disk(data):
-    # Write to a temp file and swap it in, so a crash mid-write can't corrupt the presets
-    tmp = PRESETS_FILE.with_suffix(".json.tmp")
-    tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
-    os.replace(tmp, PRESETS_FILE)
+    data = read_store(PRESETS_FILE)
+    if data is None:
+        data = _migrate_legacy_presets()
+        write_store(PRESETS_FILE, data)
+    return {k: _normalize_preset(v) for k, v in data.items() if isinstance(v, dict)}
 
 
 @app.get("/api/presets")
@@ -1645,7 +1763,7 @@ async def save_preset_clean(request: Request):
     with _presets_lock:
         existing = _read_presets_disk()
         existing[preset["name"]] = preset
-        _write_presets_disk(existing)
+        write_store(PRESETS_FILE, existing)
     return {"status": "ok", "name": preset["name"], "presets": existing}
 
 
@@ -1655,7 +1773,7 @@ def delete_preset_clean(preset_name: str):
         existing = _read_presets_disk()
         if preset_name in existing:
             del existing[preset_name]
-            _write_presets_disk(existing)
+            write_store(PRESETS_FILE, existing)
     return {"status": "ok", "presets": existing}
 
 
@@ -1671,23 +1789,12 @@ _profiles_lock = threading.Lock()
 
 
 def _read_profiles() -> Dict[str, Any]:
-    try:
-        data = json.loads(PROFILES_FILE.read_text(encoding="utf-8"))
-        if isinstance(data, dict) and isinstance(data.get("profiles"), dict):
-            if data.get("active") not in data["profiles"]:
-                data["active"] = None
-            return data
-    except FileNotFoundError:
-        pass
-    except Exception as e:
-        print("Error reading printer profiles:", e)
-    return {"active": None, "profiles": {}}
-
-
-def _write_profiles(data: Dict[str, Any]):
-    tmp = PROFILES_FILE.with_suffix(".json.tmp")
-    tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
-    os.replace(tmp, PROFILES_FILE)
+    data = read_store(PROFILES_FILE)
+    if data is None or not isinstance(data.get("profiles"), dict):
+        return {"active": None, "profiles": {}}
+    if data.get("active") not in data["profiles"]:
+        data["active"] = None
+    return data
 
 
 @app.get("/api/printer_profiles")
@@ -1736,7 +1843,7 @@ async def save_printer_profile(request: Request):
         data["profiles"][name] = profile
         if body.get("make_active", True):
             data["active"] = name
-        _write_profiles(data)
+        write_store(PROFILES_FILE, data)
     return data
 
 
@@ -1749,7 +1856,7 @@ async def set_active_printer_profile(request: Request):
         if name is not None and name not in data["profiles"]:
             raise HTTPException(status_code=404, detail="No such profile")
         data["active"] = name
-        _write_profiles(data)
+        write_store(PROFILES_FILE, data)
     return data
 
 
@@ -1760,7 +1867,7 @@ def delete_printer_profile(name: str):
         data["profiles"].pop(name, None)
         if data["active"] == name:
             data["active"] = None
-        _write_profiles(data)
+        write_store(PROFILES_FILE, data)
     return data
 
 
@@ -1772,14 +1879,7 @@ _prefs_lock = threading.Lock()
 
 
 def _read_prefs() -> Dict[str, Any]:
-    try:
-        data = json.loads(UI_PREFS_FILE.read_text(encoding="utf-8"))
-        return data if isinstance(data, dict) else {}
-    except FileNotFoundError:
-        return {}
-    except Exception as e:
-        print("Error reading UI prefs:", e)
-        return {}
+    return read_store(UI_PREFS_FILE) or {}
 
 
 @app.get("/api/favorites")
@@ -1797,9 +1897,7 @@ async def set_favorites(request: Request):
     with _prefs_lock:
         data = _read_prefs()
         data["favorites"] = fav
-        tmp = UI_PREFS_FILE.with_suffix(".json.tmp")
-        tmp.write_text(json.dumps(data, indent=2), encoding="utf-8")
-        os.replace(tmp, UI_PREFS_FILE)
+        write_store(UI_PREFS_FILE, data)
     return {"favorites": fav}
 
 
@@ -1838,7 +1936,5 @@ async def set_prefs(request: Request):
             d["theme"] = body["theme"]
         if isinstance(body, dict) and re.fullmatch(r"#[0-9a-fA-F]{6}", str(body.get("model_color", ""))):
             d["model_color"] = body["model_color"]
-        tmp = UI_PREFS_FILE.with_suffix(".json.tmp")
-        tmp.write_text(json.dumps(d, indent=2), encoding="utf-8")
-        os.replace(tmp, UI_PREFS_FILE)
+        write_store(UI_PREFS_FILE, d)
     return _prefs_out(d)

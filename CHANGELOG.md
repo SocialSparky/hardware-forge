@@ -2,6 +2,26 @@
 
 All notable changes to **Hardware Forge** are documented in this file.
 
+## [v1.12.1] - Unreleased
+
+### Fixed
+- **Save to Library always saves the part you asked for.** If the preview still shows other settings, the part is rendered first. Before, the old preview was saved under the new settings' name. Saved files now also use the readable name (`M8_hex_Nut`), so bolts of different sizes no longer overwrite each other.
+- **A failed render is no longer sent to the slicer** or downloaded as a kit. Before, the previous part or kit went out in its place.
+- **A damaged presets, printer profiles or preferences file is kept and recovered.** The damaged file is set aside and the last good copy (`.bak`) is used. Before, the next save replaced everything in it.
+- **Presets open in their own category** after categories are added or removed.
+- **Kits:** a part spread over several plates no longer overlaps the next one, two parts with the same name both make it into the .ZIP, and the piece count in saved file names includes printed hardware.
+- **Printed bolts, nuts and pins added to a part follow your printer profile,** like every other clearance.
+- **OpenSCAD running out of memory now shows an error** instead of "Rendering…" forever.
+- **Fasteners:** the specs card and its buttons to add a matching nut, washer or wrench are back.
+- **The 3D view frees its memory** after each render.
+- **Ratchet band clamp:** the spec line shows how far it tightens.
+
+### Changed
+- **OpenSCAD** is updated to the December 21, 2026 nightly and **BOSL2** to its December 18 version.
+
+### Added
+- `tools/test_app.py`: quick tests of the app itself (saving, kits, presets, profiles). They don't need OpenSCAD.
+
 ## [v1.12.0] - 2026-12-22
 
 ### Added

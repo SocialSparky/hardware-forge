@@ -397,37 +397,30 @@ let scene, camera, renderer, controls, currentMesh, sceneGrid;
 let modelColor = 0x3b82f6;   // preview model color (🎨 Model color)
 let renderTimeout = null;
 
+// What Fasteners prints for each size: table_mm and table_in in 01_fasteners.scad (keep in sync)
 const STD_SPECS = {
-  "M1.6":   { s_hex: "1.5 mm", s_num: 1.5, b_hex: "1.3 mm", torx: "T6",  ph: "PH0", af: "3.2 mm",  af_num: 3.2,  slot: "0.4 mm", nut_h: "1.3 mm" },
-  "M2":     { s_hex: "1.5 mm", s_num: 1.5, b_hex: "1.3 mm", torx: "T6",  ph: "PH0", af: "4.0 mm",  af_num: 4.0,  slot: "0.5 mm", nut_h: "1.6 mm" },
-  "M2.5":   { s_hex: "2.0 mm", s_num: 2.0, b_hex: "1.5 mm", torx: "T8",  ph: "PH1", af: "5.0 mm",  af_num: 5.0,  slot: "0.6 mm", nut_h: "2.0 mm" },
-  "M3":     { s_hex: "2.5 mm", s_num: 2.5, b_hex: "2.0 mm", torx: "T10", ph: "PH1", af: "5.5 mm",  af_num: 5.5,  slot: "0.8 mm", nut_h: "2.4 mm" },
-  "M4":     { s_hex: "3.0 mm", s_num: 3.0, b_hex: "2.5 mm", torx: "T20", ph: "PH2", af: "7.0 mm",  af_num: 7.0,  slot: "1.0 mm", nut_h: "3.2 mm" },
-  "M5":     { s_hex: "4.0 mm", s_num: 4.0, b_hex: "3.0 mm", torx: "T25", ph: "PH2", af: "8.0 mm",  af_num: 8.0,  slot: "1.2 mm", nut_h: "4.0 mm" },
-  "M6":     { s_hex: "5.0 mm", s_num: 5.0, b_hex: "4.0 mm", torx: "T30", ph: "PH3", af: "10.0 mm", af_num: 10.0, slot: "1.6 mm", nut_h: "5.0 mm" },
-  "M8":     { s_hex: "6.0 mm", s_num: 6.0, b_hex: "5.0 mm", torx: "T45", ph: "PH3", af: "13.0 mm", af_num: 13.0, slot: "2.0 mm", nut_h: "6.5 mm" },
-  "M10":    { s_hex: "8.0 mm", s_num: 8.0, b_hex: "6.0 mm", torx: "T50", ph: "PH4", af: "16.0 mm", af_num: 16.0, slot: "2.5 mm", nut_h: "8.0 mm" },
-  "M12":    { s_hex: "10.0 mm",s_num: 10.0,b_hex: "8.0 mm", torx: "T55", ph: "PH4", af: "18.0 mm", af_num: 18.0, slot: "3.0 mm", nut_h: "10.0 mm" },
-  "M14":    { s_hex: "12.0 mm",s_num: 12.0,b_hex: "10.0 mm",torx: "T60", ph: "PH4", af: "21.0 mm", af_num: 21.0, slot: "3.0 mm", nut_h: "11.0 mm" },
-  "M16":    { s_hex: "14.0 mm",s_num: 14.0,b_hex: "10.0 mm",torx: "T60", ph: "PH4", af: "24.0 mm", af_num: 24.0, slot: "3.5 mm", nut_h: "13.0 mm" },
-  "M20":    { s_hex: "17.0 mm",s_num: 17.0,b_hex: "12.0 mm",torx: "T60", ph: "PH4", af: "30.0 mm", af_num: 30.0, slot: "4.0 mm", nut_h: "16.0 mm" },
-  "#2-56":  { s_hex: "5/64\" (1.98mm)", s_num: 1.9844, b_hex: "1/16\" (1.59mm)", torx: "T8",  ph: "PH0", af: "3/16\" (4.76mm)",  af_num: 4.7625, slot: "0.6 mm", nut_h: "1.6 mm" },
-  "#4-40":  { s_hex: "3/32\" (2.38mm)", s_num: 2.38125,b_hex: "1/16\" (1.59mm)", torx: "T10", ph: "PH1", af: "1/4\" (6.35mm)",   af_num: 6.35,   slot: "0.8 mm", nut_h: "2.4 mm (3/32\")" },
-  "#6-32":  { s_hex: "7/64\" (2.78mm)", s_num: 2.7781, b_hex: "5/64\" (1.98mm)", torx: "T15", ph: "PH2", af: "5/16\" (7.94mm)",  af_num: 7.9375, slot: "1.0 mm", nut_h: "2.8 mm (7/64\")" },
-  "#8-32":  { s_hex: "9/64\" (3.57mm)", s_num: 3.5719, b_hex: "3/32\" (2.38mm)", torx: "T20", ph: "PH2", af: "11/32\" (8.73mm)", af_num: 8.73125,slot: "1.2 mm", nut_h: "3.2 mm (1/8\")" },
-  "#10-24": { s_hex: "5/32\" (3.97mm)", s_num: 3.96875,b_hex: "1/8\" (3.18mm)",  torx: "T25", ph: "PH2", af: "3/8\" (9.53mm)",   af_num: 9.525,  slot: "1.2 mm", nut_h: "3.2 mm (1/8\")" },
-  "#10-32": { s_hex: "5/32\" (3.97mm)", s_num: 3.96875,b_hex: "1/8\" (3.18mm)",  torx: "T25", ph: "PH2", af: "3/8\" (9.53mm)",   af_num: 9.525,  slot: "1.2 mm", nut_h: "3.2 mm (1/8\")" },
-  "1/4-20": { s_hex: "3/16\" (4.76mm)", s_num: 4.7625, b_hex: "5/32\" (3.97mm)", torx: "T30", ph: "PH3", af: "7/16\" (11.11mm)", af_num: 11.1125,slot: "1.6 mm", nut_h: "5.6 mm (7/32\")" },
-  "1/4-28": { s_hex: "3/16\" (4.76mm)", s_num: 4.7625, b_hex: "5/32\" (3.97mm)", torx: "T30", ph: "PH3", af: "7/16\" (11.11mm)", af_num: 11.1125,slot: "1.6 mm", nut_h: "5.6 mm (7/32\")" },
-  "5/16-18":{ s_hex: "1/4\" (6.35mm)",  s_num: 6.35,   b_hex: "3/16\" (4.76mm)", torx: "T40", ph: "PH3", af: "1/2\" (12.70mm)",  af_num: 12.7,   slot: "2.0 mm", nut_h: "6.7 mm (17/64\")" },
-  "5/16-24":{ s_hex: "1/4\" (6.35mm)",  s_num: 6.35,   b_hex: "3/16\" (4.76mm)", torx: "T40", ph: "PH3", af: "1/2\" (12.70mm)",  af_num: 12.7,   slot: "2.0 mm", nut_h: "6.7 mm (17/64\")" },
-  "3/8-16": { s_hex: "5/16\" (7.94mm)", s_num: 7.9375, b_hex: "7/32\" (5.56mm)", torx: "T45", ph: "PH4", af: "9/16\" (14.29mm)", af_num: 14.2875,slot: "2.5 mm", nut_h: "8.3 mm (21/64\")" },
-  "3/8-24": { s_hex: "5/16\" (7.94mm)", s_num: 7.9375, b_hex: "7/32\" (5.56mm)", torx: "T45", ph: "PH4", af: "9/16\" (14.29mm)", af_num: 14.2875,slot: "2.5 mm", nut_h: "8.3 mm (21/64\")" },
-  "7/16-14":{ s_hex: "3/8\" (9.53mm)",  s_num: 9.525,  b_hex: "1/4\" (6.35mm)",  torx: "T50", ph: "PH4", af: "5/8\" (15.88mm)",  af_num: 15.875, slot: "2.5 mm", nut_h: "9.5 mm (3/8\")" },
-  "1/2-13": { s_hex: "3/8\" (9.53mm)",  s_num: 9.525,  b_hex: "5/16\" (7.94mm)", torx: "T55", ph: "PH4", af: "3/4\" (19.05mm)",  af_num: 19.05,  slot: "3.0 mm", nut_h: "11.1 mm (7/16\")" },
-  "1/2-20": { s_hex: "3/8\" (9.53mm)",  s_num: 9.525,  b_hex: "5/16\" (7.94mm)", torx: "T55", ph: "PH4", af: "3/4\" (19.05mm)",  af_num: 19.05,  slot: "3.0 mm", nut_h: "11.1 mm (7/16\")" },
-  "5/8-11": { s_hex: "1/2\" (12.70mm)", s_num: 12.7,   b_hex: "3/8\" (9.53mm)",  torx: "T60", ph: "PH4", af: "15/16\" (23.81mm)",af_num: 23.8125,slot: "3.5 mm", nut_h: "13.9 mm (35/64\")" },
-  "3/4-10": { s_hex: "5/8\" (15.88mm)", s_num: 15.875, b_hex: "1/2\" (12.70mm)", torx: "T60", ph: "PH4", af: "1-1/8\" (28.58mm)",af_num: 28.575, slot: "4.0 mm", nut_h: "16.3 mm (41/64\")" }
+  "M3": { af: "5.5 mm", af_num: 5.5, nut_h: "2.4 mm", key: "2.5 mm" },
+  "M4": { af: "7 mm", af_num: 7, nut_h: "3.2 mm", key: "3 mm" },
+  "M5": { af: "8 mm", af_num: 8, nut_h: "4.7 mm", key: "4 mm" },
+  "M6": { af: "10 mm", af_num: 10, nut_h: "5.2 mm", key: "5 mm" },
+  "M8": { af: "13 mm", af_num: 13, nut_h: "6.8 mm", key: "6 mm" },
+  "M10": { af: "16 mm", af_num: 16, nut_h: "8.4 mm", key: "8 mm" },
+  "M12": { af: "18 mm", af_num: 18, nut_h: "10.8 mm", key: "10 mm" },
+  "M14": { af: "21 mm", af_num: 21, nut_h: "12.8 mm", key: "12 mm" },
+  "M16": { af: "24 mm", af_num: 24, nut_h: "14.8 mm", key: "14 mm" },
+  "M20": { af: "30 mm", af_num: 30, nut_h: "18 mm", key: "17 mm" },
+  "M24": { af: "36 mm", af_num: 36, nut_h: "21.5 mm", key: "19 mm" },
+  "#4-40": { af: "1/4\" (6.35 mm)", af_num: 6.35, nut_h: "2.38 mm", key: "3/32\" (2.38 mm)" },
+  "#6-32": { af: "5/16\" (7.94 mm)", af_num: 7.94, nut_h: "2.78 mm", key: "7/64\" (2.78 mm)" },
+  "#8-32": { af: "11/32\" (8.73 mm)", af_num: 8.73, nut_h: "3.18 mm", key: "9/64\" (3.57 mm)" },
+  "#10-24": { af: "3/8\" (9.53 mm)", af_num: 9.53, nut_h: "3.18 mm", key: "5/32\" (3.97 mm)" },
+  "1/4-20": { af: "7/16\" (11.11 mm)", af_num: 11.11, nut_h: "5.56 mm", key: "3/16\" (4.76 mm)" },
+  "5/16-18": { af: "1/2\" (12.7 mm)", af_num: 12.7, nut_h: "6.75 mm", key: "1/4\" (6.35 mm)" },
+  "3/8-16": { af: "9/16\" (14.29 mm)", af_num: 14.29, nut_h: "8.33 mm", key: "5/16\" (7.94 mm)" },
+  "7/16-14": { af: "11/16\" (17.46 mm)", af_num: 17.46, nut_h: "9.53 mm", key: "3/8\" (9.53 mm)" },
+  "1/2-13": { af: "3/4\" (19.05 mm)", af_num: 19.05, nut_h: "11.11 mm", key: "3/8\" (9.53 mm)" },
+  "5/8-11": { af: "15/16\" (23.81 mm)", af_num: 23.81, nut_h: "13.89 mm", key: "1/2\" (12.7 mm)" },
+  "3/4-10": { af: "1-1/8\" (28.58 mm)", af_num: 28.58, nut_h: "16.27 mm", key: "5/8\" (15.88 mm)" }
 };
 
 // The unit a number setting is stored in: inches when its name ends in _in (e.g. custom_diameter_in), otherwise mm
@@ -491,92 +484,58 @@ function getNumericFallback(p) {
   return 1.0;
 }
 
-function updateAutoLabelsAndCard() {
-  const card = document.getElementById("tool-ref-card");
-  if (!currentGenerator || currentGenerator.filename !== "01_fasteners.scad") {
-    card.style.display = "none";
-    return;
-  }
+function fastenerSpec(vals) {
+  const thread = vals.unit_system === "imperial" ? vals.size_imperial : vals.size;
+  return { thread, spec: STD_SPECS[thread] };        // no spec for a custom diameter
+}
 
-  const vals = collectParams();
-  const thread = (vals.unit_system === "metric") ? vals.metric_size : vals.imperial_size;
-  const spec = STD_SPECS[thread];
+function updateSpecsCard() {
+  const card = document.getElementById("tool-ref-card");
+  const { thread, spec } = (currentGenerator && currentGenerator.filename === "01_fasteners.scad") ? fastenerSpec(collectParams()) : {};
   if (!spec) {
     card.style.display = "none";
     return;
   }
-
-  const isSocket = (vals.head_type === "socket");
-  const stdHex = isSocket ? spec.s_hex : spec.b_hex;
-
-  const setAutoText = (paramName, text) => {
-    const sel = document.querySelector(`select[data-param="${paramName}"]`);
-    if (!sel) return;
-    const autoOpt = Array.from(sel.options).find(o => o.value === "auto");
-    if (autoOpt) autoOpt.textContent = text;
-  };
-
-  setAutoText("metric_hex_head_af",   `Auto — Standard for ${thread}: ${spec.af} Wrench`);
-  setAutoText("imperial_hex_head_af", `Auto — Standard for ${thread}: ${spec.af} Wrench`);
-  setAutoText("metric_nut_af",        `Auto — Standard for ${thread}: ${spec.af} Wrench`);
-  setAutoText("imperial_nut_af",      `Auto — Standard for ${thread}: ${spec.af} Wrench`);
-  setAutoText("metric_allen_size",    `Auto — Standard for ${thread} (${vals.head_type}): ${stdHex} Allen`);
-  setAutoText("imperial_allen_size",  `Auto — Standard for ${thread} (${vals.head_type}): ${stdHex} Allen`);
-  setAutoText("torx_drive_size",      `Auto — Standard for ${thread}: ${spec.torx} Torx Star`);
-  setAutoText("phillips_drive_size",  `Auto — Standard for ${thread}: ${spec.ph} Phillips`);
-  setAutoText("slot_width_override",  `Auto — Standard for ${thread}: ${spec.slot} Slot Blade`);
-
-  const tlSel = document.querySelector('select[data-param="thread_len"]');
-  if (tlSel) {
-    const nmOpt = Array.from(tlSel.options).find(o => o.value === "nut_match");
-    if (nmOpt) nmOpt.textContent = `Match Standard ${thread} Nut Thickness (${spec.nut_h} — Flush Back)`;
-  }
-
   card.style.display = "block";
   card.innerHTML = `
-    <div><strong>📐 Standard Specs for ${thread}:</strong></div>
-    <div>• <strong>Wrench:</strong> ${spec.af} &nbsp;|&nbsp; <strong>Std Nut Height:</strong> ${spec.nut_h}</div>
-    <div>• <strong>Allen:</strong> ${spec.s_hex} (Socket) &nbsp;|&nbsp; ${spec.b_hex} (Button/Flat) &nbsp;|&nbsp; <strong>Torx:</strong> ${spec.torx}</div>
+    <div><strong>📐 Specs for ${thread}:</strong></div>
+    <div>• <strong>Wrench:</strong> ${spec.af} &nbsp;|&nbsp; <strong>Hex Nut Height:</strong> ${spec.nut_h}</div>
+    <div>• <strong>Allen Key (Socket Head):</strong> ${spec.key}</div>
     <div class="companion-bar">
       <button class="btn-mini" onclick="quickAddCompanion('nut')">➕ Add Matching ${thread} Nut</button>
       <button class="btn-mini" onclick="quickAddCompanion('washer')">➕ Add ${thread} Washer</button>
-      <button class="btn-mini" onclick="quickAddCompanion('wrench')">➕ Add ${spec.af.split(' ')[0]} Wrench</button>
+      <button class="btn-mini" onclick="quickAddCompanion('wrench')">➕ Add ${spec.af.split(' (')[0]} Wrench</button>
     </div>
   `;
 }
 
-// 1-Click Companion Adder (Adds matching Nut, Washer, or Wrench straight to Kit Cart!)
+// 1-Click Companion Adder (adds a matching nut, washer or wrench straight to the kit cart)
 function quickAddCompanion(type) {
   const vals = collectParams();
-  const qty = parseInt(document.getElementById("add-qty").value) || 1;
-  const thread = (vals.unit_system === "metric") ? vals.metric_size : vals.imperial_size;
-  const spec = STD_SPECS[thread];
-
-  if (type === "nut" || type === "washer") {
-    const compParams = Object.assign({}, vals, { part_type: type });
-    const label = `${thread}_${type === 'nut' ? 'Hex_Nut' : 'Flat_Washer'}`;
-    pushToKitCart("01_fasteners.scad", compParams, qty, label);
-    setStatus(`🛒 Added ${qty}× ${label} to Kit Cart!`, "#10b981");
-  } else if (type === "wrench" && spec) {
-    const toolGen = generators.find(g => g.filename === "05_install_tools.scad");
-    if (!toolGen) return;
-    const toolParams = {};
-    toolGen.parameters.forEach(p => toolParams[p.name] = p.default);
-    toolParams.tool_category = "wrench_combo";
-    toolParams.unit_system = vals.unit_system;
-    toolParams.printer_slop = vals.printer_slop || 0.16;
-    if (vals.unit_system === "metric") toolParams.metric_wrench_af = spec.af_num;
-    else toolParams.imperial_wrench_af = spec.af_num;
-
-    const label = `Wrench_${spec.af.split(' ')[0].replace(/[^a-zA-Z0-9\-\.]/g, '')}_for_${thread}`;
-    pushToKitCart("05_install_tools.scad", toolParams, 1, label);
-    setStatus(`🛒 Added Matching ${spec.af} Wrench to Kit Cart!`, "#10b981");
+  const { thread, spec } = fastenerSpec(vals);
+  if (!spec) return;
+  if (type === "wrench") {
+    const imp = vals.unit_system === "imperial";
+    const w = buildGeneratorParams("05_", { tool_category: "wrench_combo", unit_system: vals.unit_system,
+                                            [imp ? "imperial_wrench_af" : "metric_wrench_af"]: spec.af_num });
+    if (!w) return;
+    const label = `Wrench_${spec.af.split(' ')[0].replace(/"/g, "in").replace(/\//g, "-")}_for_${thread}`;
+    pushToKitCart(w.gen.filename, w.params, 1, label, profileDrivenFitParams(w.gen, w.params));
+    setStatus(`🛒 Added matching ${spec.af} wrench to Kit Cart!`, "#10b981");
+    return;
   }
+  const qty = Math.max(1, parseInt(document.getElementById("add-qty").value) || 1);
+  const params = Object.assign({}, vals, { part: type, quantity: 1, nuts_per_bolt: 1, washers_per_bolt: 1, include_tool: false });
+  const label = summarizeCurrentItemAuto("01_fasteners.scad", params);
+  pushToKitCart("01_fasteners.scad", params, qty, label, profileDrivenFitParams(currentGenerator, params));
+  setStatus(`🛒 Added ${qty}× ${label} to Kit Cart!`, "#10b981");
 }
 
 function summarizeCurrentItem(genFilename, params) {
-  const custom = document.getElementById("custom-name").value.trim();
-  if (custom) return custom;
+  return document.getElementById("custom-name").value.trim() || summarizeCurrentItemAuto(genFilename, params);
+}
+// The readable name made from the settings, whatever is typed in the name box
+function summarizeCurrentItemAuto(genFilename, params) {
   if (genFilename === "01_fasteners.scad") {
     const imp = params.unit_system === "imperial";
     const custom = imp ? params.size_imperial === "custom" : params.size === "custom";
@@ -691,7 +650,8 @@ function bomItemParams(e) {
   if (!gen) return null;
   const params = {};
   gen.parameters.forEach(p => {
-    const raw = (e.params && e.params[p.name] !== undefined) ? e.params[p.name] : p.default;
+    // what the list doesn't set: clearances follow the printer profile, the rest are defaults
+    const raw = (e.params && e.params[p.name] !== undefined) ? e.params[p.name] : p.fit ? expectedFitValue(p) : p.default;
     if (p.type === "bool") params[p.name] = raw === true || String(raw) === "true";
     else if (p.type === "number") { const v = parseFloat(raw); params[p.name] = isNaN(v) ? 0 : v; }
     else params[p.name] = String(raw ?? "");
@@ -815,10 +775,11 @@ function toggleKitBody() {
   }
 }
 
+// Returns true once the kit files on the server are for this kit, false if that failed
 async function renderKitPlate() {
   if (kitCart.length === 0) {
     setStatus("⚠️ Add at least one part to the Kit Cart first!", "#f59e0b");
-    return;
+    return false;
   }
   const mySeq = ++renderSeq; // also cancels any single-part preview still in flight
   setStatus("⏳ Rendering & packing all Kit items onto build plate...", "#f59e0b");
@@ -839,8 +800,8 @@ async function renderKitPlate() {
       body: JSON.stringify(payload)
     });
     const data = await res.json();
-    if (mySeq !== renderSeq) return;
     if (!res.ok) throw new Error(data.detail || "Kit render failed");
+    if (mySeq !== renderSeq) return true;   // the view has moved on, but the kit files are ready
 
     lastKitFilename = data.suggested_filename;
     window.hfFitNext = true;
@@ -852,21 +813,23 @@ async function renderKitPlate() {
     const specBanner = document.getElementById("spec-banner");
     specBanner.textContent = "🛒 " + data.specs;
     specBanner.style.display = "block";
+    return true;
   } catch (err) {
     setStatus(`❌ ${err.message}`, "#ef4444");
+    return false;
   }
 }
 
 async function downloadKitSTL() {
   if (kitCart.length === 0) return;
-  await renderKitPlate();
+  if (!await renderKitPlate()) return;
   const kName = kitBaseName() + ".stl";
   window.location.href = `/api/kit_preview.stl?download_name=${encodeURIComponent(kName)}`;
 }
 
 async function downloadKitZIP() {
   if (kitCart.length === 0) return;
-  await renderKitPlate();
+  if (!await renderKitPlate()) return;
   const kName = kitBaseName() + "_Pack.zip";
   window.location.href = `/api/kit_bundle.zip?download_name=${encodeURIComponent(kName)}`;
 }
@@ -933,7 +896,7 @@ function fitView(force) {
 let bedGroup = null;
 const BED_MARGIN = 4, PLATE_GAP = 30;   // match main.py
 function drawBed(size, info) {
-  if (bedGroup) { scene.remove(bedGroup); bedGroup = null; }
+  removeFromScene(bedGroup); bedGroup = null;
   window.hfFrameBox = null;
   const warn = document.getElementById("bed-warning");
   if (warn) warn.style.display = "none";
@@ -992,7 +955,7 @@ function updateGridForSize(size) {
   const span = Math.max(size.x * 1.3, size.y * 1.3, (bed.w || 0) * 1.1, (bed.d || 0) * 1.1);
   const want = span <= 200 ? 200 : Math.ceil(span / 50) * 50;
   if (sceneGrid.userData.span === want) return;
-  scene.remove(sceneGrid);
+  removeFromScene(sceneGrid);
   const minor = document.body.classList.contains("light") ? 0xb6bcc6 : 0x2e3440;   // follow the theme
   const g = new THREE.GridHelper(want, want <= 200 ? 20 : want / 50, 0x3b82f6, minor);
   g.rotation.x = Math.PI / 2; g.userData.span = want;
@@ -1095,7 +1058,7 @@ function onSelectChanged(selEl) {
 
 function onControlUpdated() {
   updateVisibility();
-  updateAutoLabelsAndCard();
+  updateSpecsCard();
   if (typeof initOrSyncVisualHelpers === 'function') initOrSyncVisualHelpers();
   if (document.getElementById("auto-render").checked) {
     clearTimeout(renderTimeout);
@@ -1191,7 +1154,7 @@ function onGeneratorChange() {
 
   if (typeof applyPrinterProfileToControls === 'function') applyPrinterProfileToControls(false);
   updateVisibility();
-  updateAutoLabelsAndCard();
+  updateSpecsCard();
   if (typeof initOrSyncVisualHelpers === 'function') initOrSyncVisualHelpers();
   renderPart();
 }
@@ -1290,8 +1253,9 @@ function escapeHtml(str) {
   return String(str ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
 
+// Returns true once the server's preview is this part; false if it failed or a newer render replaced it
 async function renderPart() {
-  if (!currentGenerator) return;
+  if (!currentGenerator) return false;
   const mySeq = ++renderSeq;
   if (typeof syncLayoutSpecToInput === 'function' && currentGenerator.filename === '06_boxes_organizers.scad') syncLayoutSpecToInput(false);
   setStatus("⏳ Rendering 3D geometry...", "#f59e0b");
@@ -1310,9 +1274,13 @@ async function renderPart() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload)
     });
-    if (mySeq !== renderSeq || res.status === 409) return; // a newer render took over
+    if (mySeq !== renderSeq) return false; // a newer render took over
+    if (res.status === 409) {              // ...from another window
+      setStatus("⚠️ Another window started a newer render. Refresh the part to see yours.", "#f59e0b");
+      return false;
+    }
     const data = await res.json();
-    if (mySeq !== renderSeq) return;
+    if (mySeq !== renderSeq) return false;
     if (!res.ok) throw new Error(data.detail || "Render failed");
 
     // Prefer the readable name (e.g. M8x30mm_hex_Bolt_Set) for downloads and OrcaSlicer; fall back to the
@@ -1336,17 +1304,29 @@ async function renderPart() {
     } else {
       specBanner.style.display = "none";
     }
+    return true;
   } catch (err) {
     if (mySeq === renderSeq) setStatus(`❌ ${err.message}`, "#ef4444");
+    return false;
   }
+}
+
+// Takes an object out of the 3D view and frees its graphics memory
+function removeFromScene(obj) {
+  if (!obj) return;
+  scene.remove(obj);
+  obj.traverse(o => {
+    if (o.geometry) o.geometry.dispose();
+    if (o.material) [].concat(o.material).forEach(m => m.dispose());
+  });
 }
 
 function loadSTLIntoViewer(url) {
   return new Promise((resolve) => {
   const loader = new THREE.STLLoader();
   loader.load(url, (geometry) => {
-    if (currentMesh) scene.remove(currentMesh);
-    if (colorPartGroup) { scene.remove(colorPartGroup); colorPartGroup = null; }
+    removeFromScene(currentMesh);
+    removeFromScene(colorPartGroup); colorPartGroup = null;
 
     geometry.computeVertexNormals();
     geometry.computeBoundingBox();
@@ -1404,7 +1384,7 @@ async function loadColorParts(colors, seq) {
     g.translate(-off.x, -off.y, -off.z);
     group.add(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: previewPartColor(i), roughness: 0.35, metalness: 0.15, side: THREE.DoubleSide })));
   });
-  if (colorPartGroup) scene.remove(colorPartGroup);
+  removeFromScene(colorPartGroup);
   colorPartGroup = group;
   colorPartNames = colors;
   scene.add(group);
@@ -1418,11 +1398,17 @@ function downloadSTL() {
 }
 
 async function saveToLibrary() {
+  const params = collectParams();
+  // the readable name, so parts that differ only in later settings (bolt sizes, say) don't overwrite each other
+  const friendly = summarizeCurrentItem(currentGenerator.filename, params);
   const payload = {
     generator: currentGenerator.filename,
-    params: collectParams(),
-    custom_name: document.getElementById("custom-name").value
+    params,
+    custom_name: friendly === currentGenerator.filename.replace(".scad", "") ? "" : String(friendly).replace(/×/g, "x"),
+    include_printed: includeHwOn(),
+    bed: activeBed()
   };
+  setStatus("⏳ Saving to Print Library...", "#f59e0b");
   const res = await fetch("/api/save_to_library", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -1460,14 +1446,17 @@ async function downloadKit3MF() {
     setStatus("⚠️ Add items to your Kit Cart first!", "#f59e0b");
     return;
   }
-  await renderKitPlate();
+  if (!await renderKitPlate()) return;
   const kName = kitBaseName() + ".3mf";
   window.location.href = `/api/kit_multi_object.3mf?download_name=${encodeURIComponent(kName)}`;
 }
 
 async function openSingleInOrca() {
   setStatus("⏳ Preparing Single Part STL for OrcaSlicer...", "#f59e0b");
-  await renderPart();
+  // render now, instead of letting a just-changed setting's delayed render replace this one
+  clearTimeout(renderTimeout);
+  clearTimeout(window.renderTimeout);
+  if (!await renderPart()) return;     // never send the previous part in its place
   const custom = document.getElementById("custom-name").value.trim();
   // Sent as a .3MF so separate bodies (e.g. a wheel and its tire) arrive as separate objects in OrcaSlicer
   const base = custom ? custom.replace(/\.(stl|3mf)$/i, "") : String(lastFilename || "part").replace(/\.stl$/i, "");
@@ -1785,7 +1774,7 @@ async function openInOrcaSlicer() {
     return;
   }
   setStatus("⏳ Packing Multi-Object .3MF Kit for OrcaSlicer...", "#f59e0b");
-  await renderKitPlate();
+  if (!await renderKitPlate()) return;
   const kName = kitBaseName() + ".3mf";
   const fileUrl = `${window.location.origin}/api/kit_multi_object.3mf?download_name=${encodeURIComponent(kName)}`;
   sendToOrca(fileUrl, kName);
@@ -2045,6 +2034,6 @@ window.addEventListener("DOMContentLoaded", () => {
 refreshKitRecipes();
 try { initThree(); } catch(e) { console.error(e); }
 </script>
-  <script src="/static/js/box_designer.js?v=2.9.0"></script>
+  <script src="/static/js/box_designer.js?v=2.9.1"></script>
 </body>
 </html>

@@ -404,6 +404,7 @@ module drill_mounting_hole(pos_x, top_y, z_mid, depth_down) {
 function rz_in(a, r0, k, s0)  = r0 + k * (a - s0);
 function rz_saw(a, h, dt, s0) = h * ((a - s0) / dt - floor((a - s0) / dt));
 function rz_pt(a, r) = [r * cos(a), r * sin(a)];
+RZ_OV = 75;                                         // overlap (degrees): the tightening range is most of this
 module ratchet_band() {
     // Spiral ratchet band (redesigned): the band winds about 1¼ turns, so after one turn the outer layer lies
     // just outside the inner one. Sawtooth teeth on the facing surfaces mesh (printed with clearance, already
@@ -414,12 +415,11 @@ module ratchet_band() {
     rz_c  = 0.35;                                   // print clearance between the meshing teeth
     rz_k  = (rz_b + rz_h + rz_c) / 360;             // radius growth per degree (one turn = one layer)
     rz_r0 = D / 2 + 0.4;                            // inner radius where the band starts
-    rz_ov = 75;                                     // overlap (degrees): the tightening range is most of this
     rz_s  = 100;                                    // start angle (the inner end sits under the outer layer)
-    rz_e  = rz_s + 360 + rz_ov;
+    rz_e  = rz_s + 360 + RZ_OV;
     rz_p  = 1.6;                                    // tooth pitch along the band (mm)
     rz_dt = rz_p / (rz_r0 + rz_b) * 180 / PI;       // tooth pitch in degrees
-    n_t = floor(rz_ov / rz_dt);
+    n_t = floor(RZ_OV / rz_dt);
     // outer boundary: plain spiral, with teeth on the inner layer's overlap (rising ramps, vertical drops)
     outer = concat(
         [for (i = [0 : n_t - 1], j = [0 : 1]) let(a = rz_s + i * rz_dt + (j == 0 ? 0 : rz_dt - 0.001)) rz_pt(a, rz_in(a, rz_r0, rz_k, rz_s) + rz_b + (j == 0 ? 0 : rz_h))],
@@ -433,7 +433,7 @@ module ratchet_band() {
     linear_extrude(height = W) {
         polygon(concat(outer, inner));
         // pinch tabs: one on the outer tip, one on the inner layer just past the overlap
-        for (a = [rz_e - 4, rz_s + rz_ov + 10])
+        for (a = [rz_e - 4, rz_s + RZ_OV + 10])
             hull() { translate(rz_pt(a, rz_in(a, rz_r0, rz_k, rz_s) + rz_b * 0.5)) circle(d = rz_b, $fn = 16); translate(rz_pt(a, rz_in(a, rz_r0, rz_k, rz_s) + rz_b + 6)) circle(d = 3, $fn = 16); }
     }
 }
@@ -447,7 +447,7 @@ if (clamp_type == "worm_band") {
     if (worm_fastener_type == "ratchet_zip") {
         ratchet_band();
         echo(str("[SPEC] Ratchet band: prints flat with the teeth already engaged. Spring it open, put it around the ", D, " mm part, squeeze the two tabs to tighten (clicks), lift the outer tip to release. Tightens about ",
-                 round(PI * D * (rz_ov - 20) / 360), " mm of circumference. Best in PETG or nylon."));
+                 round(PI * D * (RZ_OV - 20) / 360), " mm of circumference. Best in PETG or nylon."));
     } else {
         if (worm_render_part == "all" || worm_render_part == "clamp_only")
         difference() {
