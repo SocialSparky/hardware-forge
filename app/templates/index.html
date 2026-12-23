@@ -377,7 +377,7 @@
         <input type="number" id="kit-spacing" value="4" min="1" max="30" step="0.5" style="width:65px; padding:4px 6px;">
         <input type="text" id="kit-name" placeholder="Kit Name (e.g. M6_Mounting_Kit)" style="flex:1; padding:4px 8px; font-size:0.78rem;">
       </div>
-      <label class="auto-toggle" style="font-size:0.74rem; margin:2px 0 0;" title="Off: the .3MF has only the shapes, and OrcaSlicer uses your own process settings. On: each part also carries recommended per-object settings (e.g. 4 walls and 100% aligned infill for bolts, soft gyroid for TPU tires), shown in OrcaSlicer's object list where you can change or remove them.">
+      <label class="auto-toggle" style="font-size:0.74rem; margin:2px 0 0;" title="Off: the .3MF has only the shapes, and OrcaSlicer uses your own process settings. On: each part also carries recommended per-object settings (e.g. 4 walls and 100% aligned infill for bolts, soft gyroid for TPU tires). With a nozzle and material in your printer profile, they also set the layer height, walls and brim to match. They are shown in OrcaSlicer's object list where you can change or remove them.">
         <input type="checkbox" id="print-settings-3mf" onchange="setPrintSettingsPref(this.checked)">
         <span>Include recommended print settings in the .3MF (OrcaSlicer / Bambu Studio)</span>
       </label>

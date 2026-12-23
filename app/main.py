@@ -545,6 +545,25 @@ def recommended_settings(generator: str, object_name: str) -> Dict[str, str]:
         out["enable_support"] = "0"      # every generator is made to print without supports
     if any(p in object_name for p in BRIM_PARTS.get(gen, ())):
         out.update(brim_type="outer_only", brim_width="6")
+    return tune_for_printer(out, active_profile()) if gen else out
+
+
+NOZZLES = (0.2, 0.25, 0.3, 0.4, 0.5, 0.6, 0.8, 1.0)
+MATERIALS = ("PLA", "PETG", "ABS", "ASA", "PC", "Nylon", "TPU")
+WARPING = ("ABS", "ASA", "PC", "Nylon")
+
+
+def tune_for_printer(rec: Dict[str, str], prof: Dict[str, Any]) -> Dict[str, str]:
+    """Fits a recipe (written for a 0.4 mm nozzle) to the nozzle and material in the printer profile. Either one
+    that isn't set changes nothing. Speeds, temperatures and cooling stay with the slicer's own presets."""
+    out, nozzle = dict(rec), prof.get("nozzle")
+    if nozzle:
+        out["layer_height"] = f"{nozzle / 2:.3f}".rstrip("0")
+        for k in ("wall_loops", "top_shell_layers", "bottom_shell_layers"):     # the same thickness in mm
+            if k in out:
+                out[k] = str(max(2, math.ceil(int(out[k]) * 0.4 / nozzle - 1e-6)))
+    if prof.get("material") in WARPING and "brim_type" not in out:
+        out.update(brim_type="outer_only", brim_width="5")
     return out
 
 
@@ -1186,7 +1205,7 @@ def add_printed_hardware(main_tris, main_parts, bom):
 
 def kit_signature(items: List[KitItem], spacing: float, print_settings: bool = False, bed=None, include_printed: bool = True) -> str:
     return json.dumps({"items": [i.model_dump() if hasattr(i, "model_dump") else i.dict() for i in items],
-                       "spacing": spacing, "print_settings": bool(print_settings), "bed": bed or {},
+                       "spacing": spacing, "print_settings": bool(print_settings), "bed": bed or {}, "printer": [active_profile().get(k) for k in ("nozzle", "material")],
                        "include_printed": bool(include_printed), "profile": profile_key() if include_printed else None}, sort_keys=True)
 
 
@@ -1860,6 +1879,20 @@ async def save_printer_profile(request: Request):
             raise HTTPException(status_code=400, detail="Bed size must be 40-2000 mm wide and deep, 20-2000 mm tall")
         profile.update(bed_w=round(bw, 1), bed_d=round(bd, 1), bed_h=round(bh, 1),
                        printer=str(body.get("printer", "")).strip()[:80])
+    # nozzle and material (optional): only used for the recommended print settings in the .3MF
+    try:
+        nozzle = float(body.get("nozzle") or 0)
+    except (TypeError, ValueError):
+        raise HTTPException(status_code=400, detail="Pick a nozzle size from the list")
+    material = str(body.get("material") or "")
+    if nozzle and nozzle not in NOZZLES:
+        raise HTTPException(status_code=400, detail="Pick a nozzle size from the list")
+    if material and material not in MATERIALS:
+        raise HTTPException(status_code=400, detail="Pick a material from the list")
+    if nozzle:
+        profile["nozzle"] = nozzle
+    if material:
+        profile["material"] = material
     old_name = str(body.get("old_name", "")).strip()
     with _profiles_lock:
         data = _read_profiles()

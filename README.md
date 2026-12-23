@@ -17,7 +17,7 @@ It runs entirely offline in Docker. OpenSCAD (with the BOSL2 library) builds the
 - **Kit cart:** queue several parts and quantities onto one auto-arranged plate, exported as one multi-object .3MF.
 - **Shopping lists:** parts that need hardware list it, with screw lengths worked out, 🔎 Find links, and 🖨️ Print it for anything Hardware Forge can print instead. Printed hardware a part needs (bolts, nuts, washers, pins) comes on the same plate automatically, or, if you turn that off, the kit cart offers it in one click.
 - **Search, favorites, presets and settings codes:** find a part by name or setting ("M8", "608", "TPU"), star the categories you use, save presets and kit recipes, and share any part or kit as a short code that loads on another install.
-- **Optional print settings in the .3MF:** recommended per-part slicer settings (solid infill for bolts, soft infill for TPU, and so on). Off by default.
+- **Optional print settings in the .3MF:** recommended per-part slicer settings (solid infill for bolts, soft infill for TPU, and so on). Add your nozzle size and material to your printer profile and the layer height, walls and brim follow them, on any printer. Off by default.
 - **Dark or light theme** and a choice of preview color.
 
 ## Categories

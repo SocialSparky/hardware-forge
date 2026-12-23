@@ -4411,6 +4411,23 @@ function bedStepHtml(prof) {
     '<div id="fit-cal-bed-preview" style="margin-top:4px;"></div>';
 }
 
+// Nozzle and material (both optional): they fit the recommended print settings in the .3MF to the printer
+function nozzleStepHtml(prof) {
+  var pick = function(id, list, cur, unit) {
+    return '<select id="' + id + '" style="flex:1; min-width:0;" onchange="onNozzleChange()"><option value="">— not set —</option>' + list.map(function(v) {
+      return '<option value="' + v + '"' + (String(v) === String(cur || "") ? " selected" : "") + '>' + v + unit + '</option>'; }).join("") + '</select>';
+  };
+  return 'Pick your nozzle and the material you mostly print with (optional). They set the layer height, walls and brim when <em>Include recommended print settings in the .3MF</em> is on. Your slicer keeps its own speeds and temperatures.' +
+    '<div class="cal-row"><span>Nozzle</span>' + pick("fit-cal-nozzle", [0.2, 0.25, 0.3, 0.4, 0.5, 0.6, 0.8, 1], prof && prof.nozzle, " mm") + '</div>' +
+    '<div class="cal-row"><span>Material</span>' + pick("fit-cal-material", ["PLA", "PETG", "ABS", "ASA", "PC", "Nylon", "TPU"], prof && prof.material, "") + '</div>' +
+    '<div id="fit-cal-nozzle-note" style="font-size:0.7rem; color:#fcd34d;"></div>';
+}
+
+function onNozzleChange() {
+  var n = parseFloat(document.getElementById("fit-cal-nozzle").value) || 0, note = document.getElementById("fit-cal-nozzle-note");
+  note.textContent = n >= 0.6 ? "Small threads, snap-fits and small text may not come out with a nozzle this big. They're designed for 0.4 mm or smaller." : "";
+}
+
 function readBedInputs() {
   var g = function(id) { return parseFloat((document.getElementById(id) || {}).value) || 0; };
   return { w: g("fit-cal-bed-w"), d: g("fit-cal-bed-d"), h: g("fit-cal-bed-h") };
@@ -4479,7 +4496,7 @@ function refreshPrinterProfileSelect() {
   var html = '<option value="">🖨️ No printer profile</option>';
   Object.keys(printerProfiles.profiles).sort().forEach(function(n) {
     var p = printerProfiles.profiles[n];
-    html += '<option value="' + escapeHtml(n) + '">🖨️ ' + escapeHtml(n) + ' — snug ' + p.snug.toFixed(2) + ' / free ' + p.free.toFixed(2) + (p.bed_w ? ' — bed ' + p.bed_w + '×' + p.bed_d + '×' + p.bed_h : '') + '</option>';
+    html += '<option value="' + escapeHtml(n) + '">🖨️ ' + escapeHtml(n) + ' — snug ' + p.snug.toFixed(2) + ' / free ' + p.free.toFixed(2) + (p.bed_w ? ' — bed ' + p.bed_w + '×' + p.bed_d + '×' + p.bed_h : '') + (p.nozzle ? ' — ' + p.nozzle + ' mm nozzle' : '') + (p.material ? ' — ' + p.material : '') + '</option>';
   });
   sel.innerHTML = html;
   sel.value = printerProfiles.active || "";
@@ -4626,17 +4643,20 @@ function openFitCalibration(editing) {
       '<div class="cal-row"><span>Snug</span><select id="fit-cal-snug" style="flex:1;" onchange="updateFitCalPreview()">' + fitStepOptions(snug) + '</select></div>' +
       '<div style="font-size:0.7rem; color:#94a3b8; margin:-2px 0 4px;">the tightest hole the peg stays in</div>' +
       '<div class="cal-row"><span>Free</span><select id="fit-cal-free" style="flex:1;" onchange="updateFitCalPreview()">' + fitStepOptions(free) + '</select></div>' +
-      '<div style="font-size:0.7rem; color:#94a3b8; margin:-2px 0 0;">the first hole the peg spins freely in</div>') +
+      '<div style="font-size:0.7rem; color:#94a3b8; margin:-2px 0 0;">the first hole the peg spins freely in</div>' +
+      '<div style="font-size:0.7rem; color:#94a3b8; margin:4px 0 0;">No time to test? Leave these two as they are. You can calibrate later.</div>') +
     step(3, bedStepHtml(prof)) +
-    step(4, 'Name it and save.' +
+    step(4, nozzleStepHtml(prof)) +
+    step(5, 'Name it and save.' +
       '<div class="cal-row"><input id="fit-cal-name" type="text" style="flex:1;" maxlength="60" placeholder="e.g. P1S PLA" value="' + (prof ? escapeHtml(prof.name) : "") + '"></div>') +
-    step(5, 'Check it with real parts (optional): after saving, print the <strong>Fit-Check Kit</strong> — a knurled M8 bolt, nut and washer (tightened by hand, no tools) and a small print-in-place hinge, all made with this profile.') +
+    step(6, 'Check it with real parts (optional): after saving, print the <strong>Fit-Check Kit</strong> — a knurled M8 bolt, nut and washer (tightened by hand, no tools) and a small print-in-place hinge, all made with this profile.') +
     '<div id="fit-cal-preview" style="margin:4px 0 8px; font-size:0.72rem; color:#cbd5e1;"></div>' +
     '<div style="display:flex; gap:6px;"><button class="btn-success" style="flex:1; padding:6px;" onclick="saveFitCalibration(' + (prof ? "'" + escapeHtml(prof.name).replace(/'/g, "\\'") + "'" : "''") + ')">💾 Save Printer Profile</button>' +
     '<button class="btn-secondary" style="width:auto; padding:6px 10px;" onclick="closeFitCalibration()">Cancel</button></div>' +
     '<div style="font-size:0.68rem; color:#94a3b8; margin-top:6px;">Every clearance setting then follows this profile automatically (marked 🖨️). You can still change any of them for one part.</div>';
   panel.style.display = "block";
   updateFitCalPreview();
+  onNozzleChange();
   drawBedPreview();
 }
 
@@ -4654,7 +4674,8 @@ async function saveFitCalibration(oldName) {
   var printer = document.getElementById("fit-cal-printer").value, bed = printer ? readBedInputs() : { w: 0, d: 0, h: 0 };
   var res = await fetch("/api/printer_profiles", { method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ name: name, snug: snug, free: free, old_name: oldName || "", make_active: true,
-                           printer: printer, bed_w: bed.w, bed_d: bed.d, bed_h: bed.h }) });
+                           printer: printer, bed_w: bed.w, bed_d: bed.d, bed_h: bed.h,
+                           nozzle: document.getElementById("fit-cal-nozzle").value, material: document.getElementById("fit-cal-material").value }) });
   if (!res.ok) { var e = await res.json().catch(function() { return {}; }); setStatus("⚠️ " + (e.detail || "Couldn't save the profile"), "#f87171"); return; }
   printerProfiles = await res.json();
   refreshPrinterProfileSelect();
