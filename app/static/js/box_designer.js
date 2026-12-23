@@ -213,6 +213,8 @@ function updateMaster2DDesigner(forceReset) {
       renderHoseAdapter2D(card, vals);
     } else if (fname === "42_tool_holders.scad") {
       renderToolHolder2D(card, vals);
+    } else if (fname === "43_french_cleats.scad") {
+      renderFrenchCleat2D(card, vals);
     } else if (fname === "39_caster_stem_adapter.scad") {
       renderCasterAdapter2D(card, vals);
     } else if (fname === "37_qr_placard.scad") {
@@ -4843,11 +4845,12 @@ function renderToolHolder2D(card, vals) {
   for (var i = 0; i < items.length; i += per) R.push(items.slice(i, i + per));
   var cell = function(it) { var em = it[1].split("").reduce(function(a, c) { return a + (c === "/" ? 0.36 : c === "." ? 0.3 : 0.556); }, 0); return Math.max(it[0] + extra + G, drill ? em * 4.62 + 1.6 : 0); };
   var widths = R.map(function(r) { return r.reduce(function(a, it) { return a + cell(it); }, 0); }), W = Math.max.apply(null, widths) + 6;
-  var dy = R.map(function(r) { return (dep || Math.max.apply(null, r.map(function(it) { return it[0]; }))) + extra + G + (drill ? 5 : 0); }), DY = dy.reduce(function(a, b) { return a + b; }, 0) + 6 - G / 2, wall = vals.mount === "wall" ? 5 : 0;
+  var dy = R.map(function(r) { return (dep || Math.max.apply(null, r.map(function(it) { return it[0]; }))) + extra + G + (drill ? 5 : 0); }), DY = dy.reduce(function(a, b) { return a + b; }, 0) + 6 - G / 2, wall = vals.mount === "wall" ? 5 : vals.mount === "cleat" ? 4 : 0;
   var SW = 380, sc = Math.min((SW - 50) / W, 170 / (DY + wall)), SH = (DY + wall) * sc + 40, X = function(x) { return SW / 2 + 12 + x * sc; }, Y = function(v) { return 10 + (DY + wall - v) * sc; };
   var box = function(x, v, w, h, f, rx) { return '<rect x="' + X(x).toFixed(1) + '" y="' + Y(v + h).toFixed(1) + '" width="' + (w * sc).toFixed(1) + '" height="' + (h * sc).toFixed(1) + '" rx="' + (rx || 0) + '" fill="' + f + '"/>'; };
   var svg = VIS.svgOpen(SW, SH.toFixed(0)), shades = ["#475569", "#566378", "#64748b", "#7c8ba1"];
-  if (wall) svg += box(-W / 2, DY, W, wall, "#94a3b8");
+  if (vals.mount === "cleat") (W < 90 ? [0] : [20 - W / 2, W / 2 - 20]).forEach(function(x) { svg += VIS.poly([[x - 6, DY], [x - 9, DY + 4], [x + 9, DY + 4], [x + 6, DY]].map(function(q) { return [X(q[0]), Y(q[1])]; }), "#fbbf24"); });
+  else if (wall) svg += box(-W / 2, DY, W, wall, "#94a3b8");
   R.forEach(function(r, k) {
     var y0 = k ? y - G / 2 : 0; svg += box(-W / 2, y0, W, DY - y0, shades[Math.min(3, k + 4 - R.length)]);
     var x = -widths[k] / 2, yc = y + dy[k] - G - (dy[k] - G - (drill ? 5 : 0)) / 2;
@@ -4863,6 +4866,59 @@ function renderToolHolder2D(card, vals) {
     y += dy[k];
   });
   svg += VIS.dimH(X(-W / 2), X(W / 2), SH - 10, VIS.f1(W) + " mm", "#93c5fd") + VIS.dimV(X(-W / 2) - 8, Y(DY + wall), Y(0), VIS.f1(DY + wall), "#6ee7b7", "left") + '</svg>';
-  card.innerHTML = VIS.title("Tool holder — from above, front at the bottom") + svg + VIS.info(items.length + (sock ? " square posts; dashed circles show the room for each socket." : " holes in " + R.length + (R.length === 1 ? " row." : " rows, each " + VIS.f1(n("row_step", 10)) + " mm higher than the one in front."))) +
+  card.innerHTML = VIS.title("Tool holder — from above, front at the bottom") + svg + VIS.info(items.length + (sock ? " square posts; dashed circles show the room for each socket." : " holes in " + R.length + (R.length === 1 ? " row." : " rows, each " + VIS.f1(n("row_step", 10)) + " mm higher than the one in front.")) + (vals.mount === "cleat" ? " Yellow: ridges that slide into the cleat hangers." : "")) +
     VIS.slider("Rows", "rows", 1, 6, 1, rows, "#6ee7b7") + (drill ? "" : VIS.slider("How many across", "across", 1, 14, 1, across, "#93c5fd")) + VIS.slider("Row step (mm)", "row_step", 0, 30, 1, n("row_step", 10), "#fcd34d");
+}
+
+// ============================================================================
+// FRENCH CLEATS: side view on the wall, same numbers as 43_french_cleats.scad
+// ============================================================================
+function renderFrenchCleat2D(card, vals) {
+  card.style.display = "block";
+  var n = function(k, d) { return VIS.num(vals, k, d); }, part = vals.part || "rail", T = n("cleat_t", 12), N = 12, warn = [], info = "", ctl = "";
+  var RH = part === "rail" ? Math.max(n("rail_h", 40), T + 18) : Math.max(40, T + 18), W = n("width", 120), D = n("depth", 80), arm = n("arm_len", 60), tip = n("tip_h", 15), BH = n("bin_h", 60);
+  var reach = part === "rail" ? T + 10 : part === "hook" ? T + 10 + arm : part === "shelf" ? T + D : part === "bin" ? T + 8 + D : T + 6;
+  var top = part === "bin" ? Math.max(N, N - 56 + BH) : N, low = part === "rail" ? -RH : Math.min(-RH, part === "shelf" ? N - 58 : N - 60) - (part === "hook" ? 0 : 0);
+  var SW = 380, SH = 220, sc = Math.min(3, (SW - 120) / (reach + 8), (SH - 50) / (top - low + 8)), x0 = 60, X = function(y) { return x0 + y * sc; }, Y = function(z) { return 14 + (top + 2 - z) * sc; };
+  var pg = function(p, f) { return VIS.poly(p.map(function(q) { return [X(q[0]), Y(q[1])]; }), f); }, bx = function(y, z, w, h, f) { return pg([[y, z], [y + w, z], [y + w, z + h], [y, z + h]], f); };
+  var svg = VIS.svgOpen(SW, SH), G = 1.5, item = VIS.body2;
+  svg += '<rect x="' + (x0 - 14) + '" y="6" width="14" height="' + (SH - 32) + '" fill="#334155"/>';
+  svg += pg([[0, -RH], [T, -RH], [T, -1.5], [T - 1.5, -1.5], [0, -T]], part === "rail" ? VIS.body2 : "#92703f");
+  var hook = function(to) { return pg([[to, N], [to, 0], [T, 0], [G + 1.5, G + 1.5 - T], [G, G + 1.5 - T], [G, N]], item); };
+  if (part === "rail") {
+    var z = -T - (RH - T) / 2, L = n("rail_len", 200), cnt = L < 45 ? 1 : Math.max(2, Math.ceil((L - 30) / Math.max(20, n("screw_gap", 100))) + 1);
+    svg += bx(-12 / sc, z - 2.2, T + 12 / sc, 4.4, "#fbbf24") + pg([[T, z - 4.7], [T, z + 4.7], [T - 2.5, z + 2.2], [T - 2.5, z - 2.2]], "#fbbf24");
+    svg += VIS.dimV(X(T) + 14, Y(0), Y(-RH), VIS.f1(RH) + " mm", "#6ee7b7") + VIS.dimH(X(0), X(T), SH - 9, VIS.f1(T) + " mm", "#93c5fd");
+    // the rail from the front
+    var fx = 200, fw = 165, fs = fw / L, fh = Math.min(60, RH * fs); svg += '<rect x="' + fx + '" y="80" width="' + fw + '" height="' + fh.toFixed(1) + '" rx="1" fill="' + VIS.body2 + '"/>';
+    for (var i = 0; i < cnt; i++) svg += '<circle cx="' + (fx + (cnt === 1 ? L / 2 : 15 + i * (L - 30) / (cnt - 1)) * fs).toFixed(1) + '" cy="' + (80 + fh * (T + (RH - T) / 2) / RH).toFixed(1) + '" r="3" fill="#fbbf24"/>';
+    svg += VIS.dimH(fx, fx + fw, 80 + fh + 22, VIS.f1(L) + " mm, from the front", "#93c5fd");
+    info = "Sloped edge up, groove against the wall. " + cnt + " wall screws. Leave " + VIS.f1(T + N + 3) + " mm free above the rail so parts can lift off.";
+    if (n("rail_h", 40) < RH) warn.push("That rail is too low for this cleat thickness: using " + VIS.f1(RH) + " mm.");
+    ctl = VIS.slider("Rail length (mm)", "rail_len", 50, 350, 10, L, "#93c5fd") + VIS.slider("Rail height (mm)", "rail_h", 30, 80, 1, n("rail_h", 40), "#6ee7b7");
+  } else {
+    if (part === "hook") {
+      var AR = Math.max(12, Math.min(26, 8 + arm * 0.12)), e = T + 10 + arm;
+      svg += hook(T + 1) + bx(T, -52, 10, 64, item) + pg([[T + 5, -52], [e - 4, AR - 62], [e, AR - 58], [e, AR - 52], [T + 5, AR - 52]], item) + (tip > 0 ? bx(e - 8, AR - 58, 8, tip + 6, item) : "");
+      svg += VIS.dimH(X(T + 10), X(e), SH - 9, VIS.f1(arm) + " mm", "#93c5fd"); info = "Prints lying on its side, so the layers run along the arm.";
+      ctl = VIS.slider("Arm length (mm)", "arm_len", 20, 200, 5, arm, "#93c5fd") + VIS.slider("Tip height (mm)", "tip_h", 0, 40, 1, tip, "#fcd34d") + VIS.slider("Hook width (mm)", "hook_w", 8, 50, 1, n("hook_w", 20), "#6ee7b7");
+      if (arm > 100) warn.push("A long arm pulls hard on the rail. Keep the load light, or screw the rail into studs.");
+    } else if (part === "shelf") {
+      svg += pg([[T + 5, N - 58], [T + 7, N - 58], [T + D - 5, N - 9], [T + D - 5, N - 6], [T + 5, N - 6]], VIS.body) + hook(T + 1) + bx(T, N - 58, 5, 58, item) + bx(T, N - 6, D, 6, item);
+      if (vals.openings && vals.openings !== "none") { var H = Math.min(n("hole", 14), D - 13, W - 16), c = T + 5 + (D - 5) / 2, h = vals.openings === "round" ? H / 2 : (D - 17) / 2, u = vals.openings === "u_slot"; svg += bx(u ? T + 10 : c - h, N - 6, u ? D - 10 : 2 * h, 6, "#475569"); }
+      svg += VIS.dimH(X(T), X(T + D), SH - 9, VIS.f1(D) + " mm deep, " + VIS.f1(W) + " mm wide", "#93c5fd"); info = "Prints upside down, with the smooth top on the bed." + (vals.openings && vals.openings !== "none" ? " The dark part of the shelf is where the openings are." : "");
+    } else if (part === "bin") {
+      var b = N - 56, w = n("bin_wall", 2), y0 = T + 8;
+      svg += hook(T + 1) + bx(T, N - 60, 8, 60, item) + bx(y0 - 4, b, 4, Math.max(BH, 30), "#fbbf24") + bx(y0, b, D, BH, VIS.body) + bx(y0 + 3, b + 2.4, D - 3 - w, BH - 2.4, VIS.hole);
+      svg += VIS.dimH(X(y0), X(y0 + D), SH - 9, VIS.f1(D) + " mm deep, " + VIS.f1(W) + " mm wide", "#93c5fd") + VIS.dimV(X(y0 + D) + 12, Y(b + BH), Y(b), VIS.f1(BH), "#6ee7b7");
+      info = "Yellow: the ridge on the bin that slides down into " + (W < 90 ? "its hanger." : "two hangers."); ctl = VIS.slider("Bin height (mm)", "bin_h", 20, 150, 5, BH, "#6ee7b7");
+    } else {
+      svg += hook(T + 1) + bx(T, N - 60, 6, 60, item);
+      [-T - 6, N - 51].forEach(function(z) { svg += bx(T, z - 2.2, 6 + 16 / sc * 1.5, 4.4, "#fbbf24") + pg([[T, z - 4.7], [T, z + 4.7], [T + 2.5, z + 2.2], [T + 2.5, z - 2.2]], "#fbbf24"); });
+      svg += VIS.dimV(X(T + 6) + 40, Y(N), Y(N - 60), "60 mm", "#6ee7b7"); info = "Screws go in from behind, with their heads flush, into whatever you want to hang. Plate: " + VIS.f1(W) + " mm wide.";
+    }
+    if (part !== "hook") ctl = VIS.slider("Width (mm)", "width", 40, 300, 5, W, "#93c5fd") + (part === "plate" ? "" : VIS.slider("Depth (mm)", "depth", 30, 180, 5, D, "#fcd34d")) + ctl;
+    if ((part === "shelf" || part === "bin") && D > 120) warn.push("Weight this far out pulls hard on the rail. Keep the load light, or screw the rail into studs.");
+  }
+  card.innerHTML = VIS.title(part === "rail" ? "Wall rail — from the side and front" : "On the wall rail — from the side") + svg + '</svg>' + VIS.info(info) + VIS.warn(warn) + ctl;
 }

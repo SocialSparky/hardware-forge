@@ -612,6 +612,7 @@ function summarizeCurrentItemAuto(genFilename, params) {
   if (genFilename === "35_desk_wall_brace.scad") return `Desk_Wall_Brace_desk${params.units === "inch" ? params.desk_thickness_in + "in" : params.desk_thickness + "mm"}_gap${params.units === "inch" ? params.wall_gap_in + "in" : params.wall_gap + "mm"}_wheel${params.wheel_od}_${params.clamp_lock}_${params.axle}` + (params.parts && params.parts !== "all" ? `_${params.parts}` : "");
   if (genFilename === "38_desk_edge_mount.scad") return `Desk_Edge_Mount_desk${params.units === "inch" ? params.desk_thickness_in + "in" : params.desk_thickness + "mm"}_${params.mount_type}_${params.mount_pos}_${params.clamp_lock}` + (params.parts && params.parts !== "all" ? `_${params.parts}` : "");
   if (genFilename === "34_gridfinity.scad") return params.item === "baseplate" ? `Gridfinity_Baseplate_` + (params.fit_mode === "drawer" ? `drawer_${params.drawer_w}x${params.drawer_d}` : `${params.grid_x}x${params.grid_y}`) + `_${params.bp_style}` : `Gridfinity_${params.item === "bits" ? "BitHolder" : "Bin"}_${params.grid_x}x${params.grid_y}x${params.height_u}` + (params.item === "bin" && (params.div_x > 1 || params.div_y > 1) ? `_${params.div_x}x${params.div_y}comp` : "") + (params.label ? `_${params.label.replace(/[^A-Za-z0-9]+/g, "_")}` : "");
+  if (genFilename === "43_french_cleats.scad") return `Cleat_${params.part === "rail" ? "Rail_" + params.rail_len : params.part === "hook" ? "Hook_" + params.arm_len : params.part === "plate" ? "Plate_" + params.width : (params.part === "bin" ? "Bin_" : "Shelf_") + params.width + "x" + params.depth}mm`;
   if (genFilename === "40_bearing_mounts.scad") return params.mount_type === "clamp" ? `Clamp_${params.clamp_for === "rod" ? params.rod_d + "mm_rod" : params.clamp_for.toUpperCase() + "UU"}` : `${params.mount_type === "flange" ? "Flange_Mount" : "Pillow_Block"}_${params.bearing === "custom" ? params.custom_bore + "x" + params.custom_od + "x" + params.custom_w : params.bearing}`;
   if (genFilename === "41_hose_adapters.scad") return `Hose_Adapter_${params.a_type}${params.a_d}_to_${params.b_type}${params.b_d}mm`;
   if (genFilename === "42_tool_holders.scad") return `Holder_${params.holder === "drill" ? "Drill_" + params.drill_set : params.holder === "battery" ? params.across * params.rows + "x" + params.battery.toUpperCase() : params.holder + "_" + params.across * params.rows}`;
@@ -2094,6 +2095,6 @@ window.addEventListener("DOMContentLoaded", () => {
 refreshKitRecipes();
 try { initThree(); } catch(e) { console.error(e); }
 </script>
-  <script src="/static/js/box_designer.js?v=2.11.0"></script>
+  <script src="/static/js/box_designer.js?v=2.12.0"></script>
 </body>
 </html>

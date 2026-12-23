@@ -2,6 +2,12 @@
 
 All notable changes to **Hardware Forge** are documented in this file.
 
+## [v1.14.0] - Unreleased
+
+### Added
+- **New category: French Cleat Storage.** Wall rails, and hooks, shelves, tool racks, bins and blank plates that hang on them. Lift a part off and move it anywhere. Works with printed rails or wooden 45° cleats from 9.5 to 19 mm (3/8" to 3/4") thick.
+- **Tool & Battery Holders:** can now hang on a French cleat.
+
 ## [v1.13.0] - 2026-12-23
 
 Three new categories, and a review of all the others: every style and every setting was rendered.
