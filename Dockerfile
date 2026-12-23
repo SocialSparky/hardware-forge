@@ -1,7 +1,7 @@
 # Pinned to a dated OpenSCAD nightly so rebuilds don't silently change part geometry.
-# This is the build hardware-forge:local was made from (OpenSCAD 2026.11.09).
+# This is OpenSCAD 2026.12.21.
 # To update: docker build --build-arg OPENSCAD_TAG=dev.<YYYY-MM-DD> .
-ARG OPENSCAD_TAG=dev.2026-11-09
+ARG OPENSCAD_TAG=dev.2026-12-21
 FROM openscad/openscad:${OPENSCAD_TAG}
 
 ENV DEBIAN_FRONTEND=noninteractive
@@ -18,7 +18,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # Install BOSL2 into OpenSCAD's global library path
 # Pinned to a known-good commit so rebuilds don't silently change part geometry.
 # To update: docker build --build-arg BOSL2_REF=<new commit sha> .
-ARG BOSL2_REF=8158a70535ac09fd6d84235a168610f941e10217
+ARG BOSL2_REF=e3d33174a6c971cccd78fd3d7913c18387b89a43
 RUN mkdir -p /usr/share/openscad/libraries/BOSL2 && \
     cd /usr/share/openscad/libraries/BOSL2 && \
     git init -q && \
