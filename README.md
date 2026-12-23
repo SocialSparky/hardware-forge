@@ -66,7 +66,7 @@ It runs entirely offline in Docker. OpenSCAD (with the BOSL2 library) builds the
 **Electrical, Cable & Enclosures**
 - **Cable Management:** straps and clips sized to the actual cable (Romex 14/2–10/3, Cat5e/6/6A, coax, cords, MC), cable combs, zip-tie mounts, J-hooks, under-desk trays, raceway and wire markers.
 - **Raceway Fittings:** elbows, tees, crosses, inside and outside corners, couplings and end caps for Wiremold, CordMate or any raceway you measure. The covers click onto the bases; a test piece sets the fit. For low-voltage cable only.
-- **Jars With Twist Lids:** any size, with 15 outside textures (diamonds, ribs, honeycomb, bricks, facets and more), a flush lid with text or a logo, and an optional smooth band for a label.
+- **Jars With Lids:** any size, with 15 outside textures (diamonds, ribs, honeycomb, bricks, facets and more) and seven kinds of lid: screw-on, bayonet, snap-on, slip-on, stopper, hinged and magnetic. The top can have text or a logo, a knob, shaker holes, a coin slot or a hole for a straw or yarn. Optional TPU gasket, and an optional smooth band for a label.
 - **Small Board Cases:** snap-shut cases for ESP32 boards, D1 mini, Raspberry Pi Pico, Arduino Nano, XIAO or any board you measure. No screws.
 - **Enclosures & Plates:** vented project boxes (with standoffs and plug openings for the Raspberry Pi 3/4/5 and Zero, and the Arduino Uno) and DIN-rail clips.
 - **Slotted Cable Duct**, **Desk Cable Grommets** and **Fan Louver Grills.**
