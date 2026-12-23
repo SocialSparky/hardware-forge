@@ -2,6 +2,14 @@
 
 All notable changes to **Hardware Forge** are documented in this file.
 
+## [v1.15.1] - Unreleased
+
+### Added
+- **Jars: Fit Test.** Prints just the jar's neck and the lid, so you can check the fit of any lid before printing the whole jar.
+
+### Fixed
+- **Bayonet jar lids** now click firmly. In a test print the lid locked but barely clicked, because the bump was so small that printing rounded most of it off. The bump is now taller and wider, slides in gently and is harder to turn back. Print the jar and lid again together: they don't click properly with ones from v1.15.0.
+
 ## [v1.15.0] - 2026-12-23
 
 ### Added
