@@ -422,7 +422,7 @@ if (item == "tie_mount") echo(str("[SPEC] Zip-tie mount ", round(TM_S), " × ", 
 if (item == "j_hook") echo(str("[SPEC] ", bundle == 19.05 ? "3/4\"" : bundle == 25.4 ? "1\"" : bundle == 33.3 ? "1-5/16\"" : bundle == 50.8 ? "2\"" : bundle == 76.2 ? "3\"" : "4\"",
                                " J-hook: holds about ", J_CAT6, " Cat6  |  Space them about every 4–5 ft (TIA-569: 5 ft max) and vary the spacing a little to avoid repeating sags  |  Prints standing on its end"));
 if (item == "desk_tray") echo(str("[SPEC] Under-desk tray ", tray_w, " × ", tray_d, " mm, ", tray_len, " mm section  |  Butt sections end to end  |  Prints standing up (", tray_len, " mm tall), no supports"));
-if (item == "raceway") echo(str("[SPEC] Raceway ", race_w, " × ", race_h, " mm inside, ", race_len, " mm long  |  Base prints open side up, lid prints top-down; the lid snaps over the wall ridges"));
+if (item == "raceway") echo(str("[SPEC] Raceway ", race_w, " × ", race_h, " mm inside, ", race_len, " mm long, ", 2 * (RO + RC + 1.3 + RRG + RC), " × ", RT + RL, " mm outside  |  Elbows, tees and corners: see Raceway Fittings  |  Base prints open side up, lid prints top-down; the lid snaps over the wall ridges"));
 if (item == "marker") echo(str("[SPEC] Wire marker for ", CNAME, " (", SIZE, "), flag ", flag_len, " × ", flag_h, " mm  |  Snaps on from the side opposite the flag  |  Prints standing on its end"));
 if (NM && (item == "strap" || item == "snap" || item == "multi"))
     echo("[SPEC] WARNING: NEC 334.30: secure NM cable within 12\" of every box and at least every 4-1/2 ft. Printed straps aren't listed fittings, so use listed staples or straps where the work will be inspected.");

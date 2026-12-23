@@ -221,6 +221,10 @@ function updateMaster2DDesigner(forceReset) {
       renderShaftCoupler2D(card, vals);
     } else if (fname === "46_board_cases.scad") {
       renderBoardCase2D(card, vals);
+    } else if (fname === "47_raceway_fittings.scad") {
+      renderRacewayFitting2D(card, vals);
+    } else if (fname === "48_jars.scad") {
+      renderJar2D(card, vals);
     } else if (fname === "39_caster_stem_adapter.scad") {
       renderCasterAdapter2D(card, vals);
     } else if (fname === "37_qr_placard.scad") {
@@ -5048,4 +5052,82 @@ function renderBoardCase2D(card, vals) {
   var warn = []; if (ov < 6) warn.push("With so little room above the board, the lid may press on the chip or the USB plug."); if (hole > 0 && CD < hole) warn.push("The cable hole is too big for this case: using " + VIS.f1(CD) + " mm.");
   card.innerHTML = VIS.title("Case for " + B[2] + " — cut along the middle") + svg + VIS.info("Green: the board, resting on two rails between its pins. Blue: the snap-on lid, with fingers that keep the board down. Copies of these boards vary, so measure yours.") + VIS.warn(warn) +
     VIS.slider("Room under the board (mm)", "under", 2, 30, 1, un, "#fbbf24") + VIS.slider("Room above the board (mm)", "over", 5, 30, 1, ov, "#93c5fd") + VIS.slider("Extra length (mm)", "extra_l", 0, 60, 1, n("extra_l", 0), "#6ee7b7");
+}
+
+// ============================================================================
+// RACEWAY FITTINGS: same numbers as 47_raceway_fittings.scad
+// ============================================================================
+function renderRacewayFitting2D(card, vals) {
+  card.style.display = "block";
+  var n = function(k, d) { return VIS.num(vals, k, d); }, f = vals.fitting || "test", rw = vals.raceway || "custom";
+  var R = { wm700: [19.05, 16.7], wm500: [19.05, 13.5], cm1: [14.3, 11.1], cm2: [25.4, 12.7], hf16: [23.3, 13.4] }[rw] || [Math.max(8, n("race_w", 19.05)), Math.max(8, n("race_h", 16.7))];
+  var c = n("clearance", 0.35), E = n("click", 0.8), G = n("cover_gap", 0.2), ZT = R[1] + 0.4, WI = R[0] + 2 * c, WB = WI + 4, RP = E + 0.15, CI = WB + 2 * (RP + G), CO = CI + 3.2, HP = E + G, HZ = 0.4 + HP + 0.3, RZ = HZ - 0.12;
+  var SW = 380, SH = 215, svg = VIS.svgOpen(SW, SH), k = Math.min(195 / CO, (SH - 62) / (ZT + 2), 8), ox = 22 + CO * k / 2, oy = SH - 34;
+  var pg = function(pts, col, m) { return VIS.poly(pts.map(function(p) { return [ox + (m || 1) * p[0] * k, oy - p[1] * k]; }), col); };
+  var box = function(x, z, w, h, col) { return pg([[x, z], [x + w, z], [x + w, z + h], [x, z + h]], col); };
+  // left: cut across the raceway, cover clicked on
+  svg += '<rect x="8" y="' + oy + '" width="' + (CO * k + 28).toFixed(1) + '" height="6" fill="#475569"/>' + box(-WB / 2, 0, WB, 2.6, VIS.body);
+  svg += box(-R[0] / 2, 0.05, R[0], R[1], "#cbd5e1") + box(-R[0] / 2 + 1, 1, R[0] - 2, R[1] - 2, VIS.hole);
+  [1, -1].forEach(function(m) {
+    svg += pg([[WI / 2, 0], [WB / 2, 0], [WB / 2, ZT], [WI / 2, ZT]], VIS.body, m) + pg([[WB / 2, RZ], [WB / 2 + RP, RZ + RP], [WB / 2 + RP, RZ + RP + 0.3], [WB / 2, RZ + 2 * RP + 0.3]], "#fbbf24", m);
+    svg += pg([[CI / 2, 0.4], [CO / 2, 0.4], [CO / 2, ZT], [CI / 2, ZT]], "#93c5fd", m) + pg([[CI / 2, 0.4], [CI / 2 - HP, 0.4 + HP], [CI / 2 - HP, HZ], [CI / 2, HZ + HP]], "#f472b6", m);
+  });
+  svg += box(-CO / 2, ZT, CO, 2, "#93c5fd") + VIS.text(ox, oy - R[1] * k / 2 + 4, "raceway", "#cbd5e1", "middle", 10) + VIS.dimH(ox - CO / 2 * k, ox + CO / 2 * k, SH - 9, VIS.f1(CO) + " mm", "#93c5fd");
+  // right: the fitting's shape
+  var qx = 312, qy = 92, t = Math.min(n("turn_angle", 90), 120), arms = { elbow: [0, 180 - t], tee: [0, 90, 180], cross: [0, 90, 180, 270], end_cap: [0], inside: [0, 90], outside: [180, 270] }[f] || [0, 180];
+  var corner = f === "inside" || f === "outside", w = corner ? 14 : 26, bar = function(a, l0, l, h, col) { return '<rect x="' + l0 + '" y="' + (-h / 2) + '" width="' + (l - l0) + '" height="' + h + '" fill="' + col + '" transform="translate(' + qx + ',' + qy + ') rotate(' + (-a) + ')"/>'; };
+  if (corner) {
+    svg += f === "inside" ? '<path d="M' + (qx - 13) + ',' + (qy - 58) + ' V' + (qy + 13) + ' H' + (qx + 60) + '" fill="none" stroke="#475569" stroke-width="6"/>' : '<rect x="' + (qx - 60) + '" y="' + (qy + 10) + '" width="50" height="50" fill="#475569"/>';
+  }
+  arms.forEach(function(a) { svg += bar(a, 20, 60, w - 8, "#cbd5e1"); });
+  arms.forEach(function(a) { svg += bar(a, 0, 40, w, "#93c5fd"); });
+  svg += corner ? '<rect x="' + (qx - 7) + '" y="' + (qy - 7) + '" width="14" height="14" fill="#93c5fd"/>' : '<circle cx="' + qx + '" cy="' + qy + '" r="13" fill="#93c5fd"/>';
+  svg += VIS.text(qx, SH - 22, corner ? "from the side" : "from the front", "#94a3b8", "middle", 10) + '</svg>';
+  var warn = ["For low-voltage cable only. House wiring needs listed fittings."];
+  if (rw !== "custom") warn.unshift("Measure your raceway to be sure. If it isn't " + VIS.f1(R[0]) + " × " + VIS.f1(R[1]) + " mm outside, choose “Any Other”.");
+  var NM = { test: "Test piece", elbow: "Flat elbow, " + t + "°", tee: "Tee", cross: "Cross", inside: "Inside corner", outside: "Outside corner", coupling: "Coupling", end_cap: "End cap" };
+  card.innerHTML = VIS.title(NM[f] + " — cut across the raceway") + svg + VIS.info((f === "test" ? "Print this first, then use the same fit settings for every fitting. " : "") + "Gray: the base on the wall, with the raceway between its sides. Blue: the cover. Its hooks (pink) catch under the ridges (yellow) by " + E + " mm.") + VIS.warn(warn) +
+    (rw === "custom" ? VIS.slider("Raceway width (mm)", "race_w", 10, 45, 0.1, R[0], "#cbd5e1") + VIS.slider("Raceway height (mm)", "race_h", 8, 30, 0.1, R[1], "#cbd5e1") : "") + VIS.slider("Click (mm)", "click", 0.4, 1.3, 0.1, E, "#f472b6");
+}
+
+// ============================================================================
+// JARS: left half cut open, right half from outside; same numbers as 48_jars.scad
+// ============================================================================
+function renderJar2D(card, vals) {
+  card.style.display = "block";
+  var n = function(k, d) { return VIS.num(vals, k, d); }, ID = Math.max(25, n("inner_d", 65)), IH = Math.max(20, n("inner_h", 70)), wall = n("wall", 2), c = n("clearance", 0.3), tx = vals.texture || "diamonds", ts = n("tex_size", 7);
+  var R = ID / 2 + wall, RN = R - 1.8 - c, RO = RN - 3.1, SHO = ID / 2 - RO, HB = Math.max(IH - 8, 6 + SHO), HJ = HB + 10, cap = ts * (tx === "bricks" || tx === "triangles" ? 0.2 : tx === "honeycomb" || tx === "weave" || tx === "pyramids" ? 0.28 : 0.4);
+  var DP = tx === "smooth" ? 0 : Math.min(n("tex_depth", 1), cap), RX = R + DP, tall = HJ + 2.4, SW = 380, SH = 230, k = Math.min(200 / (2 * RX), (SH - 48) / tall, 5), ox = 170, oy = SH - 28, X = function(x) { return ox + x * k; }, Y = function(z) { return oy - z * k; };
+  var pg = function(p, col) { return VIS.poly(p.map(function(q) { return [X(q[0]), Y(q[1])]; }), col); }, svg = VIS.svgOpen(SW, SH);
+  svg += pg([[0, 0], [-R, 0], [-R, HB], [-RN + 1.3, HB], [-RN + 1.3, HJ], [-RO, HJ], [-RO, HB - 1], [-ID / 2, HB - SHO - 1], [-ID / 2, 2], [0, 2]], VIS.body);
+  for (var z = HB + 1.5; z < HJ - 1.5; z += 4) svg += pg([[-RN + 1.3, z - 1], [-RN, z + 0.3], [-RN, z + 0.9], [-RN + 1.3, z + 2.2]], VIS.body);
+  svg += pg([[0, tall], [-R, tall], [-R, HB + 0.4], [-RN - c, HB + 0.4], [-RN - c, HJ], [0, HJ]], "#93c5fd");
+  // outside, with the pattern
+  svg += '<defs><clipPath id="jarclip"><rect x="' + X(0).toFixed(1) + '" y="' + Y(HB).toFixed(1) + '" width="' + (RX * k).toFixed(1) + '" height="' + (HB * k).toFixed(1) + '"/></clipPath></defs>';
+  svg += pg([[0, 0], [RX, 0], [RX, HB], [0, HB]], VIS.body2) + '<g clip-path="url(#jarclip)" stroke="#334155" stroke-width="1" fill="none">';
+  var L = function(a, b, d, e) { return '<path d="M' + X(a).toFixed(1) + ',' + Y(b).toFixed(1) + ' L' + X(d).toFixed(1) + ',' + Y(e).toFixed(1) + '"/>'; }, i, j, st = Math.max(3, ts), xs = [];
+  for (i = 0; i * st / R < Math.PI / 2; i++) xs.push(R * Math.sin(i * st / R)); xs.push(RX);
+  var sq = tx === "pyramids" || tx === "weave", rows = tx === "bricks" ? st * 0.6 : st;
+  if (["ribs", "flutes", "waves", "pyramids", "weave"].indexOf(tx) >= 0) xs.forEach(function(x) { svg += L(x, 0, x, HB); });
+  if (sq || tx === "bricks" || tx === "triangles" || tx === "cubes") for (z = rows; z < HB; z += rows) svg += L(0, z, RX, z);
+  if (tx === "bricks") for (j = 0; j * rows < HB; j++) for (i = j % 2; i < xs.length; i += 2) svg += L(xs[i], j * rows, xs[i], (j + 1) * rows);
+  if (["spiral", "diamonds", "facets", "triangles", "cubes"].indexOf(tx) >= 0) for (i = -Math.ceil(HB / st) - 1; i * st < R * Math.PI / 2 + HB; i++) {
+    var p1 = [], p2 = [], at = function(u) { return Math.max(0, Math.min(Math.PI / 2, u / R)); };
+    for (j = 0; j <= 14; j++) { z = HB * j / 14; var u = i * st + z * (tx === "spiral" ? 0.7 : 1), v = i * st + HB - z; if (u >= 0 && u <= R * 1.571) p1.push(X(R * Math.sin(at(u))).toFixed(1) + "," + Y(z).toFixed(1)); if (v >= 0 && v <= R * 1.571) p2.push(X(R * Math.sin(at(v))).toFixed(1) + "," + Y(z).toFixed(1)); }
+    if (p1.length > 1) svg += '<polyline points="' + p1.join(" ") + '"/>'; if (tx !== "spiral" && p2.length > 1) svg += '<polyline points="' + p2.join(" ") + '"/>';
+  }
+  if (tx === "dots" || tx === "stone") for (z = st / 2; z < HB; z += st) xs.slice(0, -1).forEach(function(x, q) { var h = tx === "stone" ? ((q * 7 + Math.round(z) * 3) % 5) / 5 : 0.5; svg += '<circle cx="' + X(x + st * 0.3).toFixed(1) + '" cy="' + Y(z + (h - 0.5) * st).toFixed(1) + '" r="' + (st * (tx === "stone" ? 0.12 + h * 0.15 : 0.36) * k).toFixed(1) + '"/>'; });
+  if (tx === "honeycomb") for (j = 0; j * st * 0.866 < HB + st; j++) for (i = 0; (i - 0.5) * st < R * 1.57; i++) {
+    var hp = []; for (var q6 = 0; q6 < 6; q6++) { var ha = (q6 * 60 + 30) * Math.PI / 180, hu = (i + (j % 2) / 2) * st + 0.52 * st * Math.cos(ha); hp.push(X(R * Math.sin(Math.max(-1.57, Math.min(1.57, hu / R)))).toFixed(1) + "," + Y(j * st * 0.866 + 0.52 * st * Math.sin(ha)).toFixed(1)); }
+    svg += '<polygon points="' + hp.join(" ") + '"/>';
+  }
+  svg += '</g>'; var band = tx === "smooth" ? 0 : Math.min(n("label_band", 0), HB - 8);
+  if (band > 0) svg += pg([[0, HB / 2 - band / 2], [R, HB / 2 - band / 2], [R, HB / 2 + band / 2], [0, HB / 2 + band / 2]], VIS.body) + VIS.text(X(R / 2), Y(HB / 2) + 4, "label", "#e2e8f0", "middle", 10);
+  svg += pg([[0, HB + 0.4], [RX, HB + 0.4], [RX, tall], [0, tall]], "#93c5fd"); if (vals.lid_side !== "smooth") xs.forEach(function(x) { svg += pg([[x, HB + 0.4], [x + 0.25, HB + 0.4], [x + 0.25, tall], [x, tall]], "#3b6ea5"); });
+  svg += VIS.dimH(X(-ID / 2), X(ID / 2), SH - 9, "Ø" + VIS.f1(ID) + " inside", "#6ee7b7") + VIS.dimV(X(RX) + 16, Y(tall), Y(0), VIS.f1(tall) + " mm", "#93c5fd") + '</svg>';
+  var ml = Math.round((Math.PI * ID * ID / 4 * (HB - SHO - 2) + Math.PI * RO * RO * (10 + SHO)) / 5000) * 5, warn = [];
+  if (tx !== "smooth" && DP < n("tex_depth", 1)) warn.push("That's too deep for this pattern to print cleanly: using " + VIS.f1(DP) + " mm.");
+  if (tx !== "smooth" && band < n("label_band", 0)) warn.push("The jar is too short for that label band: using " + VIS.f1(band) + " mm.");
+  card.innerHTML = VIS.title("Jar — left half cut open") + svg + VIS.info("Holds about " + ml + " ml. The opening is " + VIS.f1(2 * RO) + " mm. The pattern is a sketch; see the 3D view for the real one. Not watertight or food-safe as printed.") + VIS.warn(warn) +
+    VIS.slider("Inside diameter (mm)", "inner_d", 30, 150, 1, ID, "#6ee7b7") + VIS.slider("Inside height (mm)", "inner_h", 25, 200, 1, IH, "#93c5fd") + (tx === "smooth" ? "" : VIS.slider("Pattern size (mm)", "tex_size", 3, 20, 0.5, ts, "#fcd34d"));
 }
