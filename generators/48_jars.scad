@@ -7,7 +7,7 @@ include <BOSL2/threading.scad>
 include <lib/hf_text.scad>
 
 /* [1. What to Make] */
-// Print [both:Jar + Lid, jar:Only the Jar, lid:Only the Lid]
+// Print [both:Jar + Lid, fit:Fit Test — Just the Jar's Neck, and the Lid, jar:Only the Jar, lid:Only the Lid]
 jar_part = "both";
 
 /* [2. Lid] */
@@ -59,7 +59,7 @@ clearance = 0.3;
 // Push-Fit Gap (mm per Side) — Lower It if the Lid or Stopper Is Loose [0:0 mm (Tight), 0.1:0.1 mm (Default), 0.2:0.2 mm (Easy)] @show_if(lid_style=slip|plug) @fit(snug)
 push_fit = 0.1;
 
-// How Firmly It Clicks [0.6:Light, 1:Normal (Default), 1.4:Firm] @show_if(lid_style=bayonet|snap|hinged)
+// How Firmly It Clicks — Print the Fit Test First if You Change It [0.6:Light, 1:Normal (Default), 1.4:Firm] @show_if(lid_style=bayonet|snap|hinged)
 click = 1;
 
 /* [6. Lid Text] */
@@ -153,27 +153,34 @@ function arc_steps(a0, a1, z = 0) = let(n = max(2, ceil(abs(a1 - a0) / 3))) [for
 // ------------------------------------------------------------------ bayonet: lugs in the lid, slots in the neck
 // A lug's section widens at 45° toward the lid wall; the slot is the same shape, a little bigger. Heights are above the shoulder.
 LUGS = R < 45 ? 3 : 4;
-LA = 24;                                // a lug's width, and how far the lid turns (degrees)
-TURN = 36;
+TURN = 36;                              // how far the lid turns (degrees)
 ZL = 4.4;                               // lug height when closed
 LH2 = 0.8;                              // half the lug's height at its tip
 RT = RN - TD + clearance;               // lug tip
+LA = max(24, 6.6 / RT * 180 / PI);      // a lug's width (degrees)
 SF = RT - clearance - 0.05;             // slot floor
 ED = 1.2 / RN * 180 / PI;               // room beside a lug (degrees)
 module lug() difference() {
     arc_sweep([[RT, -LH2], [RN + clearance + 0.6, -LH2 - (RN + clearance + 0.6 - RT)], [RN + clearance + 0.6, LH2 + (RN + clearance + 0.6 - RT)], [RT, LH2]], arc_steps(-LA / 2, LA / 2));
-    bump_at(0.15, -5, 10);
+    mirror([0, 1, 0]) bump_at(0.1, -5, 10);      // mirrored: the lid is printed upside down
 }
 module slot() {
     ro = RN + 1; up = 0.08; dn = 0.5;
     prof = [[SF, -LH2 - dn], [RT, -LH2 - dn], [ro, -LH2 - dn - (ro - RT)], [ro, LH2 + up + (ro - RT)], [RT, LH2 + up], [SF, LH2 + up]];
     // the slot leads down 0.5 mm over the first part of the turn, which pulls the lid onto the rim
-    arc_sweep(prof, [for (i = [0 : 24]) let(a = LA / 2 + ED - i * (LA + TURN + 1.3 * ED) / 24, t = min(1, max(0, i / 24 * 1.5 - 0.35))) [a, 0.5 * (1 - t)]]);
-    arc_sweep([[SF - 0.02, -LH2 - dn + 0.46], [RT, -LH2 - dn + 0.46], [ro, -LH2 - dn - (ro - RT) + 0.46], [ro, NECK], [SF - 0.02, NECK]], arc_steps(-LA / 2 - ED, LA / 2 + ED + 0.1));
+    arc_sweep(prof, [for (i = [0 : 24]) let(a = LA / 2 + ED - 1.5 - i * (LA + TURN + 1.3 * ED - 1.5) / 24, t = min(1, max(0, i / 24 * 1.5 - 0.35))) [a, 0.5 * (1 - t)]]);
+    arc_sweep([[SF - 0.02, -LH2 - dn + 0.4], [RT, -LH2 - dn + 0.4], [ro, -LH2 - dn - (ro - RT) + 0.4], [ro, NECK], [SF - 0.02, NECK]], arc_steps(-LA / 2 - ED, LA / 2 + ED));
 }
-// a bump on the slot's floor drops into a notch in the middle of the lug at the end of the turn: that's the click
-CLICK = 0.32 * click;
-module bump_at(gap, z0, h) translate([RT + CLICK - 1.2, 0, z0]) cylinder(r = 1.2 + gap, h = h, $fn = 32);
+// A bump on the slot's floor drops into a notch in the middle of the lug at the end of the turn: that's the click.
+// It has a gentle slope on the way in and a steep one on the way out. Printing rounds off about 0.2 mm of it. Small jars
+// are stiffer, and wide ones have a fourth lug and more leverage to overcome, so both get a smaller one.
+CLICK = 0.2 + click * (LUGS == 4 ? 0.2 : min(0.26, 0.013 * RN));
+module bump_at(gap, z0, h) {
+    b = 0.6;                            // starts this far inside the lug's tip circle
+    in = (CLICK + b) / tan(18); out = (CLICK + b) / tan(35);
+    translate([0, 0, z0]) linear_extrude(h) offset(delta = gap) polygon([for (q = [[-0.5 - out, -b - 0.6], [-0.5 - out, -b], [-0.5, CLICK], [0.5, CLICK], [0.5 + in / 2, (CLICK - b) / 2], [0.5 + in, -b], [0.5 + in, -b - 0.6]])
+        let(a = q[0] / RT * 180 / PI) [(RT + q[1]) * cos(a), (RT + q[1]) * sin(a)]]);
+}
 module bump() rotate(-TURN) bump_at(0, HB + ZL - 2.6, 5.2);
 
 // ------------------------------------------------------------------ snap-on: a ridge around the neck, another inside the lid
@@ -283,30 +290,35 @@ KD = min(30, max(16, R * 0.65));
 module knob() {
     rotate_extrude() polygon([[0, 0], [KD / 2 - 1, 0], [KD / 2, 1], [KD / 2, 5], [6, 5 + KD / 2 - 6], [6, 7 + KD / 2 - 6], [4, 7 + KD / 2 - 6], [4, 7 + KD / 2 - 6 + LT - 0.6], [3.6, 7 + KD / 2 - 6 + LT - 0.2], [0, 7 + KD / 2 - 6 + LT - 0.2]]);
 }
+FIT = jar_part == "fit"; BOTH = jar_part == "both" || FIT;
+// fit test: only the top of the jar, down to its straight wall
+ZC = max(0, HB - (HINGE ? 16 : PLUG ? 12 : SH + CO + 3));
+module jar_top() translate([0, 0, -ZC]) intersection() { jar(); translate([-500, -500, ZC]) cube(1000); }
 GR = R + max(DP, 1);
-if (jar_part != "lid" && color_part != "Text") translate([jar_part == "both" ? -GR - 4 : 0, 0, 0]) jar();
-if (jar_part != "jar") translate([jar_part == "both" ? GR + 4 : 0, 0, 0]) hf_apply_text(ART ? text_style : "none", 0.6, 0, color_part) {
+if (jar_part != "lid" && color_part != "Text") translate([BOTH ? -GR - 4 : 0, 0, 0]) if (FIT) jar_top(); else jar();
+if (jar_part != "jar") translate([BOTH ? GR + 4 : 0, 0, 0]) hf_apply_text(ART ? text_style : "none", 0.6, 0, color_part) {
     lid();
     hf_art_2d(LINES, R * 1.5, R * 0.9, "Liberation Sans:style=Bold", 0, icon, icon_left, icon_right, false, false, 0, logo_path);
 }
 
 ROW = 2 * GR + (HINGE ? 18 : 8);
 if (jar_part != "jar" && color_part != "Text") {
-    if (GC > 0) translate([jar_part == "both" ? -GR - 2 : 2, ROW, 0]) gasket_ring();
-    if (lid_top == "knob") translate([jar_part == "both" ? GR + 6 : GR + KD, GC > 0 && jar_part == "lid" ? 0 : ROW, 0]) knob();
+    if (GC > 0) translate([BOTH ? -GR - 2 : 2, ROW, 0]) gasket_ring();
+    if (lid_top == "knob" && !FIT) translate([BOTH ? GR + 6 : GR + KD, GC > 0 && jar_part == "lid" ? 0 : ROW, 0]) knob();
 }
 
 // ------------------------------------------------------------------ messages
 ML = (PI * ID * ID / 4 * (HB - SH - FL) + PI * RO * RO * (NECK + SH) - (PLUG ? PI * RO * RO * 1 : 0)) / 1000;
 if (jar_part != "jar" && hf_two_color(text_style, ART)) echo("[COLORS] Base,Text");
-echo(str("[PARTS] ", str_join(concat(jar_part == "lid" ? [] : ["Jar"], jar_part == "both" && GC > 0 ? ["Gasket_TPU"] : [], jar_part == "jar" ? [] : ["Lid"], jar_part == "lid" && GC > 0 ? ["Gasket_TPU"] : [],
-    jar_part != "jar" && lid_top == "knob" ? ["Knob"] : []), ",")));
+echo(str("[PARTS] ", str_join(concat(jar_part == "lid" ? [] : ["Jar"], BOTH && GC > 0 ? ["Gasket_TPU"] : [], jar_part == "jar" ? [] : ["Lid"], jar_part == "lid" && GC > 0 ? ["Gasket_TPU"] : [],
+    jar_part != "jar" && !FIT && lid_top == "knob" ? ["Knob"] : []), ",")));
 echo(str("[SPEC] Jar: ", r1(2 * (R + DP)), " mm across, ", r1(HB + (PLUG || MAG ? CAP : NECK + GC + LT)), " mm tall with its lid  |  Inside ", r1(ID), " × ", r1(HJ - FL), " mm, about ", round(ML / 5) * 5, " ml  |  Opening ", r1(2 * RO), " mm"));
 if (jar_part != "jar") echo(str("[SPEC] ", SCREW ? "Screw-on lid: a bit over one turn." : BAY ? str("Bayonet lid: line up the ", LUGS, " lugs with the gaps, push down and turn clockwise until it clicks (about a tenth of a turn).") :
     SNAP ? "Snap-on lid: press down all around. To open it, lift at the notch." : SLIP ? "Slip-on lid: slides down over the neck and holds by friction." : PLUG ? "Stopper: pushes into the opening and holds by friction. Twist it as you pull." :
     HINGE ? str("Hinged lid: cut ", ceil(HL), " mm of 1.75 mm filament and push it through the hinge as the pin. Lift the tab to open.") :
     str("Magnetic lid: glue ", MN, " magnets into the jar and ", MN, " into the lid. Check each pair attracts before gluing: the lid's magnets face the other way.")));
 if (GC > 0 && jar_part != "jar") echo("[SPEC] Print the gasket in TPU, on its own. Push it past the threads or lugs until it lies flat inside the lid.");
+if (FIT) echo("[SPEC] Fit test: the jar has no bottom. Once the lid closes the way you like, print Jar + Lid with the same settings.");
 if (lid_top == "knob" && jar_part != "jar") echo("[SPEC] Glue the knob's peg into the hole in the lid.");
 echo("[SPEC] Not watertight or food-safe as printed: layer lines let liquids through and hold germs. Fine for wrapped or dry things.");
 if (lid_top != "plain" && hf_has_art(LINES, icon, logo_path)) echo("[SPEC] WARNING: Text and icons only go on a plain lid. Choose Plain, or clear them.");
