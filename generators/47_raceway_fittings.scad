@@ -139,6 +139,8 @@ module on_arms() {                      // children: arm along +y, height along 
 }
 // outside corner: the arm ends are cut square to the bed, so the walls are longer at the top than at the wall
 module bed_cut() { if (INSIDE) children(); else difference() { children(); below(-KR); } }
+FINS = INSIDE || FLAT ? 0 : ceil(WI / 21) - 1;
+module prop_2d() { h = (KR - KC + FT) / 2; k = KC - FT; polygon([[k - 0.1, 0.1], [KC - 0.1, FT - 0.1], [KC + h + 3, FT - h + 3], [k + h - 3, -h - 3]]); }
 module corner_base() difference() {
     union() {
         difference() {
@@ -148,6 +150,8 @@ module corner_base() difference() {
         if (INSIDE) across(WI + 1) { hug(FT, KC); polygon([[0, 0], [2 * FT + FI, 0], [0, 2 * FT + FI]]); }
         else across(WI + 1) difference() { hug(FT, 400); below(FT - KC); }
         on_arms() both_sides(KC + 1, INSIDE ? KR - 0.6 : KR - 0.2, 0) ridge_2d();
+        // wide outside corners: thin props under the floor's edges while printing; they snap off afterwards
+        if (FINS > 0) for (i = [1 : FINS]) translate([-WI / 2 + i * WI / (FINS + 1), 0, 0]) on_arms() across(0.9) prop_2d();
     }
     if (INSIDE) across(400) below(6);
     if (!ADH) on_arms() translate([0, INSIDE ? KC - SD - 1.2 : (KC - 0.5) / 2 + 0.8, 0]) countersunk();
@@ -187,7 +191,7 @@ echo(fitting == "cross" || !FLAT ? "[PARTS] Base,Cover" : "[PARTS] Cover,Base");
 echo(str("[SPEC] ", NAME, " for ", RS_[2], ", ", r1(RW), " × ", r1(RH), " mm outside  |  Cover ", r1(CO), " mm wide, ", r1(ZT + PT), " mm off the wall"));
 if (fitting == "test") echo("[SPEC] Lay your raceway in the base and click the cover on. Raceway too tight or loose: change Room Around the Raceway. Cover hard to press on or falls off: change Click. Cover wiggles: lower Room Between Cover and Base. Then use the same numbers for every fitting.");
 else echo(str("[SPEC] Stop each raceway ", r1(FLAT ? C0 : KC), " mm from the ", FLAT ? "center of the fitting" : "corner", ". Screw the base on, lay the raceway and cable in, then press the cover on, one arm at a time. To open it, pull one side out at the end."));
-if (!FLAT) echo("[SPEC] The base and cover print standing up, at 45°. Use a brim.");
+if (!FLAT) echo(str("[SPEC] The base and cover print standing up, at 45°. Use a brim.", FINS > 0 ? " Snap the thin props off the base before you mount it." : ""));
 echo("[SPEC] WARNING: For low-voltage cable only (network, speaker, doorbell, LED). House wiring needs the listed metal or fire-rated fittings: steel ones also carry the ground.");
 if (raceway == "custom" && (race_w < 8 || race_h < 8)) echo("[SPEC] WARNING: The raceway can't be smaller than 8 mm. Using 8 mm.");
 if (WI < 2 * SD + 2 && !ADH) echo("[SPEC] WARNING: The raceway is too narrow for this screw's head. Use a smaller screw or an adhesive pad.");

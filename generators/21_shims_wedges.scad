@@ -103,7 +103,7 @@ module tapered_wedge(L, W, t0, t1, ridges, scores) {
                 translate([x, -1, wedge_z(x, L, t0, t1) + eps])
                     rotate([-90, 0, 0])
                         linear_extrude(height = W + 2)
-                            polygon([[-d * 0.6, -eps], [d * 0.6, -eps], [0, d]]);
+                            polygon([[-d * 0.6, 0], [-max(d * 0.6, 0.8), -1], [max(d * 0.6, 0.8), -1], [d * 0.6, 0], [0, d]]);   // reaches up through the grip ridges too
             }
         }
     }

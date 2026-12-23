@@ -61,6 +61,8 @@ calc_od = (od_mode == "auto_thin")  ? (nom_d * 1.55 + 1.2) :
 od = max(calc_od, nom_d + 0.4);
 bore_d = nom_d + (printer_slop * 2.2);
 
+MF_CAP = (nom_d + 0.7) / 2 + 1.6;       // male-female standoff: height of the closed part under the stud
+
 // --- Bushing & shaft collar helpers -------------------------------------
 is_running = (spacer_type == "bushing" || spacer_type == "flanged_bushing");
 // Set screw: [screw d, nut across flats, nut thickness]
@@ -144,8 +146,21 @@ if (spacer_type == "unthreaded_round") {
     }
 } else if (spacer_type == "male_female_hex") {
     nut(spec = spec_str, shape = "hex", nutwidth = od, thickness = height, bevel = true, anchor = BOTTOM);
-    up(height)
-        screw(spec = spec_str, tolerance = (unit_system == "metric" ? "6h" : "3A"), head = "none", length = stud_length, bevel = true, anchor = BOTTOM);
+    // close the threaded hole under the stud, with a 45° ceiling, so the stud stands on solid plastic
+    intersection() {
+        difference() {
+            translate([0, 0, height - MF_CAP]) cylinder(d = nom_d + 1.3, h = MF_CAP - 0.15);
+            translate([0, 0, height - MF_CAP - 0.01]) cylinder(d1 = nom_d + 0.7, d2 = 0, h = (nom_d + 0.7) / 2);
+        }
+        translate([0, 0, 0.6]) cylinder(d = nom_d + 5, h = height);
+    }
+    up(height - 0.5)
+        screw(spec = spec_str, tolerance = (unit_system == "metric" ? "6h" : "3A"), head = "none", length = stud_length + 0.5, bevel = true, anchor = BOTTOM);
+}
+
+if (spacer_type == "male_female_hex") {
+    echo(str("[SPEC] The threaded hole is ", round(max(0, height - MF_CAP) * 10) / 10, " mm deep: it stops below the stud, so use a screw that isn't longer."));
+    if (height - MF_CAP < nom_d * 0.8) echo("[SPEC] WARNING: That leaves too few threads for the screw. Make the standoff longer.");
 }
 
 // ---- shopping list

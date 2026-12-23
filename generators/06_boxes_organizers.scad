@@ -403,12 +403,24 @@ module drawer_front_handle(d_w, d_h, wall_t, h_style) {
             cylinder(d1 = 10, d2 = 7, h = 4, anchor = BOTTOM);
             up(4) cyl(d1 = 7, d2 = 12, h = 4.5, chamfer2 = 1.0, anchor = BOTTOM);
         }
+        // a 45° rib under the knob, so it prints without supports
+        intersection() {
+            translate([-3, 0, knob_z]) rotate([90, 0, 90]) linear_extrude(6) polygon([[0.3, 0], [-7.4, 0], [-7.4, -5.8], [0.3, -13.5]]);
+            translate([-10, -20, 0]) cube([20, 30, d_h]);
+        }
     } else if (h_style == "label_pull") {
         frame_w = min(d_w - 6, max(20, d_w * 0.72));
         frame_h = min(d_h - 3, max(11, d_h * 0.65));
         translate([0, 0, (d_h - frame_h)/2]) {
             difference() {
-                cuboid([frame_w, 4.2, frame_h], rounding = 1.5, edges = "Y", anchor = BOTTOM+BACK);
+                union() {
+                    cuboid([frame_w, 4.2, frame_h], rounding = 1.5, edges = "Y", anchor = BOTTOM+BACK);
+                    // carried down to the bed, or sloped at 45° on tall drawers, so it prints without supports
+                    intersection() {
+                        rotate([90, 0, 90]) linear_extrude(frame_w - 3, center = true) polygon([[0, 1], [-4.15, 1], [-4.15, 0.1], [0, -4.05]]);
+                        translate([-frame_w, -10, -(d_h - frame_h) / 2]) cube([2 * frame_w, 20, d_h]);
+                    }
+                }
                 translate([0, -1.6, 2.0])
                     cuboid([frame_w - 3.2, 1.4, frame_h + 2], anchor = BOTTOM+BACK);
                 translate([0, -4.5, 3.2])

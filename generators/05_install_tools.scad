@@ -280,16 +280,19 @@ if (tool_category == "master_screwdriver") {
         union() {
             linear_extrude(height = 20)
                 hexagon(id = shank_af);
-            up(13)
-                cuboid([11.5, 8.2, 7.0], rounding = 1.5, edges = "Z", anchor = BOTTOM);
+            // grip collar, widening at 45° from the shank so it prints without supports
+            hull() {
+                up(13) linear_extrude(height = 0.1) hexagon(id = shank_af - 0.1);
+                up(15.7) cuboid([11.5, 8.2, 4.3], rounding = 1.5, edges = "Z", anchor = BOTTOM);
+            }
             if (label_mode == "embossed") {
-                translate([0, -4.1, 16.5])
+                translate([0, -4.1, 17.4])
                     rotate([90, 0, 0])
                         stamp_text_3d(resolved_label, font_sz = 3.6, depth = 1.2);
             }
         }
         if (label_mode == "engraved") {
-            translate([0, -4.1, 16.5])
+            translate([0, -4.1, 17.4])
                 rotate([90, 0, 0])
                     stamp_text_3d(resolved_label, font_sz = 3.6, depth = 1.4);
         }

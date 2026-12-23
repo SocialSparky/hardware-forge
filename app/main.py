@@ -508,9 +508,27 @@ PRINT_RECIPES = {
     "24": dict(_TPU_SOFT),
     "25": {"wall_loops": "4", "sparse_infill_density": "40%", "sparse_infill_pattern": "gyroid"},
     "35": {"wall_loops": "5", "sparse_infill_density": "40%", "sparse_infill_pattern": "gyroid"},
+    "28": {"wall_loops": "4", "sparse_infill_density": "40%", "sparse_infill_pattern": "gyroid"},
+    "29": {"wall_loops": "5", "sparse_infill_density": "40%", "sparse_infill_pattern": "gyroid"},
+    "32": {"wall_loops": "4", "sparse_infill_density": "50%", "sparse_infill_pattern": "gyroid"},
+    "33": {"wall_loops": "4", "sparse_infill_density": "40%", "sparse_infill_pattern": "gyroid"},
+    "38": {"wall_loops": "5", "sparse_infill_density": "40%", "sparse_infill_pattern": "gyroid"},
+    "39": {"wall_loops": "5", "sparse_infill_density": "60%", "sparse_infill_pattern": "gyroid"},
+    "40": {"wall_loops": "5", "sparse_infill_density": "40%", "sparse_infill_pattern": "gyroid"},
+    "41": {"wall_loops": "4", "sparse_infill_density": "30%", "sparse_infill_pattern": "gyroid"},
+    "42": {"wall_loops": "4", "sparse_infill_density": "25%", "sparse_infill_pattern": "gyroid"},
+    "43": {"wall_loops": "4", "sparse_infill_density": "40%", "sparse_infill_pattern": "gyroid"},
+    "44": {"wall_loops": "5", "sparse_infill_density": "40%", "sparse_infill_pattern": "gyroid"},
+    "45": {"wall_loops": "5", "sparse_infill_density": "60%", "sparse_infill_pattern": "gyroid"},
+    "47": {"wall_loops": "3", "sparse_infill_density": "30%", "sparse_infill_pattern": "gyroid"},
 }
+# every other category: ordinary strength is fine
+DEFAULT_RECIPE = {"wall_loops": "3", "sparse_infill_density": "20%", "sparse_infill_pattern": "gyroid"}
+# standing on a narrow edge: raceway corners need a brim (matched on the object's name, for that generator only)
+BRIM_PARTS = {"47": ("Raceway_inside", "Raceway_outside")}
 PART_RECIPES = {                          # by object name (from the generator's [PARTS] names)
     "Tire_TPU": dict(_TPU_SOFT),
+    "Spider": dict(_TPU_SOFT, sparse_infill_density="40%"),
     "Leveling_Foot": {"wall_loops": "4", "sparse_infill_density": "50%", "sparse_infill_pattern": "gyroid"},
     "Receiver_Plate": {"wall_loops": "4", "sparse_infill_density": "50%", "sparse_infill_pattern": "gyroid"},
     "Lock_Nut": dict(_STRONG_SOLID),
@@ -518,10 +536,16 @@ PART_RECIPES = {                          # by object name (from the generator's
 
 
 def recommended_settings(generator: str, object_name: str) -> Dict[str, str]:
-    for part, rec in PART_RECIPES.items():
-        if object_name.endswith(part) or f"_{part}_" in object_name:
-            return dict(rec)
-    return dict(PRINT_RECIPES.get(Path(generator or "").name[:2], {}))
+    gen = Path(generator or "").name[:2]
+    rec = next((r for part, r in PART_RECIPES.items() if object_name.endswith(part) or f"_{part}_" in object_name), None)
+    if rec is None:
+        rec = PRINT_RECIPES.get(gen, DEFAULT_RECIPE if gen else {})
+    out = dict(rec)
+    if gen:
+        out["enable_support"] = "0"      # every generator is made to print without supports
+    if any(p in object_name for p in BRIM_PARTS.get(gen, ())):
+        out.update(brim_type="outer_only", brim_width="6")
+    return out
 
 
 def write_orca_3mf(out_3mf_path: Path, placed_objects):
