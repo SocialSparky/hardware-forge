@@ -269,6 +269,9 @@ def parse_scad_parameters(filepath: Path):
                                     except ValueError:
                                         pass
                                 options.append({"value": v_clean, "label": lbl_part.strip()})
+                            elif options and " " in item and ":" in inner:
+                                # a comma inside a label ("2020 — 20 × 20 mm, 6 mm Slot"): still the same option
+                                options[-1]["label"] += ", " + item
                             else:
                                 v_clean = item
                                 if val_type == "number":

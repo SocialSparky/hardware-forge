@@ -71,10 +71,10 @@ magnet_pair = true;
 // Mounting Screw Size [2.5:#2 / M2.5, 3:#4 / M3 (Default), 3.5:#6 / M3.5, 4:#8 / M4] @show_if(latch_type=snap_fit|barrel_bolt|turn_button|magnet_holder|bump_catch)
 screw_size = 3;
 
-// Sliding / Turning Clearance, per Side (mm) [0.15:0.15 mm (Snug), 0.25:0.25 mm (Standard), 0.35:0.35 mm (Easy)] @fit(free)
+// Sliding / Turning Clearance, per Side (mm) [0.15:0.15 mm (Snug), 0.25:0.25 mm (Standard), 0.35:0.35 mm (Easy)] @fit(free) @show_if(latch_type=snap_fit|barrel_bolt|turn_button)
 slide_clearance = 0.25;
 
-// Magnet Pocket Fit (Added to the Magnet Diameter, mm) [0:0.00 mm (Press Fit), 0.1:0.10 mm (Standard), 0.2:0.20 mm (Glue In)] @fit(snug,2)
+// Magnet Pocket Fit (Added to the Magnet Diameter, mm) [0:0.00 mm (Press Fit), 0.1:0.10 mm (Standard), 0.2:0.20 mm (Glue In)] @fit(snug,2) @show_if(latch_type=magnet_holder)
 magnet_fit = 0.1;
 
 /* [Hidden] */

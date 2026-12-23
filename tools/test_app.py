@@ -139,6 +139,34 @@ class AppTests(unittest.TestCase):
             self.assertIn("_2pcs", m.save_kit_to_library(kit)["path"])
             self.assertEqual(len(calls()), n)           # unchanged: reused
 
+    def test_generator_settings_are_wired_up(self):
+        """Menus, defaults and @show_if conditions of the real generators."""
+        for g in sorted((Path(__file__).resolve().parent.parent / "generators").glob("*.scad")):
+            params = {p["name"]: p for p in m.parse_scad_parameters(g)}
+            for p in params.values():
+                where = f"{g.name}: {p['name']}"
+                opts = p.get("options") or []
+                values = [str(o["value"]) for o in opts]
+                self.assertEqual(len(values), len(set(values)), where + " lists a value twice")
+                if p["type"] == "number":
+                    for v in values:
+                        self.assertRegex(v, r"^-?[\d.]+$", where + " has a menu entry that isn't a number")
+                    if opts:
+                        self.assertIn(float(p["default"]), [float(v) for v in values], where + ": the default isn't in the menu")
+                for dep, allowed in (p["show_if"] or {}).items():
+                    self.assertIn(dep, params, where + " depends on a setting that doesn't exist")
+                    if params[dep]["type"] == "string" and params[dep].get("options"):
+                        known = [str(o["value"]) for o in params[dep]["options"]]
+                        for a in allowed:
+                            self.assertIn(a.lstrip("!"), known, where + f" depends on a {dep} that isn't in its menu")
+
+    def test_comma_inside_a_menu_label(self):
+        f = Path(tempfile.mkdtemp()) / "x.scad"
+        f.write_text('// Profile [a:20 mm, 6 mm slot, b:40 mm (big, wide)]\np = "a";\n// Size [M3, M4]\ns = "M3";\n')
+        p, s = m.parse_scad_parameters(f)
+        self.assertEqual([(o["value"], o["label"]) for o in p["options"]], [("a", "20 mm, 6 mm slot"), ("b", "40 mm (big, wide)")])
+        self.assertEqual([o["value"] for o in s["options"]], ["M3", "M4"])
+
 
 if __name__ == "__main__":
     unittest.main()

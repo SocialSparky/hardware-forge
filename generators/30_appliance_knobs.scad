@@ -29,7 +29,7 @@ shaft_flat = 4.6;
 // Where the Shaft's Flat Faces, Measured Clockwise From the Pointer (°) [0:1:359]
 flat_angle = 180;
 
-// Shaft Engagement Depth (mm) [10:10 mm, 12:12 mm, 15:15 mm (Default), 18:18 mm, 22:22 mm]
+// How Deep the Shaft Goes In (mm) [10:10 mm, 12:12 mm, 15:15 mm (Default), 18:18 mm, 22:22 mm]
 shaft_depth = 15;
 
 // Shaft Fit (mm per Side) [0.00:0.00 mm (Press Fit), 0.05:0.05 mm (Snug), 0.10:0.10 mm (Standard), 0.15:0.15 mm (Loose)] @fit(snug)

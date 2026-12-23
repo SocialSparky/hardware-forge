@@ -5,10 +5,10 @@ include <BOSL2/screws.scad>
 include <lib/hf_text.scad>
 
 /* [1. Knob / Handle Type] */
-// Select Knob or Handle Style [cabinet_knob:Cabinet / Drawer Knob (Mushroom), bar_pull:Drawer Bar Pull (Two Posts), cup_pull:Cup / Bin Pull (Screws From the Front), shaft_knob:Shaft Knob (Potentiometer / Switch / Encoder), star_knob:Ergonomic Star Clamping Knob (4 to 8 Lobes), knurled_wheel:Knurled Thumbwheel / Finger Rosette Cap, t_wing_knob:Wing / Butterfly Thumb Nut Knob, u_handle:Heavy-Duty U-Pull Equipment / Enclosure Handle]
+// Knob or Handle Type [cabinet_knob:Cabinet / Drawer Knob (Mushroom), bar_pull:Drawer Bar Pull (Two Posts), cup_pull:Cup / Bin Pull (Screws From the Front), shaft_knob:Shaft Knob (Potentiometer / Switch / Encoder), star_knob:Ergonomic Star Clamping Knob (4 to 8 Lobes), knurled_wheel:Knurled Thumbwheel / Finger Rosette Cap, t_wing_knob:Wing / Butterfly Thumb Nut Knob, u_handle:Heavy-Duty U-Pull Equipment / Enclosure Handle]
 knob_type = "cabinet_knob";
 
-// Measurement System [metric:Metric, imperial:Inch]
+// Measurement System [metric:Metric, imperial:Inch] @show_if(knob_type=cabinet_knob|bar_pull|star_knob|knurled_wheel|t_wing_knob|u_handle)
 unit_system = "metric";
 
 // Printed Screw Style [split:Split & Fold Bolt + Washer from Fasteners (Strongest — Recommended), onepiece:One-Piece Screw Printed With the Knob] @show_if(knob_type=cabinet_knob|bar_pull, mount_style=printed_screw)
@@ -91,7 +91,7 @@ shaft_type = "d6";
 // Custom Shaft Diameter (mm) — Measure the Round Side [3:0.05:12] @show_if(knob_type=shaft_knob, shaft_type=custom_d)
 custom_shaft_d = 6.35;
 
-// Custom Shaft Size Across the Flat (mm) [2:0.05:12] @show_if(knob_type=shaft_knob, shaft_type=custom_d)
+// Custom Shaft Across the Flat (mm) — From the Flat to the Round Side [2:0.05:12] @show_if(knob_type=shaft_knob, shaft_type=custom_d)
 custom_shaft_flat = 4.6;
 
 // Where the Shaft's Flat Faces, Measured Clockwise From the Pointer (°) [0:1:359] @show_if(knob_type=shaft_knob, shaft_type=d6|d635|custom_d)
@@ -103,16 +103,16 @@ shaft_knob_dia = 20;
 // Shaft Knob Height (mm) [12:12 mm, 15:15 mm, 18:18 mm, 22:22 mm, 26:26 mm, 30:30 mm] @show_if(knob_type=shaft_knob)
 shaft_knob_h = 15;
 
-// Shaft Engagement Depth (mm) [8:8 mm, 10:10 mm, 12:12 mm, 15:15 mm, 18:18 mm, 22:22 mm] @show_if(knob_type=shaft_knob)
+// How Deep the Shaft Goes In (mm) [8:8 mm, 10:10 mm, 12:12 mm, 15:15 mm, 18:18 mm, 22:22 mm] @show_if(knob_type=shaft_knob)
 shaft_depth = 10;
 
-// Shaft Grip [plain:Plain Hole, crush_ribs:Crush Ribs — Snug Without a Spring Clip] @show_if(knob_type=shaft_knob)
+// How It Grips the Shaft [plain:Plain Hole, crush_ribs:Crush Ribs — Snug Without a Spring Clip] @show_if(knob_type=shaft_knob)
 shaft_hold = "plain";
 
 // Pointer Mark [line:Engraved Line on Top, notch:Notch in the Side, none:None] @show_if(knob_type=shaft_knob)
 shaft_pointer = "line";
 
-// Grip [ribs:Ribbed, smooth:Smooth] @show_if(knob_type=shaft_knob)
+// Knob Edge [ribs:Ribbed, smooth:Smooth] @show_if(knob_type=shaft_knob)
 shaft_grip = "ribs";
 
 // Shaft Fit (mm per Side) [0.00:0.00 mm (Press Fit), 0.05:0.05 mm (Snug), 0.10:0.10 mm (Standard), 0.15:0.15 mm (Loose)] @fit(snug) @show_if(knob_type=shaft_knob)
@@ -125,25 +125,25 @@ metric_spec = "M6";
 // Inch Bolt / Nut Size [#6-32:#6-32 (5/16" Hex), #8-32:#8-32 (11/32" Hex), #10-24:#10-24 (3/8" Hex), 1/4-20:1/4"-20 (7/16" Hex), 5/16-18:5/16"-18 (1/2" Hex), 3/8-16:3/8"-16 (9/16" Hex), 1/2-13:1/2"-13 (3/4" Hex)] @show_if(knob_type=star_knob|knurled_wheel|t_wing_knob|u_handle, unit_system=imperial)
 imperial_spec = "1/4-20";
 
-// Fastener Connection Style [hex_trap_top:Press-Fit Hex Nut / Bolt Head Trap on Top, hex_trap_bottom:Press-Fit Hex Trap on Bottom (Flush Top), printed_threads:Direct 3D-Printed Female Threads Inside Knob] @show_if(knob_type=star_knob|knurled_wheel|t_wing_knob)
+// How the Bolt or Nut Is Held [hex_trap_top:Press-Fit Hex Nut / Bolt Head Trap on Top, hex_trap_bottom:Press-Fit Hex Trap on Bottom (Flush Top), printed_threads:Direct 3D-Printed Female Threads Inside Knob] @show_if(knob_type=star_knob|knurled_wheel|t_wing_knob)
 insert_mode = "hex_trap_top";
 
-// Knob Outer Diameter / Handle Hole-to-Hole Span [25:25 mm (~1"), 32:32 mm (~1-1/4"), 40:40 mm (~1-1/2"), 50:50 mm (~2"), 65:65 mm (~2-1/2"), 80:80 mm (~3"), 100:100 mm (~4" Handle), 120:120 mm (~4-3/4" Handle)] @show_if(knob_type=star_knob|knurled_wheel|t_wing_knob|u_handle)
+// Knob Diameter, or Handle Hole Spacing (mm) [25:25 mm (~1"), 32:32 mm (~1-1/4"), 40:40 mm (~1-1/2"), 50:50 mm (~2"), 65:65 mm (~2-1/2"), 80:80 mm (~3"), 100:100 mm (~4" Handle), 120:120 mm (~4-3/4" Handle)] @show_if(knob_type=star_knob|knurled_wheel|t_wing_knob|u_handle)
 outer_size = 40;
 
-// Number of Star Lobes [3:3-Lobe Triangular Knob, 4:4-Lobe Cross Knob, 5:5-Lobe Star Knob, 6:6-Lobe Classic Star Knob, 8:8-Lobe Rosette Knob] @show_if(knob_type=star_knob)
+// Number of Lobes [3:3-Lobe Triangular Knob, 4:4-Lobe Cross Knob, 5:5-Lobe Star Knob, 6:6-Lobe Classic Star Knob, 8:8-Lobe Rosette Knob] @show_if(knob_type=star_knob)
 lobes = 5;
 
-// Neck / Standoff Collar Height [0:0 mm (No Collar), 4:4 mm, 8:8 mm (Standard Collar), 12:12 mm (Tall Standoff Collar), 18:18 mm] @show_if(knob_type=star_knob|knurled_wheel|t_wing_knob)
+// Collar Height Under the Grip (mm) [0:0 mm (No Collar), 4:4 mm, 8:8 mm (Standard Collar), 12:12 mm (Tall Standoff Collar), 18:18 mm] @show_if(knob_type=star_knob|knurled_wheel|t_wing_knob)
 collar_h = 8;
 
-// Grip Head Thickness [10:10 mm, 12:12 mm, 15:15 mm, 18:18 mm, 22:22 mm] @show_if(knob_type=star_knob|knurled_wheel|t_wing_knob|u_handle)
+// Grip Thickness (mm) [10:10 mm, 12:12 mm, 14:14 mm (Standard), 15:15 mm, 18:18 mm, 22:22 mm] @show_if(knob_type=star_knob|knurled_wheel|t_wing_knob|u_handle)
 grip_h = 14;
 
-// Panel Thickness for U-Handle Bolts (mm) [3:3 mm, 6:6 mm, 10:10 mm, 12:12 mm, 19:19 mm] @show_if(knob_type=u_handle)
+// Panel Thickness (mm) — Only Sets the Bolt Length in the Shopping List [3:3 mm, 6:6 mm, 10:10 mm, 12:12 mm, 19:19 mm] @show_if(knob_type=u_handle)
 panel_thickness = 6;
 
-// Hex Trap / Thread Fit Clearance [0.08:0.08 mm (Tight Press Fit), 0.14:0.14 mm (Standard Snug Fit), 0.20:0.20 mm (Easy Drop-In Fit)] @fit(snug) @show_if(knob_type=star_knob|knurled_wheel|t_wing_knob|u_handle)
+// Clearance Around the Nut or Bolt (mm) [0.08:0.08 mm (Tight Press Fit), 0.14:0.14 mm (Standard Snug Fit), 0.20:0.20 mm (Easy Drop-In Fit)] @fit(snug) @show_if(knob_type=star_knob|knurled_wheel|t_wing_knob|u_handle)
 printer_slop = 0.14;
 
 /* [8. Text on Top (Cabinet & Round Shaft Knobs)] */
@@ -504,7 +504,8 @@ if (SHOW_HANDLE) {
     else if (knob_type == "bar_pull") bar_pull();
     else if (knob_type == "cup_pull") cup_pull();
     else if (knob_type == "shaft_knob") shaft_knob();
-    else legacy_knob();
+    else if (knob_type == "u_handle") legacy_knob();
+    else up(total_h) rotate([180, 0, 0]) legacy_knob();   // grip on the bed, collar up: no overhang
 }
 if (SHOW_SCREWS && color_part != "Text")
     for (i = [0 : N_SCREWS - 1])

@@ -5,17 +5,17 @@
 // =====================================================================
 
 /* [1. Output & Render Mode] */
-// Which Part(s) to Render [both:Print Plate (Tray + Snap Lid + Bowtie Keys), tray:Slotted Duct Tray Only, lid:Snap-On Lid Only, key:Bowtie Splice Key Only, assembly:Assembled 3D Preview]
+// What to Print [both:Print Plate (Tray + Snap Lid + Bowtie Keys), tray:Slotted Duct Tray Only, lid:Snap-On Lid Only, key:Bowtie Splice Key Only, assembly:Assembled 3D Preview]
 part = "both";
 
 /* [2. Duct Dimensions] */
-// Duct Section Length (mm) [100:100 mm (~4"), 150:150 mm (~6"), 200:200 mm (~8"), 220:220 mm, 248:248 mm (Full Bed Run), 300:300 mm (~12")]
+// Length (mm) [100:100 mm (~4"), 150:150 mm (~6"), 200:200 mm (~8"), 220:220 mm, 248:248 mm (Full Bed Run), 300:300 mm (~12")]
 duct_length = 200;
 
-// Usable Inner Width (mm) [20:20 mm, 25:25 mm (1"), 30:30 mm (Default), 40:40 mm (1.5"), 50:50 mm (2"), 60:60 mm, 80:80 mm]
+// Inside Width (mm) [20:20 mm, 25:25 mm (1"), 30:30 mm (Default), 40:40 mm (1.5"), 50:50 mm (2"), 60:60 mm, 80:80 mm]
 inner_width = 30;
 
-// Usable Inner Height — Floor to Finger Tips (mm) [20:20 mm, 25:25 mm (1"), 30:30 mm (Default), 40:40 mm (1.5"), 50:50 mm (2"), 60:60 mm]
+// Inside Height — Floor to Finger Tips (mm) [20:20 mm, 25:25 mm (1"), 30:30 mm (Default), 40:40 mm (1.5"), 50:50 mm (2"), 60:60 mm]
 inner_height = 30;
 
 // Side Wall Thickness (mm) [1.6:1.6 mm, 2.0:2.0 mm (Standard), 2.4:2.4 mm (Heavy), 3.0:3.0 mm]
@@ -25,43 +25,43 @@ wall_thickness = 2;
 floor_thickness = 3;
 
 /* [3. End Styles & Bowtie Splicing] */
-// Left End (X = 0) Style [splice:Bowtie Splice Pocket (Chains to Next Duct!), wall:Closed End Cap Wall, open:Plain Open End]
+// Left End [splice:Bowtie Splice Pocket (Chains to Next Duct!), wall:Closed End Cap Wall, open:Plain Open End]
 left_end = "splice";
 
-// Right End (X = Length) Style [splice:Bowtie Splice Pocket (Chains to Next Duct!), wall:Closed End Cap Wall, open:Plain Open End]
+// Right End [splice:Bowtie Splice Pocket (Chains to Next Duct!), wall:Closed End Cap Wall, open:Plain Open End]
 right_end = "splice";
 
 /* [4. Side Fingers & Slots] */
-// Solid Finger Width (mm) [5:5 mm, 6:6 mm, 8:8 mm (Standard), 10:10 mm, 12:12 mm]
+// Finger Width (mm) [5:5 mm, 6:6 mm, 8:8 mm (Standard), 10:10 mm, 12:12 mm]
 finger_width = 8;
 
-// Cable Slot Gap Width (mm) [4:4 mm (Thin Wires), 6:6 mm (Standard), 8:8 mm (Cat6 / Thick Cords), 10:10 mm]
+// Gap Between Fingers — Where Cables Come Out (mm) [4:4 mm (Thin Wires), 6:6 mm (Standard), 8:8 mm (Cat6 / Thick Cords), 10:10 mm]
 gap_width = 6;
 
-// Solid Base Rail Height Below Slots (mm) [4:4 mm, 6:6 mm (Standard), 8:8 mm, 10:10 mm]
+// Solid Wall Below the Gaps (mm) [4:4 mm, 6:6 mm (Standard), 8:8 mm, 10:10 mm] @show_if(part=both|tray|assembly)
 base_rail_height = 6;
 
 /* [5. Mounting Holes & Zip-Tie Floor Anchors] */
-// Countersunk Floor Mounting Holes Along Length [0:0 (No Holes), 2:2 Holes, 3:3 Holes (Standard), 4:4 Holes, 5:5 Holes]
+// Screw Holes Along the Floor [0:0 (No Holes), 2:2 Holes, 3:3 Holes (Standard), 4:4 Holes, 5:5 Holes]
 mounting_hole_count = 3;
 
-// Mounting Hole Rows Across Width [1:1 Center Row, 2:2 Dual Side Rows]
+// Rows of Screw Holes Across the Floor [1:1 Center Row, 2:2 Dual Side Rows]
 mounting_hole_rows = 1;
 
-// Internal Zip-Tie / Ty-Wrap Floor Arches Along Length [0:0 (None), 2:2 Arches (Standard), 3:3 Arches, 4:4 Arches]
+// Zip-Tie Loops Along the Floor [0:0 (None), 2:2 Arches (Standard), 3:3 Arches, 4:4 Arches] @show_if(part=both|tray|assembly)
 anchor_count = 2;
 
-// Zip-Tie Arch Rows Across Width [1:1 Row, 2:2 Rows]
+// Rows of Zip-Tie Loops Across the Floor [1:1 Row, 2:2 Rows] @show_if(part=both|tray|assembly)
 anchor_rows = 1;
 
 /* [6. Hardware & Fit Clearance] */
-// Mounting Screw Nominal Diameter (mm) [3:3.0 mm (M3 / #4), 3.5:3.5 mm (#6), 4:4.0 mm (M4 / #8 — Standard), 5:5.0 mm (M5 / #10)]
+// Mounting Screw Size (mm) [3:3.0 mm (M3 / #4), 3.5:3.5 mm (#6), 4:4.0 mm (M4 / #8 — Standard), 5:5.0 mm (M5 / #10)]
 screw_diameter = 4;
 
-// Snap-On Lid Thickness (mm) [1.6:1.6 mm, 2.0:2.0 mm (Standard), 2.4:2.4 mm]
+// Lid Thickness (mm) [1.6:1.6 mm, 2.0:2.0 mm (Standard), 2.4:2.4 mm]
 lid_thickness = 2;
 
-// Snap Lid & Splice Key Clearance (mm) [0.08:0.08 mm (Tight), 0.10:0.10 mm (Standard), 0.15:0.15 mm (Easy Snap), 0.20:0.20 mm (Loose)] @fit(free)
+// Fit of the Lid and the Joining Keys (mm Clearance) [0.08:0.08 mm (Tight), 0.10:0.10 mm (Standard), 0.15:0.15 mm (Easy Snap), 0.20:0.20 mm (Loose)] @fit(free)
 fit_clearance = 0.1;
 
 /* [Hidden] */

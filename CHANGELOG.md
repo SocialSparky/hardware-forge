@@ -2,6 +2,38 @@
 
 All notable changes to **Hardware Forge** are documented in this file.
 
+## [v1.13.0] - Unreleased
+
+A review of every category: every style and every setting was rendered and measured.
+
+### Fixed
+- **Project box:** the lid now closes. Its lip ran into the four corner posts.
+- **Project box:** a Raspberry Pi now fits. The "Pi" sizes were too small, and the standoffs weren't under the board's holes.
+- **DIN-rail clip:** redesigned. It came out in loose pieces and couldn't snap onto a rail. It now hooks on, clicks in and has a release tab.
+- **Brackets:** *Holes per Arm* and *Hole Shape* now work on T-plates and 3-way corners. T-plates come out at the length you pick, holes no longer run into the ribs or each other, and the shopping list counts the screws right.
+- **Gears:** helical and herringbone gears can now be made as a **matching pair** (left- and right-hand). The drawing shows the real outside size and shaft spacing. Keyways use standard key sizes. You get a warning when the hole is too big for the gear.
+- **Boxes & Organizers:** lid text and icons shrink to fit the lid. The sample text was cut off at both ends of the default box, and icons landed off the lid.
+- **Drawer cabinet:** the wall-hanging slots were upside down. Drawers are slightly shorter when wall slots are on, so they clear the screw heads.
+- **Easier printing, no supports:** the drawer cabinet prints on its back, and star knobs, wing knobs, thumbwheels and set-screw wheels print the other way up.
+- **Threads that ignored the clearance setting:** round threaded standoffs, and the C-clamp with its one-piece screw.
+- **Ball joint:** the hex key no longer prints stuck to the socket.
+- **Part names in the slicer:** the two halves of the ball and the QR sign and its stand had each other's names.
+- **Settings that disappeared** when you typed your own size (hinge screw holes, V-belt pulleys) now stay.
+- **Desk edge mount:** says so when there is nothing to print, instead of failing.
+- **Menus:** entries with a comma in them were split in two, which added choices that did nothing.
+
+### Changed
+- **Clearer settings:** about 290 setting descriptions are rewritten in plain words, with units. Settings that don't affect the style you picked are now hidden. Saved presets and share links still work.
+- **The project box now starts at 98 × 69 mm inside** (fits a Raspberry Pi 3/4/5). It was 92 × 62.
+- **Cutaway view:** the slider now reaches across the whole part, whatever its size.
+- **The size of the part is also shown in inches.**
+
+### Added
+- **Works on a phone:** the 3D view sits on top with the settings below it.
+- **Drawings** for brackets, project boxes and the DIN-rail clip.
+- **Project box:** standoffs for the Raspberry Pi 3/4/5, Pi Zero or your own board's hole spacing.
+- The app's own tests now run on every pull request.
+
 ## [v1.12.1] - 2026-12-23
 
 ### Fixed

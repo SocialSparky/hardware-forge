@@ -1956,11 +1956,21 @@ function renderGear2D(card, vals) {
   var m = n("mod", 1.5), z = Math.round(n("teeth", 24)), z2 = gearPartnerTeeth, bl = n("backlash", 0.15);
   var shaft = n("shaft_diam", 5), bore = shaft + bl * 1.5, style = vals.bore_style || "d_flat";
   var hub = String(vals.add_hub) === "true", hubD = n("hub_diam", 16);
-  var pd = m * z, od = m * (z + 2), rd = m * (z - 2.5), pd2 = m * z2, od2 = m * (z2 + 2), cd = (pd + pd2) / 2;
+  // Helical teeth widen the gear, and gears with few teeth get their teeth shifted outward so they don't
+  // undercut (as BOSL2 does): both change the outside size and how far apart the shafts go.
+  var RAD = Math.PI / 180, pa = n("pressure_angle", 20) * RAD, gstyle = vals.gear_style || "spur";
+  var beta = gstyle === "spur" ? 0 : n("helix_angle", 25) * RAD, mt = m / Math.cos(beta), at = Math.atan(Math.tan(pa) / Math.cos(beta));
+  var minT = 2 / Math.pow(Math.sin(at), 2);
+  var shift = function(Z) { return Z > Math.floor(minT) ? 0 : (1 - Z / minT) / Math.cos(beta); };
+  var x1 = shift(z), x2 = shift(z2);
+  var pd = mt * z, od = pd + 2 * m * (1 + x1), rd = pd - 2 * m * (1.25 - x1), pd2 = mt * z2, od2 = pd2 + 2 * m * (1 + x2), rd2 = pd2 - 2 * m * (1.25 - x2);
+  var inv = function(a) { return Math.tan(a) - a; }, wantInv = inv(at) + 2 * (x1 + x2) * Math.tan(pa) / (z + z2), aw = at;
+  for (var it = 0; it < 30; it++) aw -= (inv(aw) - wantInv) / Math.max(1e-6, Math.pow(Math.tan(aw), 2));
+  var cd = (pd + pd2) / 2 * Math.cos(at) / Math.cos(aw);
   var SW = 380, SH = 190, totalW = od / 2 + cd + od2 / 2, sc = Math.min((SW - 30) / totalW, (SH - 40) / Math.max(od, od2));
   var cx = 15 + od / 2 * sc, cy = SH / 2 + 6, cx2 = cx + cd * sc;
   var gearPts = function(Z, ox, phase) {
-    var pts = [], ta = 2 * Math.PI / Z, rT = m * (Z + 2) / 2 * sc, rR = m * (Z - 2.5) / 2 * sc;
+    var pts = [], ta = 2 * Math.PI / Z, rT = (Z === z && ox === cx ? od : od2) / 2 * sc, rR = (Z === z && ox === cx ? rd : rd2) / 2 * sc;
     for (var i = 0; i < Z; i++) {
       var a = i * ta + phase;
       [[rR, -0.30], [rT, -0.12], [rT, 0.12], [rR, 0.30]].forEach(function(q) { pts.push([ox + q[0] * Math.cos(a + q[1] * ta), cy + q[0] * Math.sin(a + q[1] * ta)]); });
@@ -1979,7 +1989,14 @@ function renderGear2D(card, vals) {
     svg += '<path d="M' + (cx - xf).toFixed(2) + ',' + (cy - yf).toFixed(2) + ' A' + br.toFixed(2) + ',' + br.toFixed(2) + ' 0 1 0 ' + (cx + xf).toFixed(2) + ',' + (cy - yf).toFixed(2) + ' Z" fill="' + VIS.hole + '"/>';
   } else {
     svg += '<circle cx="' + cx.toFixed(1) + '" cy="' + cy + '" r="' + br.toFixed(2) + '" fill="' + VIS.hole + '"/>';
-    if (style === "keyway") svg += '<rect x="' + (cx - br * 0.35).toFixed(1) + '" y="' + (cy - br * 1.35).toFixed(1) + '" width="' + (br * 0.7).toFixed(1) + '" height="' + (br * 0.6).toFixed(1) + '" fill="' + VIS.hole + '"/>';
+    if (style === "keyway") {
+      // same key table as 02_gears.scad
+      var inch = [6.35, 9.525, 12.7].some(function(d) { return Math.abs(shaft - d) < 0.02; });
+      var key = inch ? (shaft < 8 ? [1.5875, 0.8] : shaft < 11 ? [2.38125, 1.2] : [3.175, 1.6]) : shaft < 6 ? [shaft * 0.3, shaft * 0.15] :
+        shaft <= 8 ? [2, 1] : shaft <= 10 ? [3, 1.4] : shaft <= 12 ? [4, 1.8] : [5, 2.3];
+      var kw = (key[0] + bl) * sc, kt = (shaft / 2 + key[1] + bl) * sc;
+      svg += '<rect x="' + (cx - kw / 2).toFixed(1) + '" y="' + (cy - kt).toFixed(1) + '" width="' + kw.toFixed(1) + '" height="' + kt.toFixed(1) + '" fill="' + VIS.hole + '"/>';
+    }
   }
   svg += VIS.dimH(cx - od / 2 * sc, cx + od / 2 * sc, 12, "Ø" + VIS.f1(od) + " outside", "#fcd34d");
   svg += VIS.dimH(cx, cx2, SH - 8, VIS.f1(cd) + " mm center to center", "#93c5fd");
@@ -1988,14 +2005,14 @@ function renderGear2D(card, vals) {
   var ratio = z / z2;
   var html = VIS.title("Gear — front view (to scale) with a meshing partner") + svg +
     VIS.info('Your gear: <strong>' + z + ' teeth</strong>, module ' + m + ' → pitch Ø ' + VIS.f1(pd) + ' (yellow dashes), outside Ø ' + VIS.f1(od) + ', root Ø ' + VIS.f1(rd) +
-      ' &nbsp;|&nbsp; Bore Ø' + VIS.f1(bore) + ' (' + shaft + ' shaft + fit) &nbsp;|&nbsp; Partner (gray): ' + z2 + ' teeth, same module → ratio <strong>' +
+      ' &nbsp;|&nbsp; Bore Ø' + VIS.f1(bore) + ' (' + shaft + ' shaft + fit) &nbsp;|&nbsp; Partner (gray): ' + z2 + ' teeth, same module' + (gstyle === "spur" ? "" : ' and angle, <strong>' + (vals.helix_hand === "right" ? "left" : "right") + '-hand</strong>') + ' → ratio <strong>' +
       (ratio >= 1 ? VIS.f1(ratio) + ' : 1' : '1 : ' + VIS.f1(1 / ratio)) + '</strong>, mount the shafts <strong>' + VIS.f1(cd) + ' mm</strong> apart.');
   html += VIS.slider("Teeth", "teeth", 8, 100, 1, z, "#cbd5e1");
   html += VIS.slider("Module (tooth size)", "mod", 0.5, 3, 0.05, m, "#cbd5e1");
   html += VIS.slider("Thickness (mm)", "thickness", 3, 25, 1, n("thickness", 8), "#cbd5e1");
   html += VIS.slider("Shaft Ø (mm)", "shaft_diam", 2, 12, 0.5, shaft, "#cbd5e1");
   html += '<div style="display:flex; align-items:center; gap:6px; margin-bottom:3px;"><span style="font-size:0.72rem; color:#94a3b8; width:125px;">Partner teeth: <strong>' + z2 + '</strong></span><input type="range" min="6" max="100" step="1" value="' + z2 + '" style="flex:1; accent-color:#94a3b8;" oninput="setGearPartner(this.value)"></div>';
-  if (z < 12) html += VIS.warn(["Under 12 teeth, printed spur gears undercut and wear quickly. 12+ teeth (or a bigger module) runs smoother."]);
+  if (z < 12) html += VIS.warn(["Gears under 12 teeth have thin roots and wear quickly when printed. 12+ teeth (or a bigger module) runs smoother."]);
   card.innerHTML = html;
 }
 
@@ -3593,15 +3610,75 @@ function renderClamp2D(card, vals) {
 
 function renderBracket2D(card, vals) {
   card.style.display = "block";
-  var L1 = parseFloat(vals.arm_x) || 50;
-  var L2 = parseFloat(vals.arm_y) || 50;
-  var W  = parseFloat(vals.width) || 25;
-  card.innerHTML = '<div style="margin-bottom:6px;"><strong style="color:#60a5fa;">📐 2D Bracket Schematic (' + L1 + '×' + L2 + '×' + W + ' mm)</strong></div>' +
-    '<div style="display:flex; gap:6px;">' +
-    '<div style="flex:1;"><span style="font-size:0.7rem; color:#93c5fd;">Arm 1: <strong>' + L1 + 'mm</strong></span><input type="range" min="20" max="140" step="1" value="' + L1 + '" style="width:100%; accent-color:#3b82f6;" oninput="setParamFromVisual(\'arm_x\', this.value)"></div>' +
-    '<div style="flex:1;"><span style="font-size:0.7rem; color:#6ee7b7;">Arm 2: <strong>' + L2 + 'mm</strong></span><input type="range" min="20" max="140" step="1" value="' + L2 + '" style="width:100%; accent-color:#10b981;" oninput="setParamFromVisual(\'arm_y\', this.value)"></div>' +
-    '<div style="flex:1;"><span style="font-size:0.7rem; color:#fcd34d;">Width: <strong>' + W + 'mm</strong></span><input type="range" min="12" max="70" step="1" value="' + W + '" style="width:100%; accent-color:#f59e0b;" oninput="setParamFromVisual(\'width\', this.value)"></div>' +
-    '</div>';
+  var n = function(k, d) { return VIS.num(vals, k, d); };
+  var type = vals.bracket_type || "l_ribbed", L1 = Math.max(15, n("arm_x", 50)), L2 = Math.max(15, n("arm_y", 50)), W = Math.max(10, n("width", 25)), T = Math.max(2, n("thick", 4));
+  var HD = n("hole_diam", 5.2), per = Math.round(n("holes_per_arm", 2)), slot = vals.hole_shape === "slotted" ? HD * 1.8 : 0, csk = HD * 1.95;
+  var ribs = type === "l_ribbed" ? (vals.gusset_style || "both") : "none", RT = Math.max(2.8, T * 0.75);
+  // hole centers along one arm [distance, sideways], the same rule as arm_holes() in 08_brackets_joinery.scad
+  var holes = function(from, to) {
+    var us = Math.max(8, to - from - 6), fs = per === 1 ? [0.55] : per === 2 ? [0.30, 0.75] : per === 3 ? [0.22, 0.52, 0.82] : [0.32, 0.76], out = [];
+    var pair = Math.min(W * 0.24, Math.max(0, W / 2 - (ribs === "both" ? RT : 0) - csk / 2 - 0.3)), ry = (W / 2 + RT / 2) / 2;
+    fs.forEach(function(f, i) {
+      (ribs === "center" ? (per === 4 ? [-ry, ry] : [i % 2 ? ry : -ry]) : per === 4 ? [-pair, pair] : [0]).forEach(function(y) { out.push([from + us * f, y]); });
+    });
+    return out;
+  };
+  var SW = 380, SH = 190, svg = VIS.svgOpen(SW, SH), title, sc, ox, oy;
+  var hole = function(x, y, alongY) {      // screen position of the hole center
+    var w = (HD + (alongY ? 0 : slot)) * sc, h = (HD + (alongY ? slot : 0)) * sc, W2 = w + (csk - HD) * sc, H2 = h + (csk - HD) * sc;
+    var rr = function(ww, hh, fill) { return '<rect x="' + (x - ww / 2).toFixed(1) + '" y="' + (y - hh / 2).toFixed(1) + '" width="' + ww.toFixed(1) + '" height="' + hh.toFixed(1) + '" rx="' + (Math.min(ww, hh) / 2).toFixed(1) + '" fill="' + fill + '"/>'; };
+    return rr(W2, H2, "#475569") + rr(w, h, VIS.hole);
+  };
+  var rect = function(x, y, w, h, fill) { return '<rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + h.toFixed(1) + '" rx="2" fill="' + fill + '"/>'; };
+  if (type === "l_ribbed" || type === "extrusion_gusset") {
+    // left: from the side. right: looking straight at arm 1.
+    title = type === "l_ribbed" ? "L-bracket — side view, and arm 1 from above" : "Extrusion gusset — side view, and the face against profile 1";
+    sc = Math.min((SW - 115) / (2 * L1), (SH - 45) / Math.max(L2, W)); ox = 45; oy = SH - 22;
+    if (type === "extrusion_gusset") svg += VIS.poly([[ox, oy], [ox + L1 * sc, oy], [ox + L1 * sc, oy - T * sc], [ox + T * sc, oy - L2 * sc], [ox, oy - L2 * sc]], VIS.body);
+    else {
+      if (ribs !== "none") svg += VIS.poly([[ox + T * sc, oy - T * sc], [ox + (L1 - 2) * sc, oy - T * sc], [ox + T * sc, oy - (L2 - 2) * sc]], "#475569");
+      svg += rect(ox, oy - T * sc, L1 * sc, T * sc, VIS.body) + rect(ox, oy - L2 * sc, T * sc, L2 * sc, VIS.body);
+    }
+    var bx = ox + L1 * sc + 35, by = oy - W / 2 * sc;
+    svg += rect(bx, oy - W * sc, L1 * sc, W * sc, VIS.body);
+    if (type === "extrusion_gusset") { svg += rect(bx + L1 * 0.2 * sc, by - (W >= 35 ? 3.9 : 2.9) * sc, L1 * 0.6 * sc, (W >= 35 ? 7.8 : 5.8) * sc, VIS.body2); per = 1; slot = 0; csk = HD; svg += hole(bx + L1 * 0.55 * sc, by); }
+    else {
+      svg += rect(bx, oy - W * sc, T * sc, W * sc, VIS.body2);
+      (ribs === "both" ? [-W / 2 + RT / 2, W / 2 - RT / 2] : ribs === "center" ? [0] : []).forEach(function(y) { svg += rect(bx, by - (y + RT / 2) * sc, (L1 - 2) * sc, RT * sc, VIS.body2); });
+      holes(T, L1).forEach(function(h) { svg += hole(bx + h[0] * sc, by - h[1] * sc); });
+    }
+    svg += VIS.dimH(ox, ox + L1 * sc, SH - 9, VIS.f1(L1) + " mm", "#93c5fd") + VIS.dimV(ox - 10, oy - L2 * sc, oy, VIS.f1(L2), "#6ee7b7", "left") + VIS.dimV(bx + L1 * sc + 8, oy - W * sc, oy, VIS.f1(W), "#fcd34d");
+  } else {
+    var isT = type === "t_plate", x0 = isT ? -L1 : 0, y0 = isT ? -W / 2 : 0, y1 = isT ? W / 2 + L2 : (type === "corner_3way" ? L1 : L2);
+    title = isT ? "T-plate — from above" : type === "corner_3way" ? "3-way corner — floor plate from above" : "Flat L-bracket — from above";
+    sc = Math.min((SW - 90) / (L1 - x0), (SH - 45) / (y1 - y0)); ox = (SW - (L1 - x0) * sc) / 2 - x0 * sc; oy = SH - 24 + y0 * sc;
+    var P = function(x, y, w, h, f) { return rect(ox + x * sc, oy - (y + h) * sc, w * sc, h * sc, f); };
+    if (isT) {
+      svg += P(-L1, -W / 2, 2 * L1, W, VIS.body) + P(-W / 2, 0, W, W / 2 + L2, VIS.body);
+      holes(W / 2, L1).forEach(function(h) { svg += hole(ox + h[0] * sc, oy - h[1] * sc) + hole(ox - h[0] * sc, oy - h[1] * sc); });
+      holes(W / 2, W / 2 + L2).forEach(function(h) { svg += hole(ox + h[1] * sc, oy - h[0] * sc, true); });
+    } else {
+      svg += P(0, 0, L1, W, VIS.body) + P(0, 0, W, y1, VIS.body);
+      if (type === "corner_3way") svg += P(0, 0, T, W, VIS.body2) + P(0, 0, W, T, VIS.body2);
+      var f1 = Math.min(W, L1 * 0.4), f2 = type === "corner_3way" ? f1 : Math.min(W, L2 * 0.4);
+      holes(f1, L1).forEach(function(h) { svg += hole(ox + h[0] * sc, oy - (W / 2 + h[1]) * sc); });
+      holes(f2, y1).forEach(function(h) { svg += hole(ox + (W / 2 + h[1]) * sc, oy - h[0] * sc, true); });
+    }
+    var style = vals.inside_corner_style || "triangled", web = Math.min(n("corner_web_size", 10), Math.min(L1, L2) - W * 0.6);
+    if (type !== "corner_3way" && style !== "squared" && web > 0) (isT ? [-1, 1] : [1]).forEach(function(sd) {
+      var cx = isT ? sd * W / 2 : W, cy = isT ? W / 2 : W;
+      svg += '<path d="M' + (ox + cx * sc).toFixed(1) + ',' + (oy - cy * sc).toFixed(1) + ' L' + (ox + (cx + sd * web) * sc).toFixed(1) + ',' + (oy - cy * sc).toFixed(1) +
+        (style === "rounded" ? ' A' + (web * sc).toFixed(1) + ',' + (web * sc).toFixed(1) + ' 0 0 ' + (sd > 0 ? 1 : 0) + ' ' : ' L') + (ox + cx * sc).toFixed(1) + ',' + (oy - (cy + web) * sc).toFixed(1) + ' Z" fill="' + VIS.body + '"/>';
+    });
+    svg += VIS.dimH(ox + x0 * sc, ox + L1 * sc, SH - 9, VIS.f1(L1 - x0) + " mm", "#93c5fd") + VIS.dimV(ox + x0 * sc - 10, oy - y1 * sc, oy - y0 * sc, VIS.f1(y1 - y0), "#6ee7b7", "left") +
+      VIS.dimV(ox + L1 * sc + 8, oy - (y0 + W) * sc, oy - y0 * sc, VIS.f1(W), "#fcd34d");
+  }
+  svg += '</svg>';
+  var arms = type === "t_plate" ? 3 : type === "corner_3way" ? 4 : 2;
+  card.innerHTML = VIS.title(title) + svg +
+    VIS.info(type === "extrusion_gusset" ? "One bolt per side. The raised strips sit in the profile's slots and keep the joint square." :
+      arms * per + (slot ? " slots" : " screw holes") + ", Ø" + VIS.f1(HD) + " mm: " + per + " on each of " + arms + (type === "corner_3way" ? " faces (two on the floor, two up the post, " + VIS.f1(L2) + " mm tall)." : " arms.")) +
+    VIS.slider(type === "t_plate" ? "Each side (mm)" : "Arm 1 (mm)", "arm_x", 20, 140, 1, L1, "#93c5fd") + VIS.slider(type === "t_plate" ? "Stem (mm)" : type === "corner_3way" ? "Post height (mm)" : "Arm 2 (mm)", "arm_y", 20, 140, 1, L2, "#6ee7b7") + VIS.slider("Width (mm)", "width", 12, 70, 1, W, "#fcd34d");
 }
 
 function renderKnob2D(card, vals) {
@@ -3782,15 +3859,47 @@ function renderKnob2D(card, vals) {
 
 function renderEnclosure2D(card, vals) {
   card.style.display = "block";
-  var IX = parseFloat(vals.inner_x) || 92;
-  var IY = parseFloat(vals.inner_y) || 62;
-  var IZ = parseFloat(vals.inner_z) || 30;
-  card.innerHTML = '<div style="margin-bottom:5px; color:#60a5fa;"><strong>📐 2D Enclosure Floorplan (' + IX + ' × ' + IY + ' × ' + IZ + ' mm)</strong></div>' +
-    '<div style="display:flex; gap:6px;">' +
-    '<div style="flex:1;"><span style="font-size:0.7rem; color:#93c5fd;">Inner X: <strong>' + IX + 'mm</strong></span><input type="range" min="35" max="180" step="1" value="' + IX + '" style="width:100%; accent-color:#3b82f6;" oninput="setParamFromVisual(\'inner_x\', this.value)"></div>' +
-    '<div style="flex:1;"><span style="font-size:0.7rem; color:#6ee7b7;">Inner Y: <strong>' + IY + 'mm</strong></span><input type="range" min="25" max="140" step="1" value="' + IY + '" style="width:100%; accent-color:#10b981;" oninput="setParamFromVisual(\'inner_y\', this.value)"></div>' +
-    '<div style="flex:1;"><span style="font-size:0.7rem; color:#fcd34d;">Height Z: <strong>' + IZ + 'mm</strong></span><input type="range" min="15" max="80" step="1" value="' + IZ + '" style="width:100%; accent-color:#f59e0b;" oninput="setParamFromVisual(\'inner_z\', this.value)"></div>' +
-    '</div>';
+  var n = function(k, d) { return VIS.num(vals, k, d); };
+  var SW = 380, SH = 200, svg = VIS.svgOpen(SW, SH), sc;
+  var rect = function(x, y, w, h, fill, extra) { return '<rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + h.toFixed(1) + '" fill="' + fill + '"' + (extra || "") + '/>'; };
+  var circ = function(x, y, r, fill) { return '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + r.toFixed(1) + '" fill="' + fill + '"/>'; };
+  if (vals.enclosure_type === "din_clip") {
+    // the clip from the side, on its rail (same numbers as 10_enclosures_plates.scad)
+    var span = n("din_hole_span", 25), w = n("din_width", 18), end = Math.max(22, span + 0.5); sc = (SW - 40) / (end + 26); SH = 200;
+    var X = function(x) { return 20 + (x + 25) * sc; }, Y = function(y) { return 150 - y * sc; };
+    var pg = function(pts, f) { return VIS.poly(pts.map(function(p) { return [X(p[0]), Y(p[1])]; }), f); };
+    svg += rect(X(-25), Y(0), (end + 26) * sc, 14, "#334155") + VIS.text(X(0), Y(0) + 11, "your device", "#cbd5e1", "middle", 9);
+    svg += pg([[-8, 0], [end, 0], [end, 8], [-17, 8], [-17, 5], [-8, 5]], VIS.body) + pg([[17.8, 7], [22, 7], [22, 12], [17, 12], [15.2, 9.6], [17.8, 9.6]], VIS.body);
+    svg += pg([[-8, 1.2], [-20.2, 1.2], [-20.2, 11], [-24, 11], [-24, 13], [-18.4, 13], [-16, 9.6], [-18, 9.6], [-18, 3.2], [-8, 3.2]], "#7c8ba1");
+    svg += pg([[-17.5, 8.1], [-12.5, 8.1], [-12.5, 14.6], [12.5, 14.6], [12.5, 8.1], [17.5, 8.1], [17.5, 9.1], [13.5, 9.1], [13.5, 15.6], [-13.5, 15.6], [-13.5, 9.1], [-17.5, 9.1]], "#fbbf24");
+    [-4.5, -4.5 + span].forEach(function(hx) { svg += rect(X(hx - 1.35), Y(7), 2.7 * sc, 7 * sc, VIS.hole); });
+    svg += VIS.text(X(0), Y(16.5), "35 mm DIN rail", "#fcd34d") + VIS.text(X(-24), Y(14.5), "pull to release", "#93c5fd", "start", 9) + VIS.dimH(X(-4.5), X(-4.5 + span), SH - 14, VIS.f1(span) + " mm between screws", "#93c5fd") + '</svg>';
+    card.innerHTML = VIS.title("DIN rail clip — from the side") + svg + VIS.info("Hook the right end on the rail, then push the left end on until it clicks. Two M3 screws go through your device into the clip.") + VIS.slider("Clip width (mm)", "din_width", 12, 50, 1, w, "#fcd34d");
+    return;
+  }
+  var IX = Math.max(30, n("inner_x", 98)), IY = Math.max(25, n("inner_y", 69)), IZ = Math.max(15, n("inner_z", 30)), T = Math.max(1.6, n("wall_t", 2.4));
+  var ears = String(vals.mounting_ears) !== "false", cab = n("cable_hole_d", 10), stand = String(vals.pcb_standoffs) !== "false", pat = vals.pcb_pattern || "auto";
+  if (pat === "auto") pat = IX === 98 && IY === 69 ? "pi" : IX === 78 && IY === 43 ? "pi_zero" : "corners";
+  var pcb = pat === "pi" ? [58, 49, -10] : pat === "pi_zero" ? [58, 23, 0] : pat === "custom" ? [n("pcb_span_x", 50), n("pcb_span_y", 30), 0] : [IX - 24, IY - 16, 0];
+  var board = pat === "pi" ? [85, 56] : pat === "pi_zero" ? [65, 30] : null;
+  var OX = IX + 2 * T, OY = IY + 2 * T, full = OX + (ears ? 22 : 0);
+  sc = Math.min((SW - 70) / full, (SH - 45) / OY);
+  var cx = SW / 2 + 10, cy = 16 + OY * sc / 2;
+  if (ears) { svg += rect(cx - full / 2 * sc, cy - 8 * sc, full * sc, 16 * sc, VIS.body, ' rx="4"'); [-1, 1].forEach(function(s) { svg += circ(cx + s * (OX / 2 + 6) * sc, cy, 2.1 * sc, VIS.hole); }); }
+  svg += rect(cx - OX / 2 * sc, cy - OY / 2 * sc, OX * sc, OY * sc, VIS.body2, ' rx="' + (4 * sc).toFixed(1) + '"') + rect(cx - IX / 2 * sc, cy - IY / 2 * sc, IX * sc, IY * sc, "#1e293b", ' rx="' + (2 * sc).toFixed(1) + '"');
+  if (cab > 0) svg += rect(cx - OX / 2 * sc - 1, cy - cab / 2 * sc, T * sc + 2, cab * sc, "#1e293b");
+  if (stand && board) svg += rect(cx - board[0] / 2 * sc, cy - board[1] / 2 * sc, board[0] * sc, board[1] * sc, "rgba(16,185,129,0.25)", ' rx="3" stroke="#10b981" stroke-dasharray="4,3"') + VIS.text(cx, cy + 3, pat === "pi" ? "Raspberry Pi 3 / 4 / 5" : "Raspberry Pi Zero", "#6ee7b7");
+  [-1, 1].forEach(function(a) { [-1, 1].forEach(function(b) {
+    var px = cx + a * (IX / 2 - 3.5) * sc, py = cy + b * (IY / 2 - 3.5) * sc; svg += circ(px, py, 3.75 * sc, VIS.body2) + circ(px, py, 1.35 * sc, VIS.hole);
+    if (stand) { px = cx + (pcb[2] + a * pcb[0] / 2) * sc; py = cy + b * pcb[1] / 2 * sc; svg += circ(px, py, 3.1 * sc, "#fbbf24") + circ(px, py, (pat === "pi" || pat === "pi_zero" ? 1.05 : 1.25) * sc, VIS.hole); }
+  }); });
+  svg += VIS.dimH(cx - IX / 2 * sc, cx + IX / 2 * sc, SH - 9, VIS.f1(IX) + " mm inside", "#93c5fd") + VIS.dimV(cx - full / 2 * sc - 10, cy - IY / 2 * sc, cy + IY / 2 * sc, VIS.f1(IY), "#6ee7b7", "left") + '</svg>';
+  var warn = [];
+  if (board && stand && Math.min(IX - board[0], IY - board[1]) < 12) warn.push("The board hits the corner posts. Make the box at least " + (board[0] + 12) + " × " + (board[1] + 12) + " mm inside.");
+  if (cab > IZ - 4) warn.push("The cable hole is too big for this box height.");
+  card.innerHTML = VIS.title("Project box — from above, lid off") + svg +
+    VIS.info("Outside " + VIS.f1(full) + " × " + VIS.f1(OY) + " × " + VIS.f1(IZ + 2 * T) + " mm with the lid. Gray posts: lid screws." + (stand ? " Yellow: board standoffs, " + VIS.f1(pcb[0]) + " × " + VIS.f1(pcb[1]) + " mm apart." : "")) + VIS.warn(warn) +
+    VIS.slider("Inside length (mm)", "inner_x", 35, 180, 1, IX, "#93c5fd") + VIS.slider("Inside width (mm)", "inner_y", 25, 140, 1, IY, "#6ee7b7") + VIS.slider("Inside height (mm)", "inner_z", 15, 80, 1, IZ, "#fcd34d");
 }
 
 function renderGauge2D(card, vals) {

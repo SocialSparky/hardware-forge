@@ -59,7 +59,7 @@ panel_overlap = 6;
 // Clearance in the Slot, per Side (mm) [0.1:0.10 mm (Tight), 0.15:0.15 mm (Standard), 0.2:0.20 mm, 0.3:0.30 mm (Loose)] @fit(free)
 slot_clearance = 0.15;
 
-// Metal Nut Pocket Fit (Added to the Nut Size, mm) [0:0.00 mm (Press Fit), 0.1:0.10 mm (Standard), 0.2:0.20 mm (Easy)] @fit(snug,2)
+// Metal Nut Pocket Fit (Added to the Nut Size, mm) [0:0.00 mm (Press Fit), 0.1:0.10 mm (Standard), 0.2:0.20 mm (Easy)] @fit(snug,2) @show_if(accessory=t_nut_slide|t_nut_twist, tnut_hold=nut)
 nut_pocket_fit = 0.1;
 
 // Slot Opening Override in mm (0 = Standard for the Profile; Measure Yours if Parts Don't Fit)

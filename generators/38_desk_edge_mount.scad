@@ -112,7 +112,7 @@ plug_screw_head = 8;
 parts = "all";
 
 /* [6. Fit] */
-// Wedge Slide Clearance (mm per Side) — in Its Dovetail Track [0.15:0.15 mm (Snug), 0.25:0.25 mm (Default), 0.35:0.35 mm (Free)] @fit(free)
+// Wedge Slide Clearance (mm per Side) — in Its Dovetail Track [0.15:0.15 mm (Snug), 0.25:0.25 mm (Default), 0.35:0.35 mm (Free)] @fit(free) @show_if(clamp_lock=wedge)
 slide_clear = 0.25;
 
 // Swivel Plug in Its Hole (mm, on the Diameter) — How Freely the Device Turns [0.2:0.2 mm (Firm), 0.4:0.4 mm (Default), 0.6:0.6 mm (Free)] @fit(free)
@@ -446,8 +446,10 @@ show_clamp = parts == "all" || parts == "clamp";
 show_lock  = parts == "all" || parts == "lock";
 show_plug  = PRINT_PLUG && (parts == "all" || parts == "plug");
 CL_W = max(BASE_L, REACH) - CL_X0 + 1;
+if (!show_clamp && !show_lock && !show_plug)
+    echo(str("[SPEC] WARNING: there is nothing to print: ", PLUG ? "you chose to reuse the original swivel plug, but only the plug is selected. Set Swivel Plug to print a new one, or print" : "this mount has no swivel plug. Print", " all the parts."));
 PART_LIST = [if (show_clamp) "Clamp", if (show_lock) (WEDGE ? "Wedge" : "Bolt_Pad"), if (show_plug) "Swivel_Plug"];
-echo(str("[PARTS] ", PART_LIST[0], len(PART_LIST) > 1 ? str(",", PART_LIST[1]) : "", len(PART_LIST) > 2 ? str(",", PART_LIST[2]) : ""));
+if (len(PART_LIST) > 0) echo(str("[PARTS] ", PART_LIST[0], len(PART_LIST) > 1 ? str(",", PART_LIST[1]) : "", len(PART_LIST) > 2 ? str(",", PART_LIST[2]) : ""));
 
 // ---------------------------------------------------------------------
 // In-use assembly (check mode only: _asm names one piece)

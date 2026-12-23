@@ -46,16 +46,16 @@ hub_len = 16;
 join = "bolts";
 
 /* [4. Drive Calculator (Optional — Speed & Belt Length)] */
-// This Pulley Is On the [motor:Motor (Driver), driven:Driven Machine]
+// This Pulley Is On the [motor:Motor (Driver), driven:Driven Machine] @show_if(other_od=!0)
 on = "motor";
 
-// Motor Speed (RPM) [1140:1140 (6-Pole), 1725:1725 (4-Pole — Most Common), 3450:3450 (2-Pole), 1450:1450 (50 Hz 4-Pole), 2900:2900 (50 Hz 2-Pole)]
+// Motor Speed (RPM) [1140:1140 (6-Pole), 1725:1725 (4-Pole — Most Common), 3450:3450 (2-Pole), 1450:1450 (50 Hz 4-Pole), 2900:2900 (50 Hz 2-Pole)] @show_if(other_od=!0)
 motor_rpm = 1725;
 
-// Other Pulley's Outside Diameter (mm, 0 = Skip) [0:Skip, 50.8:2", 63.5:2-1/2", 76.2:3", 101.6:4", 127:5", 152.4:6", 203.2:8", 254:10", 304.8:12"]
+// Other Pulley's Outside Diameter (mm, 0 = Skip) — Works Out the Speed and Belt Length [0:Skip, 50.8:2", 63.5:2-1/2", 76.2:3", 101.6:4", 127:5", 152.4:6", 203.2:8", 254:10", 304.8:12"]
 other_od = 0;
 
-// Center Distance Between Shafts (mm) [150:150 mm, 200:200 mm, 250:250 mm, 300:300 mm (~12"), 400:400 mm, 500:500 mm] @show_if(other_od=50.8|63.5|76.2|101.6|127|152.4|203.2|254|304.8)
+// Center Distance Between Shafts (mm) [150:150 mm, 200:200 mm, 250:250 mm, 300:300 mm (~12"), 400:400 mm, 500:500 mm] @show_if(other_od=!0)
 center_dist = 300;
 
 /* [Hidden] */

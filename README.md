@@ -38,7 +38,7 @@ It runs entirely offline in Docker. OpenSCAD (with the BOSL2 library) builds the
 
 **Brackets, Clamps & Mounts**
 - **Brackets & Joinery** and **Gusset L-Brackets.**
-- **Clamps & Mounts:** hose and tube clamps, C-clamps, P-clips, pillow blocks and conduit clips.
+- **Clamps & Mounts:** hose and tube clamps, C-clamps, P-clips, split tube blocks and conduit clips.
 - **Desk Anti-Wobble Wall Brace:** a clamp-on wheel that rolls on the wall behind a standing desk, sized to your desk and wall gap, with a tap-in wedge or a big printed thumb bolt.
 - **Desk Edge Mount:** clamps onto the edge of a desk to hold anything that mounts by a swivel plug (clip-on fans, lamps, lights…), a camera or gadget on a 1/4"-20 (or metric) bolt, or anything on a two-hole plate. The plate sits over the desk or out past the edge, and a short lower jaw reaches only as far as the frame rail allows, locked by a self-locking sliding wedge (no hardware) or a printed thumb bolt.
 - **Aluminum Extrusion Accessories:** for 2020, 3030 and 4040.
@@ -59,7 +59,7 @@ It runs entirely offline in Docker. OpenSCAD (with the BOSL2 library) builds the
 
 **Electrical, Cable & Enclosures**
 - **Cable Management:** straps and clips sized to the actual cable (Romex 14/2–10/3, Cat5e/6/6A, coax, cords, MC), cable combs, zip-tie mounts, J-hooks, under-desk trays, raceway and wire markers.
-- **Enclosures & Plates:** vented project boxes and DIN-rail clips.
+- **Enclosures & Plates:** vented project boxes (with sizes and standoffs for the Raspberry Pi 3/4/5 and Zero) and DIN-rail clips.
 - **Slotted Cable Duct**, **Desk Cable Grommets** and **Fan Louver Grills.**
 
 **Labels, Gauges & Jigs**

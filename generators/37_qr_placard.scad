@@ -190,7 +190,7 @@ if (mount == "stand" && color_part != "Text") translate([0, -(H / 2 + STAND_D / 
 
 TWO_COLOR = hf_two_color(STYLE, true);
 if (TWO_COLOR) echo("[COLORS] Base,Text");
-echo(str("[PARTS] ", mount == "stand" ? "Stand,Placard" : "Placard"));
+echo(str("[PARTS] ", mount == "stand" ? "Placard,Stand" : "Placard"));
 // what the spec line shows: the Wi-Fi password is masked
 SHOWN = content == "wifi" ? str("Wi-Fi \"", wifi_ssid, "\", ", wifi_security == "nopass" ? "open" : str(wifi_security, ", password ", len(wifi_password), " characters"), wifi_hidden == "yes" ? ", hidden" : "") : PAYLOAD;
 PREVIEW = len(SHOWN) > 60 ? str(substr(SHOWN, 0, 57), "...") : SHOWN;

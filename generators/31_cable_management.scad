@@ -36,7 +36,7 @@ mount = "screws";
 // Screw Tabs [1:One Side, 2:Both Sides (Default)] @show_if(item=strap|snap|multi)
 tabs = 2;
 
-// Screw Size [3.5:#6 / M3.5, 4:#8 / M4 (Default), 5:#10 / M5]
+// Screw Size [3.5:#6 / M3.5, 4:#8 / M4 (Default), 5:#10 / M5] @show_if(item=strap|snap|multi|tie_mount|j_hook|desk_tray|raceway)
 screw_d = 4;
 
 /* [3. Comb] */

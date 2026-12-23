@@ -30,7 +30,7 @@ arca_len = 60;
 // Camera Screw [slot:Adjustable Slot (Slide to Balance), hole:Single Centered Hole] @show_if(part=arca_plate)
 arca_screw = "slot";
 
-// Rubber Pad: the plate prints camera-face down, so the top is flat — stick on a thin rubber / cork sheet [0:None, 1:Add It to the Shopping List] @show_if(part=arca_plate)
+// Rubber Pad on Top (mm) — the Plate Prints Camera-Side Down; Stick On a Thin Rubber or Cork Sheet [0:None, 1:Add It to the Shopping List] @show_if(part=arca_plate)
 arca_pad = 1;
 
 /* [5. Lens Cap] */

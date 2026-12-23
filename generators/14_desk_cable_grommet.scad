@@ -5,61 +5,61 @@
 // =============================================================================
 
 /* [1. Layout & What to Render] */
-// What to Show / Export [plate:Print Plate (All Parts Flat on Bed — Support-Free!), assembled:Assembled 3D Preview, ring:Outer Desk Ring Only, cap:Cable Insert Cap Only, retainer:Under-Desk Retainer Ring Only]
+// What to Print [plate:Print Plate (All Parts Flat on Bed — Support-Free!), assembled:Assembled 3D Preview, ring:Outer Desk Ring Only, cap:Cable Insert Cap Only, retainer:Under-Desk Retainer Ring Only]
 show = "plate";
 
-// Cable Pass-Through Cap Style [hole:Round Center Cable Hole, slot:Single Open Slot to Edge, comb:Multi-Finger Cable Comb, solid:Solid Blank Cover (No Hole)]
+// Cap Style — How the Cables Come Through [hole:Round Center Cable Hole, slot:Single Open Slot to Edge, comb:Multi-Finger Cable Comb, solid:Solid Blank Cover (No Hole)]
 cap_style = "hole";
 
-// Bottom Retaining Ring Style [none:None (Flange + Friction Fit Only), press:Press-Fit Retainer Ring with 4 Flex Fins]
+// Ring Under the Desk to Hold It In [none:None (Flange + Friction Fit Only), press:Press-Fit Retainer Ring with 4 Flex Fins]
 retainer_style = "none";
 
 /* [2. Desk Hole & Fit Dimensions] */
-// Diameter of Hole Cut in Desk (mm) [35:35 mm (~1-3/8"), 45:45 mm (~1-3/4"), 50:50 mm (~2"), 60:60 mm (Standard 2-3/8" Desk Hole), 75:75 mm (~3"), 80:80 mm (~3-1/8"), 100:100 mm (~4")]
+// Diameter of the Hole in the Desk (mm) [35:35 mm (~1-3/8"), 45:45 mm (~1-3/4"), 50:50 mm (~2"), 60:60 mm (Standard 2-3/8" Desk Hole), 75:75 mm (~3"), 80:80 mm (~3-1/8"), 100:100 mm (~4")]
 hole_d = 60;
 
-// Desk Thickness at Hole (mm) [12:12 mm (~1/2"), 16:16 mm (~5/8"), 19:19 mm (3/4" Plywood/MDF), 25:25 mm (1" Standard Desktop), 30:30 mm (1-1/4"), 38:38 mm (1-1/2" Butcher Block)]
+// Desk Thickness at the Hole (mm) [12:12 mm (~1/2"), 16:16 mm (~5/8"), 19:19 mm (3/4" Plywood/MDF), 25:25 mm (1" Standard Desktop), 30:30 mm (1-1/4"), 38:38 mm (1-1/2" Butcher Block)]
 desk_t = 25;
 
-// Outer Hole Fit Clearance (mm) [0.2:0.2 mm (Snug), 0.5:0.5 mm (Standard Smooth Drop-In), 1.0:1.0 mm (Loose)] @fit(free,2)
+// Fit in the Desk Hole (mm Clearance) [0.2:0.2 mm (Snug), 0.5:0.5 mm (Standard Smooth Drop-In), 1.0:1.0 mm (Loose)] @fit(free,2)
 clearance = 0.5;
 
-// Cap-to-Ring Radial Clearance (mm) [0.15:0.15 mm (Snug), 0.3:0.30 mm (Standard), 0.45:0.45 mm (Easy Lift-Out)] @fit(free)
+// Fit of the Cap in the Ring (mm Clearance) [0.15:0.15 mm (Snug), 0.3:0.30 mm (Standard), 0.45:0.45 mm (Easy Lift-Out)] @fit(free)
 cap_clearance = 0.3;
 
 /* [3. Cap Opening Settings] */
-// Round Center Hole Diameter (mm) [10:10 mm, 16:16 mm, 22:22 mm (Default), 30:30 mm, 40:40 mm] @show_if(cap_style=hole)
+// Hole in the Cap (mm) [10:10 mm, 16:16 mm, 22:22 mm (Default), 30:30 mm, 40:40 mm] @show_if(cap_style=hole)
 cable_d = 22;
 
-// Open Slot Width (mm) [8:8 mm, 12:12 mm, 16:16 mm, 20:20 mm (Default), 28:28 mm, 35:35 mm] @show_if(cap_style=slot)
+// Slot Width (mm) [8:8 mm, 12:12 mm, 16:16 mm, 20:20 mm (Default), 28:28 mm, 35:35 mm] @show_if(cap_style=slot)
 slot_w = 20;
 
-// Number of Comb Slots [4:4 Slots, 6:6 Slots, 8:8 Slots (Default), 10:10 Slots, 12:12 Slots] @show_if(cap_style=comb)
+// Number of Cable Slots [4:4 Slots, 6:6 Slots, 8:8 Slots (Default), 10:10 Slots, 12:12 Slots] @show_if(cap_style=comb)
 comb_count = 8;
 
-// Comb Slot Width (mm) [2.5:2.5 mm (USB Cables), 4.0:4.0 mm (Standard Power Cords), 6.0:6.0 mm (Thick Display Cables)] @show_if(cap_style=comb)
+// Cable Slot Width (mm) [2.5:2.5 mm (USB Cables), 4.0:4.0 mm (Standard Power Cords), 6.0:6.0 mm (Thick Display Cables)] @show_if(cap_style=comb)
 comb_slot_w = 4;
 
-// Cap Top Disc Thickness (mm) [2.0:2.0 mm, 3.0:3.0 mm (Default), 4.0:4.0 mm]
+// Cap Thickness (mm) [2.0:2.0 mm, 3.0:3.0 mm (Default), 4.0:4.0 mm]
 cap_disc_t = 3;
 
 /* [4. Ring & Retainer Dimensions] */
-// Top Flange Overlap Width Around Hole (mm) [5:5 mm, 8:8 mm (Standard), 10:10 mm, 12:12 mm]
+// Lip Width on Top of the Desk (mm) [5:5 mm, 8:8 mm (Standard), 10:10 mm, 12:12 mm]
 flange_w = 8;
 
-// Top Flange Thickness (mm) [2.0:2.0 mm, 3.0:3.0 mm (Standard), 4.0:4.0 mm]
+// Lip Thickness (mm) [2.0:2.0 mm, 3.0:3.0 mm (Standard), 4.0:4.0 mm]
 flange_t = 3;
 
 // Ring Wall Thickness (mm) [1.8:1.8 mm, 2.4:2.4 mm (Standard), 3.2:3.2 mm (Heavy)]
 wall_t = 2.4;
 
-// Retainer Thickness (mm) [2.0:2.0 mm, 3.0:3.0 mm (Default), 4.0:4.0 mm] @show_if(retainer_style=press)
+// Bottom Ring Thickness (mm) [2.0:2.0 mm, 3.0:3.0 mm (Default), 4.0:4.0 mm] @show_if(retainer_style=press)
 retainer_t = 3;
 
-// Retainer Fin Width (mm) @show_if(retainer_style=press)
+// Gripping Fin Width on the Bottom Ring (mm) @show_if(retainer_style=press)
 fin_w = 9;
 
-// Retainer Fin Grip Interference (mm) [0.3:0.3 mm (Light), 0.6:0.6 mm (Standard Grip), 1.0:1.0 mm (Tight)] @show_if(retainer_style=press)
+// How Hard the Fins Grip (mm of Squeeze) [0.3:0.3 mm (Light), 0.6:0.6 mm (Standard Grip), 1.0:1.0 mm (Tight)] @show_if(retainer_style=press)
 fin_interference = 0.6;
 
 /* [Hidden] */

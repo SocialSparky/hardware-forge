@@ -8,7 +8,7 @@ include <BOSL2/threading.scad>
 // Part Type [ball_joint:Lockable Ball Joint (Ball Stud + Socket + Clamp Nut), zigzag_spring:Zigzag Compression Spring (Prints Lying on Its Side), flat_spring:Flat Serpentine Spring (Prints Flat), living_hinge:Living Hinge — Thin Film (Two Panels), lattice_hinge:Lattice Flex Panel (Bends Like Kerfed Plywood), snap_pin:Snap Pivot Pin (Joins Two Parts Through Holes)]
 part_type = "ball_joint";
 
-// Material (for the stiffness and strain estimates) [pla:PLA, petg:PETG, abs:ABS / ASA, nylon:Nylon, tpu:TPU (95A), pp:Polypropylene]
+// Material (Only for the Stiffness and Strain Estimates) [pla:PLA, petg:PETG, abs:ABS / ASA, nylon:Nylon, tpu:TPU (95A), pp:Polypropylene]
 material = "petg";
 
 /* [2. Ball Joint] */
@@ -364,12 +364,12 @@ if (part_type == "ball_joint") {
         } else {
             translate([sx, 0, 0]) stud_half();
             translate([sx, -(ball_d + gap), 0]) cap_half();
-            if (!CAPTIVE) translate([sx + ball_d / 2 + gap + KEY_AF / 2, -(ball_d + gap), 0]) hex_key();
+            if (!CAPTIVE) translate([sx, -(1.5 * ball_d + 2 * gap + KEY_AF / 2), 0]) hex_key();
         }
     }
     if (ball_parts == "all" || ball_parts == "socket") socket();
     if (ball_parts == "all" || ball_parts == "nut") translate([nx, 0, 0]) clamp_nut();
-    if (ball_parts == "all") echo(LENGTHWISE ? "[PARTS] Stud_Half_A,Stud_Half_B,Socket,Clamp_Nut" : CAPTIVE ? "[PARTS] Ball_Stud_Half,Ball_Cap_Half,Socket,Clamp_Nut" : "[PARTS] Ball_Stud_Half,Ball_Cap_Half,Hex_Key,Socket,Clamp_Nut");
+    if (ball_parts == "all") echo(LENGTHWISE ? "[PARTS] Stud_Half_A,Stud_Half_B,Socket,Clamp_Nut" : CAPTIVE ? "[PARTS] Ball_Cap_Half,Ball_Stud_Half,Socket,Clamp_Nut" : "[PARTS] Ball_Cap_Half,Ball_Stud_Half,Hex_Key,Socket,Clamp_Nut");
     echo(str("[SPEC] Ball joint Ø", ball_d, " mm ball  |  Tilts about ±", round(TILT), "° in every direction and turns 360°  |  Clamp nut ",
              r1(TD), " mm thread, ", TPITCH, " mm pitch  |  Assemble: stud through the nut, ball into the socket, screw the nut down, tighten by hand to lock"));
     if (stud_end == "female_1420" && STUD_END_D > 2 * RO - 1)

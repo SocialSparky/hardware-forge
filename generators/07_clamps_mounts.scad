@@ -4,72 +4,72 @@ include <BOSL2/std.scad>
 include <BOSL2/screws.scad>
 
 /* [1. Profile Shape & Clamp Style] */
-// 1. Cross-Section Profile Shape [round:Round Pipe / Conduit / Hose, square:Square / Rectangular Tube or Strut]
+// Pipe or Tube Shape [round:Round Pipe / Conduit / Hose, square:Square / Rectangular Tube or Strut]
 profile_shape = "round";
 
-// 2. Select Clamp / Mount Style [worm_band:Adjustable Tangential Band Clamp (Split & Fold Bolt + Nut!), saddle_2hole:2-Hole Conduit / Tube Saddle Strap, p_clip_1hole:1-Hole Split-Ear P-Clip (Spreads Open & Tightens with Screw), snap_clip:Open Snap-In Conduit / Tube Clip, split_block:2-Piece Bolted Split Clamp Block, c_clamp:Heavy-Duty Threaded G-Clamp / C-Clamp]
+// Clamp Type [worm_band:Adjustable Tangential Band Clamp (Split & Fold Bolt + Nut!), saddle_2hole:2-Hole Conduit / Tube Saddle Strap, p_clip_1hole:1-Hole Split-Ear P-Clip (Spreads Open & Tightens with Screw), snap_clip:Open Snap-In Conduit / Tube Clip, split_block:2-Piece Bolted Split Clamp Block, c_clamp:Heavy-Duty Threaded G-Clamp / C-Clamp]
 clamp_type = "worm_band";
 
-// 3. Band Clamp Bolt Style [split:Split & Fold Bolt + Print-Thread Nut (Recommended — Super Strong!), flat:One-Piece Flat-Sided Bolt + Nut, ratchet_zip:Tool-Free Spiral Ratchet Band (No Bolt — Squeeze to Tighten)] @show_if(clamp_type=worm_band)
+// How the Band Tightens [split:Split & Fold Bolt + Print-Thread Nut (Recommended — Super Strong!), flat:One-Piece Flat-Sided Bolt + Nut, ratchet_zip:Tool-Free Spiral Ratchet Band (No Bolt — Squeeze to Tighten)] @show_if(clamp_type=worm_band)
 worm_fastener_type = "split";
 
-// 4. Thread Pitch Type [print:Coarse Print Thread (Recommended — Deep Teeth, Won't Strip!), iso:Standard ISO Metric Thread (Fits Metal Nuts)] @show_if(clamp_type=worm_band)
+// Thread Shape [print:Coarse Print Thread (Recommended — Deep Teeth, Won't Strip!), iso:Standard ISO Metric Thread (Fits Metal Nuts)] @show_if(clamp_type=worm_band)
 thread_type = "print";
 
 /* [2. Pipe or Tube Dimensions] */
-// Round Pipe / Hose Outer Diameter [6:6 mm (1/4" Tube/Cable), 8:8 mm (5/16"), 10:10 mm (3/8"), 12.7:12.7 mm (1/2" OD Tube), 16:16 mm (5/8"), 17.9:17.9 mm (1/2" EMT Conduit), 20:20 mm (~3/4"), 21.3:21.3 mm (1/2" PVC Sch40), 23.4:23.4 mm (3/4" EMT Conduit), 25.4:25.4 mm (1" OD Tube), 26.7:26.7 mm (3/4" PVC Sch40), 29.5:29.5 mm (1" EMT Conduit), 32:32 mm (1-1/4" Vacuum Hose), 33.4:33.4 mm (1" PVC Sch40), 40:40 mm (~1-1/2"), 45:45 mm (1-3/4" Shop Vac), 50.8:50.8 mm (2" OD Pipe), 60:60 mm (2-3/8" Dust Hose), 75:75 mm (~3" Pipe)] @show_if(profile_shape=round)
+// Pipe / Hose Outside Diameter (mm) [6:6 mm (1/4" Tube/Cable), 8:8 mm (5/16"), 10:10 mm (3/8"), 12.7:12.7 mm (1/2" OD Tube), 16:16 mm (5/8"), 17.9:17.9 mm (1/2" EMT Conduit), 20:20 mm (~3/4"), 21.3:21.3 mm (1/2" PVC Sch40), 23.4:23.4 mm (3/4" EMT Conduit), 25.4:25.4 mm (1" OD Tube), 26.7:26.7 mm (3/4" PVC Sch40), 29.5:29.5 mm (1" EMT Conduit), 32:32 mm (1-1/4" Vacuum Hose), 33.4:33.4 mm (1" PVC Sch40), 40:40 mm (~1-1/2"), 45:45 mm (1-3/4" Shop Vac), 50.8:50.8 mm (2" OD Pipe), 60:60 mm (2-3/8" Dust Hose), 75:75 mm (~3" Pipe)] @show_if(profile_shape=round)
 round_od = 25.4;
 
-// Square / Rectangular Tube Width - X Axis [10:10 mm Square, 12.7:1/2" Square Tube (12.7 mm), 15:15 mm (1515 Extrusion), 19.05:3/4" Square Tube (19.05 mm), 20:20 mm (2020 Extrusion), 25.4:1" Square Tube (25.4 mm), 30:30 mm (3030 Extrusion), 31.75:1-1/4" Square Tube (31.75 mm), 38.1:1-1/2" Square Tube (38.1 mm), 40:40 mm (4040 Extrusion), 41.3:1-5/8" Unistrut Channel (41.3 mm), 50.8:2" Square Tube (50.8 mm), 76.2:3" Square Tube (76.2 mm)] @show_if(profile_shape=square)
+// Tube Width (mm) [10:10 mm Square, 12.7:1/2" Square Tube (12.7 mm), 15:15 mm (1515 Extrusion), 19.05:3/4" Square Tube (19.05 mm), 20:20 mm (2020 Extrusion), 25.4:1" Square Tube (25.4 mm), 30:30 mm (3030 Extrusion), 31.75:1-1/4" Square Tube (31.75 mm), 38.1:1-1/2" Square Tube (38.1 mm), 40:40 mm (4040 Extrusion), 41.3:1-5/8" Unistrut Channel (41.3 mm), 50.8:2" Square Tube (50.8 mm), 76.2:3" Square Tube (76.2 mm)] @show_if(profile_shape=square)
 square_width = 25.4;
 
-// Square / Rectangular Tube Height - Y Axis [0:Same as Width (True Square Tube), 10:10 mm, 12.7:1/2" (12.7 mm), 19.05:3/4" (19.05 mm), 20:20 mm, 20.6:13/16" Shallow Unistrut (20.6 mm), 25.4:1" (25.4 mm), 31.75:1-1/4" (31.75 mm), 38.1:1-1/2" (38.1 mm), 40:40 mm, 41.3:1-5/8" Standard Unistrut (41.3 mm), 50.8:2" (50.8 mm)] @show_if(profile_shape=square)
+// Tube Height (mm) [0:Same as Width (True Square Tube), 10:10 mm, 12.7:1/2" (12.7 mm), 19.05:3/4" (19.05 mm), 20:20 mm, 20.6:13/16" Shallow Unistrut (20.6 mm), 25.4:1" (25.4 mm), 31.75:1-1/4" (31.75 mm), 38.1:1-1/2" (38.1 mm), 40:40 mm, 41.3:1-5/8" Standard Unistrut (41.3 mm), 50.8:2" (50.8 mm)] @show_if(profile_shape=square)
 square_height = 0;
 
 /* [3. Strap Width, Wall Thickness & Hardware] */
-// Band / Strap Width (Auto-Widens if Mounting Screw is Larger!) [8:8 mm (Narrow), 12:12 mm (Standard), 16:16 mm (Wide), 20:20 mm (Heavy Duty), 25:25 mm (Extra Wide), 30:30 mm]
+// Strap Width (mm) — Widened if the Screw Needs More Room [8:8 mm (Narrow), 12:12 mm, 14:14 mm (Standard), 16:16 mm (Wide), 20:20 mm (Heavy Duty), 25:25 mm (Extra Wide), 30:30 mm]
 band_width = 14;
 
-// Wall / Band Thickness [1.6:1.6 mm (Flexible Band - 4 Walls), 2.0:2.0 mm (Standard Strap), 2.8:2.8 mm (Rigid Saddle), 4.0:4.0 mm (Heavy Structural)]
+// Strap Thickness (mm) [1.6:1.6 mm (Flexible Band - 4 Walls), 2.0:2.0 mm (Light Strap), 2.4:2.4 mm (Standard), 2.8:2.8 mm (Rigid Saddle), 4.0:4.0 mm (Heavy Structural)]
 wall_thick = 2.4;
 
-// Mounting / Clamping Screw Size [M3:M3 (3.2mm Bore), M4:M4 (4.2mm Bore / #8 Screw), M5:M5 (5.2mm Bore / #10 Screw), M6:M6 (6.3mm Bore / 1/4" Bolt), M8:M8 (8.4mm Bore / 5/16" Bolt)] @show_if(clamp_type=worm_band|saddle_2hole|p_clip_1hole|split_block|snap_clip)
+// Screw Size [M3:M3 (3.2mm Bore), M4:M4 (4.2mm Bore / #8 Screw), M5:M5 (5.2mm Bore / #10 Screw), M6:M6 (6.3mm Bore / 1/4" Bolt), M8:M8 (8.4mm Bore / 5/16" Bolt)] @show_if(clamp_type=worm_band|saddle_2hole|p_clip_1hole|split_block|snap_clip)
 screw_spec = "M5";
 
-// Bolt Head Style (Round Clamps Only — Square Clamps Auto-Use Socket Allen Head for Corner Clearance!) [knurled:Knurled Thumb Wheel (Hand Grip), hex:Hex Wrench Head, socket:Low-Profile Socket Head (Allen Key)] @show_if(profile_shape=round)
+// Bolt Head (Square Clamps Always Use an Allen Head) [knurled:Knurled Thumb Wheel (Hand Grip), hex:Hex Wrench Head, socket:Low-Profile Socket Head (Allen Key)] @show_if(profile_shape=round)
 head_type = "knurled";
 
-// Include Matching Installation Tool on Build Plate (Allen Key / Wrench — Optional!) @show_if(clamp_type=worm_band)
+// Also Print the Matching Tool (Allen Key or Wrench) @show_if(clamp_type=worm_band)
 include_tool = false;
 
-// What Parts to Render (For Band Clamps) [all:Clamp + Split-Fold Bolt & Nut, hw_only:Split-Fold Bolt & Nut Only (No Clamp!), nut_only:Replacement Hex Nut Only, bolt_only:Split-Fold Bolt Only, clamp_only:Clamp Body Only, tool_only:Matching Installation Tool Only] @show_if(clamp_type=worm_band)
+// What to Print [all:Clamp + Split-Fold Bolt & Nut, hw_only:Split-Fold Bolt & Nut Only (No Clamp!), nut_only:Replacement Hex Nut Only, bolt_only:Split-Fold Bolt Only, clamp_only:Clamp Body Only, tool_only:Matching Installation Tool Only] @show_if(clamp_type=worm_band)
 worm_render_part = "all";
 
-// Countersink Mounting Screw Holes @show_if(clamp_type=saddle_2hole|p_clip_1hole|snap_clip)
+// Countersunk Screw Holes (for Flat-Head Screws) @show_if(clamp_type=saddle_2hole|p_clip_1hole|snap_clip)
 countersink_holes = true;
 
 /* [4. Split & Fold Bolt Fine-Tuning] */
-// Hinge Thickness on Split Bolt (mm) [0.4:0.4 mm (2 Layers - PLA), 0.6:0.6 mm (3 Layers - Default/PETG), 0.8:0.8 mm (Heavy)] @show_if(clamp_type=worm_band)
+// Thickness of the Fold Between the Bolt Halves (mm) [0.4:0.4 mm (2 Layers - PLA), 0.6:0.6 mm (3 Layers - Default/PETG), 0.8:0.8 mm (Heavy)] @show_if(clamp_type=worm_band)
 hinge_thickness = 0.6;
 
-// Top Flatten % on Split Halves (Removes Top Layer Blobs!) [10:10%, 12:12% (Recommended), 15:15%] @show_if(clamp_type=worm_band)
+// Flatten the Top of Each Bolt Half (% of Diameter) — Stops Blobs on the Threads [10:10%, 12:12% (Recommended), 15:15%] @show_if(clamp_type=worm_band)
 split_top_cut = 12;
 
-// Thread Fit Tweak (+ Looser, - Tighter) [-0.1:-0.10 mm (Tighter), 0:0.00 mm (Auto Calibrated — Default), 0.1:+0.10 mm (Looser)] @show_if(clamp_type=worm_band)
+// Fine-Tune the Thread Fit (+ Looser, − Tighter) [-0.1:-0.10 mm (Tighter), 0:0.00 mm (Auto Calibrated — Default), 0.1:+0.10 mm (Looser)] @show_if(clamp_type=worm_band)
 clearance_tweak = 0.0;
 
 /* [5. C-Clamp Specific Options] */
-// C-Clamp Throat Depth [20:20 mm, 30:30 mm, 40:40 mm, 50:50 mm, 65:65 mm, 80:80 mm] @show_if(clamp_type=c_clamp)
+// Throat Depth — How Far In It Reaches (mm) [20:20 mm, 30:30 mm, 35:35 mm (Standard), 40:40 mm, 50:50 mm, 65:65 mm, 80:80 mm] @show_if(clamp_type=c_clamp)
 throat_depth = 35;
 
 // C-Clamp Screw [split:Split & Fold Bolt + Washer from Fasteners (Strongest — Recommended), onepiece:One-Piece Screw Printed Here] @show_if(clamp_type=c_clamp)
 c_screw_print = "split";
 
-// C-Clamp Frame Thickness [8:8 mm (Compact), 12:12 mm (Standard), 16:16 mm (Heavy Duty), 20:20 mm (Beast Mode)] @show_if(clamp_type=c_clamp)
+// Frame Thickness (mm) [8:8 mm (Compact), 12:12 mm (Standard), 16:16 mm (Heavy Duty), 20:20 mm (Beast Mode)] @show_if(clamp_type=c_clamp)
 c_frame_thick = 12;
 
 /* [6. 3D Print Clearance] */
-// Printer Clearance / Fit Slop [0.12:0.12 mm (Snug), 0.16:0.16 mm (Standard PLA/PETG), 0.22:0.22 mm (Easy Fit)] @fit(free)
+// Clearance in Holes and Threads (mm) [0.12:0.12 mm (Snug), 0.16:0.16 mm (Standard PLA/PETG), 0.22:0.22 mm (Easy Fit)] @fit(free)
 printer_slop = 0.16;
 
 /* [Hidden] */
@@ -544,7 +544,8 @@ if (clamp_type == "worm_band") {
         }
         translate([outer_w/2 - 9, jaw_open/2 + beam_w/2, thick/2])
             rotate([90, 0, 0])
-                screw(spec = c_screw, head = "none", length = beam_w + 4, thread = true, bevel = false, anchor = CENTER);
+                // the split bolt from Fasteners already has its clearance taken off; the screw printed here is exact size
+                screw_hole(c_screw, length = beam_w + 4, thread = true, anchor = CENTER, $slop = c_screw_print == "split" ? 0 : printer_slop);
     }
 
     screw_len = ceil(jaw_open + beam_w + 6);
