@@ -2,7 +2,7 @@
 
 All notable changes to **Hardware Forge** are documented in this file.
 
-## [v1.12.1] - Unreleased
+## [v1.12.1] - 2026-12-23
 
 ### Fixed
 - **Save to Library always saves the part you asked for.** If the preview still shows other settings, the part is rendered first. Before, the old preview was saved under the new settings' name. Saved files now also use the readable name (`M8_hex_Nut`), so bolts of different sizes no longer overwrite each other.
