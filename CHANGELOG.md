@@ -2,6 +2,16 @@
 
 All notable changes to **Hardware Forge** are documented in this file.
 
+## [v1.15.0] - 2026-12-23
+
+### Added
+- **Jars: seven kinds of lid.** Screw-on (as before), bayonet (push down, short twist, click), snap-on, slip-on, stopper, hinged (a piece of filament is the pin) and magnetic. The category is now called **Jars With Lids**. Saved presets still make the same jar.
+- **Jars: five lid tops.** Plain, knob, shaker holes, coin slot, or one hole for a straw, yarn or cable. They work with every kind of lid.
+- **Jars: optional TPU gasket** for screw-on and bayonet lids.
+
+### Fixed
+- **Recommended print settings:** TPU parts, such as tires, no longer get a brim when your printer profile's material is ABS, ASA, PC or Nylon.
+
 ## [v1.14.0] - 2026-12-23
 
 ### Added

@@ -133,6 +133,7 @@ class AppTests(unittest.TestCase):
             got = rec({"nozzle": nozzle})
             self.assertEqual((got["layer_height"], got["wall_loops"]), (height, walls))
         self.assertEqual(rec({"material": "ABS"})["brim_type"], "outer_only")
+        self.assertNotIn("brim_type", m.recommended_settings("03_wheels_pulleys.scad", "Wheel_Tire_TPU"))   # soft parts don't warp
         self.assertEqual(m.recommended_settings("", "x"), {})
 
     def test_printed_hardware_follows_profile(self):

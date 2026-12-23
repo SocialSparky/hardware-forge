@@ -5117,12 +5117,24 @@ function renderRacewayFitting2D(card, vals) {
 function renderJar2D(card, vals) {
   card.style.display = "block";
   var n = function(k, d) { return VIS.num(vals, k, d); }, ID = Math.max(25, n("inner_d", 65)), IH = Math.max(20, n("inner_h", 70)), wall = n("wall", 2), c = n("clearance", 0.3), tx = vals.texture || "diamonds", ts = n("tex_size", 7);
-  var R = ID / 2 + wall, RN = R - 1.8 - c, RO = RN - 3.1, SHO = ID / 2 - RO, HB = Math.max(IH - 8, 6 + SHO), HJ = HB + 10, cap = ts * (tx === "bricks" || tx === "triangles" ? 0.2 : tx === "honeycomb" || tx === "weave" || tx === "pyramids" ? 0.28 : 0.4);
-  var DP = tx === "smooth" ? 0 : Math.min(n("tex_depth", 1), cap), RX = R + DP, tall = HJ + 2.4, SW = 380, SH = 230, k = Math.min(200 / (2 * RX), (SH - 48) / tall, 5), ox = 170, oy = SH - 28, X = function(x) { return ox + x * k; }, Y = function(z) { return oy - z * k; };
+  var ls = vals.lid_style || "screw", lt = vals.lid_top || "plain", MD = { "5x2": 5, "8x3": 8 }[vals.magnet] || 6, MH = /x3$/.test(vals.magnet || "") ? 3 : 2, gas = String(vals.gasket) === "true" && (ls === "screw" || ls === "bayonet") ? 1.3 : 0;
+  var TD = { screw: 1.3, bayonet: 1.5, snap: 0.7 }[ls] || 0, NK = { screw: 10, bayonet: 10, snap: 7, slip: 12, hinged: 4.5 }[ls] || 0, pf = n("push_fit", 0.1), CO = ls === "magnet" ? MH + 1.8 : 1;
+  var R = ID / 2 + wall, RN = R - 1.8 - c, RO = ls === "plug" ? ID / 2 : ls === "magnet" ? Math.min(ID / 2, R - MD - 2.6) : RN - TD - 1.8, SHO = ID / 2 - RO, HB = Math.max(2 + IH - NK, 2 + SHO + ({ plug: 14, hinged: 12, magnet: 8 }[ls] || 4)), HJ = HB + NK, cap = ts * (tx === "bricks" || tx === "triangles" ? 0.2 : tx === "honeycomb" || tx === "weave" || tx === "pyramids" ? 0.28 : 0.4);
+  var DP = tx === "smooth" ? 0 : Math.min(n("tex_depth", 1), cap), RX = R + DP, tall = HJ + (ls === "plug" ? 8 : ls === "magnet" ? 3 + MH : 2.4 + gas), LB = NK ? HB + 0.4 : HB, KD = Math.min(30, Math.max(16, R * 0.65)), topH = tall + (lt === "knob" ? KD / 2 + 1 : 0), SW = 380, SH = 230, k = Math.min(200 / (2 * RX), (SH - 48) / topH, 5), ox = 170, oy = SH - 28, X = function(x) { return ox + x * k; }, Y = function(z) { return oy - z * k; };
   var pg = function(p, col) { return VIS.poly(p.map(function(q) { return [X(q[0]), Y(q[1])]; }), col); }, svg = VIS.svgOpen(SW, SH);
-  svg += pg([[0, 0], [-R, 0], [-R, HB], [-RN + 1.3, HB], [-RN + 1.3, HJ], [-RO, HJ], [-RO, HB - 1], [-ID / 2, HB - SHO - 1], [-ID / 2, 2], [0, 2]], VIS.body);
-  for (var z = HB + 1.5; z < HJ - 1.5; z += 4) svg += pg([[-RN + 1.3, z - 1], [-RN, z + 0.3], [-RN, z + 0.9], [-RN + 1.3, z + 2.2]], VIS.body);
-  svg += pg([[0, tall], [-R, tall], [-R, HB + 0.4], [-RN - c, HB + 0.4], [-RN - c, HJ], [0, HJ]], "#93c5fd");
+  // jar and lid, cut open
+  svg += pg([[0, 0], [-R, 0], [-R, HB]].concat(NK ? [[-RN + TD, HB], [-RN + TD, HJ]] : [], [[-RO, HJ], [-RO, HB - CO], [-ID / 2, HB - SHO - CO], [-ID / 2, 2], [0, 2]]), VIS.body);
+  if (ls === "screw") for (var z = HB + 1.5; z < HJ - 1.5; z += 4) svg += pg([[-RN + 1.3, z - 1], [-RN, z + 0.3], [-RN, z + 0.9], [-RN + 1.3, z + 2.2]], VIS.body);
+  if (ls === "bayonet") svg += pg([[-RN + 1.5, HB], [-RN, HB], [-RN, HB + 1.6], [-RN + 1.5, HB + 3.1]], VIS.body) + pg([[-RN + 1.5, HB + 5.3], [-RN, HB + 6.8], [-RN, HJ], [-RN + 1.5, HJ]], VIS.body);
+  if (ls === "snap") svg += pg([[-RN + 0.7, HB + 2], [-RN, HB + 2.8], [-RN, HB + 3.2], [-RN + 0.7, HB + 4]], "#fcd34d");
+  if (ls === "plug") svg += pg([[0, tall], [-R, tall], [-R, HB], [-RO + pf, HB], [-RO + pf, HB - 9], [-RO + pf + 2.6, HB - 9], [-RO + pf + 2.6, tall - 2.4], [0, tall - 2.4]], "#93c5fd");
+  else if (ls === "magnet") svg += pg([[0, tall], [-R, tall], [-R, HB], [-RO + 0.4, HB], [-RO + 0.7, HB - 3], [-RO + 2.5, HB - 3], [-RO + 2.5, tall - 2.4], [0, tall - 2.4]], "#93c5fd");
+  else svg += pg([[0, tall], [-R, tall], [-R, LB], [-RN - c, LB], [-RN - c, tall - 2.4], [0, tall - 2.4]], "#93c5fd");
+  if (ls === "bayonet") svg += pg([[-RN - c, HB + 1.8], [-RN + 1.5 - c, HB + 3.6], [-RN + 1.5 - c, HB + 5.2], [-RN - c, HB + 7]], "#f472b6");
+  if (ls === "snap") svg += pg([[-RN - c, HB + 1.2], [-RN + 0.45, HB + 2], [-RN + 0.45, HB + 2.4], [-RN - c, HB + 3.2]], "#f472b6");
+  if (ls === "slip") svg += pg([[-RN - c, HB + 1.5], [-RN - pf, HB + 2.2], [-RN - pf, HJ], [-RN - c, HJ]], "#f472b6");
+  if (ls === "magnet") [HB - MH - 0.2, HB + 0.2].forEach(function(q) { svg += pg([[-R + 1.3, q], [-R + 1.3 + MD, q], [-R + 1.3 + MD, q + MH], [-R + 1.3, q + MH]], "#f472b6"); });
+  if (gas) svg += pg([[-RN + TD - c, tall - 2.4], [-RO + 0.6, tall - 2.4], [-RO + 0.6, HJ], [-RN + TD - c, HJ]], "#fcd34d");
   // outside, with the pattern
   svg += '<defs><clipPath id="jarclip"><rect x="' + X(0).toFixed(1) + '" y="' + Y(HB).toFixed(1) + '" width="' + (RX * k).toFixed(1) + '" height="' + (HB * k).toFixed(1) + '"/></clipPath></defs>';
   svg += pg([[0, 0], [RX, 0], [RX, HB], [0, HB]], VIS.body2) + '<g clip-path="url(#jarclip)" stroke="#334155" stroke-width="1" fill="none">';
@@ -5130,7 +5142,7 @@ function renderJar2D(card, vals) {
   for (i = 0; i * st / R < Math.PI / 2; i++) xs.push(R * Math.sin(i * st / R)); xs.push(RX);
   var sq = tx === "pyramids" || tx === "weave", rows = tx === "bricks" ? st * 0.6 : st;
   if (["ribs", "flutes", "waves", "pyramids", "weave"].indexOf(tx) >= 0) xs.forEach(function(x) { svg += L(x, 0, x, HB); });
-  if (sq || tx === "bricks" || tx === "triangles" || tx === "cubes") for (z = rows; z < HB; z += rows) svg += L(0, z, RX, z);
+  if (sq || tx === "bricks" || tx === "triangles" || tx === "cubes") for (var z = rows; z < HB; z += rows) svg += L(0, z, RX, z);
   if (tx === "bricks") for (j = 0; j * rows < HB; j++) for (i = j % 2; i < xs.length; i += 2) svg += L(xs[i], j * rows, xs[i], (j + 1) * rows);
   if (["spiral", "diamonds", "facets", "triangles", "cubes"].indexOf(tx) >= 0) for (i = -Math.ceil(HB / st) - 1; i * st < R * Math.PI / 2 + HB; i++) {
     var p1 = [], p2 = [], at = function(u) { return Math.max(0, Math.min(Math.PI / 2, u / R)); };
@@ -5144,11 +5156,21 @@ function renderJar2D(card, vals) {
   }
   svg += '</g>'; var band = tx === "smooth" ? 0 : Math.min(n("label_band", 0), HB - 8);
   if (band > 0) svg += pg([[0, HB / 2 - band / 2], [R, HB / 2 - band / 2], [R, HB / 2 + band / 2], [0, HB / 2 + band / 2]], VIS.body) + VIS.text(X(R / 2), Y(HB / 2) + 4, "label", "#e2e8f0", "middle", 10);
-  svg += pg([[0, HB + 0.4], [RX, HB + 0.4], [RX, tall], [0, tall]], "#93c5fd"); if (vals.lid_side !== "smooth") xs.forEach(function(x) { svg += pg([[x, HB + 0.4], [x + 0.25, HB + 0.4], [x + 0.25, tall], [x, tall]], "#3b6ea5"); });
-  svg += VIS.dimH(X(-ID / 2), X(ID / 2), SH - 9, "Ø" + VIS.f1(ID) + " inside", "#6ee7b7") + VIS.dimV(X(RX) + 16, Y(tall), Y(0), VIS.f1(tall) + " mm", "#93c5fd") + '</svg>';
-  var ml = Math.round((Math.PI * ID * ID / 4 * (HB - SHO - 2) + Math.PI * RO * RO * (10 + SHO)) / 5000) * 5, warn = [];
+  svg += pg([[0, LB], [RX, LB], [RX, tall], [0, tall]], "#93c5fd"); if (vals.lid_side !== "smooth") xs.forEach(function(x) { svg += pg([[x, LB], [x + 0.25, LB], [x + 0.25, tall], [x, tall]], "#3b6ea5"); });
+  // what's on top, and the hinge or the bayonet's path
+  var hd = Math.min(n("lid_hole_d", 3.5), RO - 1.5), gap = function(x, w) { svg += pg([[x - w / 2, tall - 2.4], [x + w / 2, tall - 2.4], [x + w / 2, tall + 0.1], [x - w / 2, tall + 0.1]], "#0f172a"); };
+  if (lt === "shaker") for (i = 1; i * (hd + 2.2) < RO - 1.5 - hd / 2; i++) gap(-i * (hd + 2.2), hd);
+  if (lt === "hole") gap(-hd / 4, hd / 2); if (lt === "coin") gap(-7.25, 14.5);
+  if (lt === "knob") svg += pg([[-6, tall], [6, tall], [6, tall + 2], [KD / 2, tall + KD / 2 - 4], [KD / 2, tall + KD / 2 + 1], [-KD / 2, tall + KD / 2 + 1], [-KD / 2, tall + KD / 2 - 4], [-6, tall + 2]], "#fcd34d");
+  if (ls === "hinged") svg += pg([[RX, HB - 9], [RX + 6, HB - 2], [RX, HB - 0.3]], VIS.body2) + '<circle cx="' + X(RX + 3.8).toFixed(1) + '" cy="' + Y(HB).toFixed(1) + '" r="' + (3.2 * k).toFixed(1) + '" fill="#93c5fd" stroke="#334155"/><circle cx="' + X(RX + 3.8).toFixed(1) + '" cy="' + Y(HB).toFixed(1) + '" r="' + k.toFixed(1) + '" fill="#f472b6"/>';
+  if (ls === "bayonet") svg += '<polyline points="' + [[R * 0.75, HJ], [R * 0.75, HB + 4.4], [R * 0.2, HB + 4.4]].map(function(q) { return X(q[0]).toFixed(1) + "," + Y(q[1]).toFixed(1); }).join(" ") + '" fill="none" stroke="#be185d" stroke-width="3" stroke-dasharray="5 3"/>';
+  svg += VIS.dimH(X(-ID / 2), X(ID / 2), SH - 9, "Ø" + VIS.f1(ID) + " inside", "#6ee7b7") + VIS.dimV(X(RX + (ls === "hinged" ? 7 : 0)) + 16, Y(tall), Y(0), VIS.f1(tall) + " mm", "#93c5fd") + '</svg>';
+  var ml = Math.round((Math.PI * ID * ID / 4 * (HB - SHO - 2) + Math.PI * RO * RO * (NK + SHO - (ls === "plug" ? 1 : 0))) / 5000) * 5, warn = [];
   if (tx !== "smooth" && DP < n("tex_depth", 1)) warn.push("That's too deep for this pattern to print cleanly: using " + VIS.f1(DP) + " mm.");
   if (tx !== "smooth" && band < n("label_band", 0)) warn.push("The jar is too short for that label band: using " + VIS.f1(band) + " mm.");
-  card.innerHTML = VIS.title("Jar — left half cut open") + svg + VIS.info("Holds about " + ml + " ml. The opening is " + VIS.f1(2 * RO) + " mm. The pattern is a sketch; see the 3D view for the real one. Not watertight or food-safe as printed.") + VIS.warn(warn) +
+  if (ls === "magnet" && RO < ID * 0.35) warn.push("The magnets leave an opening of only " + VIS.f1(2 * RO) + " mm. Make the jar wider, or use smaller magnets.");
+  if (lt === "coin" && (ls === "plug" ? RO - 3 : ls === "magnet" ? RO - 2.5 : RO) - 1.5 <= 15.5) warn.push("The lid is too small for a coin slot. Make the jar wider.");
+  var how = { screw: "Screw-on: a bit over one turn.", bayonet: "Bayonet: push down, then a short twist clockwise until it clicks (dashed pink).", snap: "Snap-on: the lid's short ridges (pink) click under the ridge on the neck (yellow).", slip: "Slip-on: small pads inside the lid (pink) hold by friction.", plug: "Stopper: pushes into the opening and holds by friction.", hinged: "Hinged: a piece of 1.75 mm filament is the pin (pink).", magnet: "Magnetic: glue the magnets (pink) into the jar and the lid." }[ls];
+  card.innerHTML = VIS.title("Jar — left half cut open") + svg + VIS.info(how + (gas ? " Yellow: the TPU gasket." : "") + " Holds about " + ml + " ml. The opening is " + VIS.f1(2 * RO) + " mm. The pattern is a sketch; see the 3D view for the real one. Not watertight or food-safe as printed.") + VIS.warn(warn) +
     VIS.slider("Inside diameter (mm)", "inner_d", 30, 150, 1, ID, "#6ee7b7") + VIS.slider("Inside height (mm)", "inner_h", 25, 200, 1, IH, "#93c5fd") + (tx === "smooth" ? "" : VIS.slider("Pattern size (mm)", "tex_size", 3, 20, 0.5, ts, "#fcd34d"));
 }

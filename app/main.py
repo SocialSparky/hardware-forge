@@ -526,8 +526,10 @@ PRINT_RECIPES = {
 DEFAULT_RECIPE = {"wall_loops": "3", "sparse_infill_density": "20%", "sparse_infill_pattern": "gyroid"}
 # standing on a narrow edge: raceway corners need a brim (matched on the object's name, for that generator only)
 BRIM_PARTS = {"47": ("Raceway_inside", "Raceway_outside")}
+SOFT_PARTS = ("Tire_TPU", "Gasket_TPU", "Spider")
 PART_RECIPES = {                          # by object name (from the generator's [PARTS] names)
     "Tire_TPU": dict(_TPU_SOFT),
+    "Gasket_TPU": dict(_TPU_SOFT, sparse_infill_density="40%"),
     "Spider": dict(_TPU_SOFT, sparse_infill_density="40%"),
     "Leveling_Foot": {"wall_loops": "4", "sparse_infill_density": "50%", "sparse_infill_pattern": "gyroid"},
     "Receiver_Plate": {"wall_loops": "4", "sparse_infill_density": "50%", "sparse_infill_pattern": "gyroid"},
@@ -545,7 +547,12 @@ def recommended_settings(generator: str, object_name: str) -> Dict[str, str]:
         out["enable_support"] = "0"      # every generator is made to print without supports
     if any(p in object_name for p in BRIM_PARTS.get(gen, ())):
         out.update(brim_type="outer_only", brim_width="6")
-    return tune_for_printer(out, active_profile()) if gen else out
+    if not gen:
+        return out
+    prof = active_profile()
+    if any(object_name.endswith(p) or f"_{p}_" in object_name for p in SOFT_PARTS):
+        prof = {**prof, "material": "TPU"}      # always printed in TPU, whatever the rest is made of
+    return tune_for_printer(out, prof)
 
 
 NOZZLES = (0.2, 0.25, 0.3, 0.4, 0.5, 0.6, 0.8, 1.0)
