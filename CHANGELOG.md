@@ -7,6 +7,9 @@ All notable changes to **Hardware Forge** are documented in this file.
 ### Added
 - **New category: French Cleat Storage.** Wall rails, and hooks, shelves, tool racks, bins and blank plates that hang on them. Lift a part off and move it anywhere. Works with printed rails or wooden 45° cleats from 9.5 to 19 mm (3/8" to 3/4") thick.
 - **New category: Pipe & Tube Connectors.** Elbows (90° or any angle), tees, crosses, 3-, 4- and 5-way corners, joiners, feet and end caps for building frames, racks and stands from PVC pipe, EMT conduit, dowel or square tube. The main pipe can run straight through, the second pipe can be a different size, and pipes are held by a screw, a bolt (M5, M6 or 1/4"-20) or glue.
+- **New category: Small Board Cases.** Snap-shut cases, with no screws, for ESP32 DevKit, DevKitC, S3 and C6 boards, D1 mini, Raspberry Pi Pico, Arduino Nano, XIAO, or any board you measure. Room for soldered pins or jumper wires, a USB opening, a cable hole, and optional text on the lid.
+- **New category: Shaft Couplers.** Joins two shafts of the same or different sizes, such as a 5 mm motor to an 8 mm lead screw. Rigid (two bolted halves) or flexible (two hubs with a TPU spider), for round or flatted shafts.
+- **Project box:** standoffs and plug openings for the Arduino Uno R3.
 - **Tool & Battery Holders:** can now hang on a French cleat.
 
 ## [v1.13.0] - 2026-12-23

@@ -217,6 +217,10 @@ function updateMaster2DDesigner(forceReset) {
       renderFrenchCleat2D(card, vals);
     } else if (fname === "44_pipe_connectors.scad") {
       renderPipeConnector2D(card, vals);
+    } else if (fname === "45_shaft_couplers.scad") {
+      renderShaftCoupler2D(card, vals);
+    } else if (fname === "46_board_cases.scad") {
+      renderBoardCase2D(card, vals);
     } else if (fname === "39_caster_stem_adapter.scad") {
       renderCasterAdapter2D(card, vals);
     } else if (fname === "37_qr_placard.scad") {
@@ -3890,16 +3894,17 @@ function renderEnclosure2D(card, vals) {
   var IX = Math.max(30, n("inner_x", 98)), IY = Math.max(25, n("inner_y", 69)), IZ = Math.max(15, n("inner_z", 30)), T = Math.max(1.6, n("wall_t", 2.4));
   var ears = String(vals.mounting_ears) !== "false", cab = n("cable_hole_d", 10), stand = String(vals.pcb_standoffs) !== "false", pat = vals.pcb_pattern || "auto";
   if (pat === "auto") pat = IX === 98 && IY === 69 ? "pi" : IX === 78 && IY === 43 ? "pi_zero" : "corners";
-  var pcb = pat === "pi" ? [58, 49, -10] : pat === "pi_zero" ? [58, 23, 0] : pat === "custom" ? [n("pcb_span_x", 50), n("pcb_span_y", 30), 0] : [IX - 24, IY - 16, 0];
-  var board = pat === "pi" ? [85, 56] : pat === "pi_zero" ? [65, 30] : null;
+  var pcb = pat === "pi" ? [58, 49, -10] : pat === "pi_zero" ? [58, 23, 0] : pat === "uno" ? [52.07, 48.26, 0] : pat === "custom" ? [n("pcb_span_x", 50), n("pcb_span_y", 30), 0] : [IX - 24, IY - 16, 0];
+  var uno = pat === "uno", board = pat === "pi" ? [85, 56] : pat === "pi_zero" ? [65, 30] : uno ? [68.58, 53.34] : null, bx = uno ? IX / 2 - 7.2 - 34.29 : 0;   // bx: board center
+  var holes = uno ? [[15.24, 50.8], [66.04, 35.56], [66.04, 7.62], [13.97, 2.54]].map(function(h) { return [bx + 34.29 - h[0], 26.67 - h[1]]; }) : [[-1, -1], [-1, 1], [1, -1], [1, 1]].map(function(h) { return [pcb[2] + h[0] * pcb[0] / 2, h[1] * pcb[1] / 2]; });
   var OX = IX + 2 * T, OY = IY + 2 * T, full = OX + (ears ? 22 : 0);
   sc = Math.min((SW - 70) / full, (SH - 45) / OY);
   var cx = SW / 2 + 10, cy = 16 + OY * sc / 2;
   if (ears) { svg += rect(cx - full / 2 * sc, cy - 8 * sc, full * sc, 16 * sc, VIS.body, ' rx="4"'); [-1, 1].forEach(function(s) { svg += circ(cx + s * (OX / 2 + 6) * sc, cy, 2.1 * sc, VIS.hole); }); }
   svg += rect(cx - OX / 2 * sc, cy - OY / 2 * sc, OX * sc, OY * sc, VIS.body2, ' rx="' + (4 * sc).toFixed(1) + '"') + rect(cx - IX / 2 * sc, cy - IY / 2 * sc, IX * sc, IY * sc, "#1e293b", ' rx="' + (2 * sc).toFixed(1) + '"');
   // openings for the Pi's plugs: [side, center along the board, width], as in 10_enclosures_plates.scad
-  var pi = vals.pi_ports || "none", ports = !stand || !board || (pi === "zero") !== (pat === "pi_zero") ? [] : {
-    zero: [["y", 12.4, 17], ["y", 47.7, 25.5]], pi3: [["y", 10.6, 13.5], ["y", 32, 24], ["y", 53.5, 11], ["x", 10.25, 16.5], ["x", 29, 16], ["x", 47, 16]],
+  var pi = vals.pi_ports || "none", ports = !stand || !board || (pi === "zero") !== (pat === "pi_zero") || (pi === "uno") !== uno ? [] : {
+    uno: [["x", 15.56, 17], ["x", 45.72, 13.5]], zero: [["y", 12.4, 17], ["y", 47.7, 25.5]], pi3: [["y", 10.6, 13.5], ["y", 32, 24], ["y", 53.5, 11], ["x", 10.25, 16.5], ["x", 29, 16], ["x", 47, 16]],
     pi4: [["y", 11.2, 13.5], ["y", 32.75, 26.5], ["y", 54, 11], ["x", 9, 16], ["x", 27, 16], ["x", 45.75, 16.5]],
     pi5: [["y", 11.2, 13.5], ["y", 32.5, 26.5], ["x", 10.25, 16.5], ["x", 29.1, 16], ["x", 47, 16]] }[pi] || [];
   ports.forEach(function(q) {
@@ -3907,18 +3912,19 @@ function renderEnclosure2D(card, vals) {
     else svg += rect(cx + IX / 2 * sc - 1, cy - (q[1] - board[1] / 2 + q[2] / 2) * sc, T * sc + 2, q[2] * sc, "#1e293b");
   });
   if (cab > 0) svg += rect(cx - OX / 2 * sc - 1, cy - cab / 2 * sc, T * sc + 2, cab * sc, "#1e293b");
-  if (stand && board) svg += rect(cx - board[0] / 2 * sc, cy - board[1] / 2 * sc, board[0] * sc, board[1] * sc, "rgba(16,185,129,0.25)", ' rx="3" stroke="#10b981" stroke-dasharray="4,3"') + VIS.text(cx, cy + 3, pat === "pi" ? "Raspberry Pi 3 / 4 / 5" : "Raspberry Pi Zero", "#6ee7b7");
+  if (stand && board) svg += rect(cx + (bx - board[0] / 2) * sc, cy - board[1] / 2 * sc, board[0] * sc, board[1] * sc, "rgba(16,185,129,0.25)", ' rx="3" stroke="#10b981" stroke-dasharray="4,3"') + VIS.text(cx + bx * sc, cy + 3, uno ? "Arduino Uno R3" : pat === "pi" ? "Raspberry Pi 3 / 4 / 5" : "Raspberry Pi Zero", "#6ee7b7");
   [-1, 1].forEach(function(a) { [-1, 1].forEach(function(b) {
     var px = cx + a * (IX / 2 - 3.5) * sc, py = cy + b * (IY / 2 - 3.5) * sc; svg += circ(px, py, 3.75 * sc, VIS.body2) + circ(px, py, 1.35 * sc, VIS.hole);
-    if (stand) { px = cx + (pcb[2] + a * pcb[0] / 2) * sc; py = cy + b * pcb[1] / 2 * sc; svg += circ(px, py, 3.1 * sc, "#fbbf24") + circ(px, py, (pat === "pi" || pat === "pi_zero" ? 1.05 : 1.25) * sc, VIS.hole); }
   }); });
+  if (stand) holes.forEach(function(h) { var px = cx + h[0] * sc, py = cy - h[1] * sc; svg += circ(px, py, 3.1 * sc, "#fbbf24") + circ(px, py, 1.25 * sc, VIS.hole); });
   svg += VIS.dimH(cx - IX / 2 * sc, cx + IX / 2 * sc, SH - 9, VIS.f1(IX) + " mm inside", "#93c5fd") + VIS.dimV(cx - full / 2 * sc - 10, cy - IY / 2 * sc, cy + IY / 2 * sc, VIS.f1(IY), "#6ee7b7", "left") + '</svg>';
   var warn = [];
-  if (board && stand && Math.min(IX - board[0], IY - board[1]) < 12) warn.push("The board hits the corner posts. Make the box at least " + (board[0] + 12) + " × " + (board[1] + 12) + " mm inside.");
-  if (ports.length && IZ < (pi === "zero" ? 17.5 : 28)) warn.push("The box is too low for the Pi's plugs.");
+  if (uno && stand && (IX < 84 || IY < 68.5)) warn.push("The Arduino Uno needs a box at least 84 × 68.5 mm inside.");
+  if (board && stand && !uno && Math.min(IX - board[0], IY - board[1]) < 12) warn.push("The board hits the corner posts. Make the box at least " + (board[0] + 12) + " × " + (board[1] + 12) + " mm inside.");
+  if (ports.length && IZ < (pi === "zero" ? 17.5 : 28)) warn.push("The box is too low for the plugs.");
   if (cab > IZ - 4) warn.push("The cable hole is too big for this box height.");
   card.innerHTML = VIS.title("Project box — from above, lid off") + svg +
-    VIS.info("Outside " + VIS.f1(full) + " × " + VIS.f1(OY) + " × " + VIS.f1(IZ + 2 * T) + " mm with the lid. Gray posts: lid screws." + (stand ? " Yellow: board standoffs, " + VIS.f1(pcb[0]) + " × " + VIS.f1(pcb[1]) + " mm apart." : "")) + VIS.warn(warn) +
+    VIS.info("Outside " + VIS.f1(full) + " × " + VIS.f1(OY) + " × " + VIS.f1(IZ + 2 * T) + " mm with the lid. Gray posts: lid screws." + (stand ? (uno ? " Yellow: board standoffs." : " Yellow: board standoffs, " + VIS.f1(pcb[0]) + " × " + VIS.f1(pcb[1]) + " mm apart.") : "")) + VIS.warn(warn) +
     VIS.slider("Inside length (mm)", "inner_x", 35, 180, 1, IX, "#93c5fd") + VIS.slider("Inside width (mm)", "inner_y", 25, 140, 1, IY, "#6ee7b7") + VIS.slider("Inside height (mm)", "inner_z", 15, 80, 1, IZ, "#fcd34d");
 }
 
@@ -4972,4 +4978,74 @@ function renderPipeConnector2D(card, vals) {
   var info = (single ? "" : type === "joiner" ? "The two pipes end 3 mm apart. " : "Each pipe ends " + VIS.f1(stop) + " mm from the center" + (thru ? ", except the main pipe, which runs through. " : ". ")) + "Brown: your pipe" + (hs ? "; yellow: the " + (hold === "screw" ? "screws" : "bolts") : "") + ". For frames, not for water, gas or air.";
   card.innerHTML = VIS.title(single ? "Pipe " + (type === "foot" ? "foot" : "end cap") + " — cut in half" : "Pipe connector — cut open, from above") + svg + '</svg>' + VIS.info(info) + VIS.warn(warn) +
     VIS.slider("Pipe size (mm)", "od", 8, 50, 0.1, od, "#fcd34d") + VIS.slider("Depth (mm, 0 = automatic)", "depth", 0, 80, 1, n("depth", 0), "#93c5fd") + VIS.slider("Wall (mm)", "wall", 2, 8, 0.5, wall, "#6ee7b7") + (type === "angle" ? VIS.slider("Angle (°)", "angle", 45, 170, 1, ang, "#c4b5fd") : "");
+}
+
+// ============================================================================
+// SHAFT COUPLERS: same numbers as 45_shaft_couplers.scad
+// ============================================================================
+function renderShaftCoupler2D(card, vals) {
+  card.style.display = "block";
+  var n = function(k, d) { return VIS.num(vals, k, d); }, A = n("shaft_a", 5), B = n("shaft_b", 8), c = n("clearance", 0.1), ex = n("extra_wall", 0), big = Math.max(A, B), rigid = (vals.coupler || "rigid") === "rigid";
+  var SC = { m3: [3.4, 6, 3, 5.5, 2.4, "M3"], m4: [4.5, 7.4, 4, 7, 3.2, "M4"], m5: [5.5, 9, 5, 8, 4.7, "M5"], n8: [4.5, 7.3, 4.2, 8.75, 3.3, "#8-32"], n10: [5.2, 8.4, 4.9, 9.6, 3.3, "#10-24"], q1420: [6.8, 10, 6.4, 11.2, 5.6, '1/4"-20'] }[vals.screw] || [3.4, 6, 3, 5.5, 2.4, "M3"];
+  var NC = (SC[3] + 0.3) / Math.cos(Math.PI / 6), PK = Math.max(SC[1] + 0.6, NC), DM = big + c, SW = 380, SH = 210, svg = VIS.svgOpen(SW, SH), warn = [], info, gl;
+  var rect = function(x, y, w, h, f, rx) { return '<rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + h.toFixed(1) + '" rx="' + (rx || 0) + '" fill="' + f + '"/>'; };
+  var circ = function(x, y, q, f, e) { return '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + q.toFixed(1) + '" fill="' + f + '"' + (e || "") + '/>'; };
+  if (rigid) {
+    var SX = DM / 2 + 1.2 + SC[0] / 2, W = 2 * (SX + PK / 2 + 2 + ex), HH = Math.max(DM / 2 + 3 + ex, SC[2] + 5.5, SC[4] + 5.5), PX = PK + 2; gl = Math.max(n("grip", 0), Math.ceil(Math.max(2 * PK + 5, 1.5 * big)));
+    // one half from above with both shafts lying in it, and the end view
+    var sc = Math.min(200 / (2.7 * gl), (SH - 45) / W, 5), x0 = 28 + 0.35 * gl * sc, cy = (SH - 24) / 2, xc = x0 + gl * sc;
+    svg += rect(x0, cy - W / 2 * sc, 2 * gl * sc, W * sc, VIS.body2, 2) + rect(x0 - 0.35 * gl * sc, cy - A / 2 * sc, (1.35 * gl - 1) * sc, A * sc, "#c49a5e") + rect(xc + sc, cy - B / 2 * sc, (1.35 * gl - 1) * sc, B * sc, "#cbd5e1");
+    [-1, 1].forEach(function(s) { [-1, 1].forEach(function(t) { [-1, 1].forEach(function(k) { svg += circ(xc + (t * (gl / 2 + 0.5) + k * PX / 2) * sc, cy + s * SX * sc, SC[0] / 2 * sc, "#fbbf24"); }); }); });
+    svg += VIS.dimH(x0, xc, SH - 9, VIS.f1(gl) + " mm grip", "#93c5fd");
+    var s2 = Math.min(105 / W, (SH - 70) / (2 * HH), 5), ex0 = 310, H2 = HH * s2, ey = cy;
+    svg += rect(ex0 - W / 2 * s2, ey - H2, W * s2, H2 - 0.4 * s2, VIS.body2, 2) + rect(ex0 - W / 2 * s2, ey + 0.4 * s2, W * s2, H2 - 0.4 * s2, VIS.body, 2) + circ(ex0, ey, big / 2 * s2, "#cbd5e1");
+    [-1, 1].forEach(function(s) { var x = ex0 + s * SX * s2; svg += rect(x - SC[0] / 2 * s2, ey - H2, SC[0] * s2, 2 * H2, "#fbbf24") + rect(x - SC[1] / 2 * s2, ey - H2 + 0.4 * s2, SC[1] * s2, SC[2] * s2, "#fbbf24") + rect(x - SC[3] / 2 * s2, ey + H2 - (SC[4] + 0.6) * s2, SC[3] * s2, SC[4] * s2, "#b45309"); });
+    svg += VIS.dimH(ex0 - W / 2 * s2, ex0 + W / 2 * s2, SH - 9, VIS.f1(W) + " mm", "#6ee7b7");
+    info = "Left: one half with both shafts in it. Right: the end, bolted together with 8 " + SC[5] + " screws and nuts. The small gap lets the halves squeeze the shafts.";
+  } else {
+    var hs = function(d) { return (d + c) / 2 + 1 + SC[0] / 2; }, HC = 4 + SC[0] * 0.4;
+    var JR = Math.max.apply(null, [A, B].map(function(d) { return Math.max(hs(d) + PK / 2 + 1.6, Math.hypot(hs(d) + SC[0] / 2, HC + 1.5) + 0.5, d / 2 + 5); })) + ex, JH = Math.max(7, JR * 0.55), ARM = Math.max(3, JR * 0.3), RIN = Math.max(big / 2 + 1.5, JR * 0.42);
+    gl = Math.max(n("grip", 0), PK + 5, 1.4 * big);
+    var S = Math.min(185 / (2 * gl + JH + 14), (SH - 50) / (2 * JR), 5), xa = 22 + 7 * S, my = (SH - 24) / 2, xb = xa + (gl + JH + 0.5) * S;
+    svg += rect(xa - 7 * S, my - A / 2 * S, (gl + 6) * S, A * S, "#c49a5e") + rect(xa, my - JR * S, gl * S, 2 * JR * S, VIS.body2, 2) + rect(xb, my - JR * S, gl * S, 2 * JR * S, VIS.body, 2) + rect(xb + S, my - B / 2 * S, (gl + 6) * S, B * S, "#cbd5e1");
+    svg += rect(xa + gl * S, my - JR * S, JH * S, (JR - ARM / 2) * S, VIS.body2) + rect(xa + (gl + 0.5) * S, my + ARM / 2 * S, JH * S, (JR - ARM / 2) * S, VIS.body) + rect(xa + (gl + 0.25) * S, my - ARM / 2 * S, JH * S, ARM * S, "#f472b6");
+    svg += rect(xa + S, my - A / 2 * S, (gl - S / S) * S, A * S, "#c49a5e") + [xa, xb].map(function(x, i) { return circ(x + gl / 2 * S, my - hs(i ? B : A) * S, SC[0] / 2 * S, "#fbbf24"); }).join("");
+    svg += VIS.dimH(xa, xa + gl * S, SH - 9, VIS.f1(gl) + " mm grip", "#93c5fd");
+    // jaws and spider from the end
+    var k = Math.min((SH - 50) / 2, 60) / JR, ox = 305, pt = function(r0, a) { a *= Math.PI / 180; return [ox + r0 * k * Math.cos(a), my - r0 * k * Math.sin(a)]; };
+    for (var j = 0; j < 6; j++) { var a0 = j * 60, o = [], da = function(r0) { return Math.asin(ARM / 2 / r0) * 180 / Math.PI; }, d1 = da(JR), d0 = Math.min(29, da(RIN)); for (var t = -30 + d1; t <= 30 - d1 + 0.01; t += (60 - 2 * d1) / 6) o.push(pt(JR, a0 + t)); svg += VIS.poly(o.concat([pt(RIN, a0 + 30 - d0), pt(RIN, a0 - 30 + d0)]), j % 2 ? VIS.body : VIS.body2); 
+      var b = (a0 + 30) * Math.PI / 180, nx = -Math.sin(b) * ARM / 2, ny = Math.cos(b) * ARM / 2, q = function(r0, s) { return [ox + (r0 * Math.cos(b) + s * nx) * k, my - (r0 * Math.sin(b) + s * ny) * k]; }; svg += VIS.poly([q(0, 1), q(JR, 1), q(JR, -1), q(0, -1)], "#f472b6"); }
+    svg += circ(ox, my, (RIN - 0.3) * k, "#f472b6") + circ(ox, my, big * 0.3 * k, VIS.hole) + VIS.dimH(ox - JR * k, ox + JR * k, SH - 9, VIS.f1(2 * JR) + " mm", "#6ee7b7");
+    info = "Pink: the TPU spider between the jaws. It takes up small errors in how the shafts line up. One " + SC[5] + " screw clamps each hub.";
+  }
+  if (n("flat_a", 0) >= A / 2 || n("flat_b", 0) >= B / 2) warn.push("That flat cuts away half the shaft or more. Measure how much is missing, not how much is left.");
+  warn.push("For hand cranks and slow, light drives. Not for power tools or fast motors.");
+  card.innerHTML = VIS.title(rigid ? "Rigid coupler" : "Flexible coupler — from the side and the end") + svg + '</svg>' + VIS.info(info) + VIS.warn(warn) +
+    VIS.slider("First shaft (mm)", "shaft_a", 3, 20, 0.1, A, "#c49a5e") + VIS.slider("Second shaft (mm)", "shaft_b", 3, 20, 0.1, B, "#cbd5e1") + VIS.slider("Grip length (mm, 0 = automatic)", "grip", 0, 50, 1, n("grip", 0), "#93c5fd");
+}
+
+// ============================================================================
+// SMALL BOARD CASES: cut along the middle, same numbers as 46_board_cases.scad
+// ============================================================================
+function renderBoardCase2D(card, vals) {
+  card.style.display = "block";
+  var n = function(k, d) { return VIS.num(vals, k, d); };
+  var B = { devkit30: [51.5, 28.3, "ESP32 DevKit V1"], devkitc: [54.4, 27.9, "ESP32-DevKitC"], s3: [69.2, 25.4, "ESP32-S3-DevKitC-1"], c6: [57.9, 25.4, "ESP32-C6-DevKitC-1"], d1mini: [34.3, 25.6, "D1 mini"], pico: [51, 21, "Pico"], nano: [43.2, 17.8, "Nano"], xiao: [21, 17.8, "XIAO"] }[vals.board || "devkit30"] || [Math.max(12, n("board_l", 48)), Math.max(12, n("board_w", 26)), "your board"];
+  var c = n("clearance", 0.4), T = n("wall", 2), un = n("under", 10), ov = n("over", 8), IL = B[0] + 2 * c + Math.max(0, n("extra_l", 0)), OL = IL + 2 * T, OW = B[1] + 2 * c + 2 * T, zb = 2 + un, H = zb + 1.6 + ov;
+  var hole = n("cable_hole", 6), CD = Math.min(hole, H - 7), CZ = Math.max(3 + CD / 2, Math.min(2 + un / 2, H - 4 - CD / 2)), ears = String(vals.ears) === "true";
+  var SW = 380, SH = 200, sc = Math.min((SW - 120) / (OL + (ears ? 22 : 0)), (SH - 50) / (H + 2), 5), x0 = 62 + (ears ? 11 * sc : 0), X = function(x) { return x0 + x * sc; }, Y = function(z) { return SH - 28 - z * sc; };
+  var bx = function(x, z, w, h, f) { return '<rect x="' + X(x).toFixed(1) + '" y="' + Y(z + h).toFixed(1) + '" width="' + (w * sc).toFixed(1) + '" height="' + (h * sc).toFixed(1) + '" fill="' + f + '"/>'; };
+  var svg = VIS.svgOpen(SW, SH), p = T + c;
+  if (ears) svg += bx(-11, 0, OL + 22, 3, VIS.body);
+  svg += bx(0, 0, OL, H, VIS.body2) + bx(T, 2, IL, H - 2, VIS.hole) + bx(0, H, OL, 2, "#93c5fd") + bx(T + 0.15, H - 3, 1.2, 3, "#93c5fd") + bx(OL - T - 1.35, H - 3, 1.2, 3, "#93c5fd");
+  var uz = zb + 1.6 + 1.6 - 4.5; svg += bx(-0.2, Math.max(uz, 2.6), T + 1.5, Math.min(H, uz + 9) - Math.max(uz, 2.6), VIS.hole);
+  if (hole > 0 && CD >= 2) svg += bx(OL - T - 0.2, CZ - CD / 2, T + 0.4, CD, VIS.hole);
+  svg += bx(p + 4.5, 2, Math.max(6, B[0] - 9), un, VIS.body);
+  if (un >= 8) for (var i = 7; i < B[0] - 7; i += 2.54) svg += bx(p + i, zb - 8.5, 0.64, 8.5, "#fbbf24");
+  svg += bx(p, zb, B[0], 1.6, "#10b981") + bx(p - 1.3, zb + 1.6, 8, 3.2, "#cbd5e1");
+  [0.25, 0.75].forEach(function(f) { svg += bx(p + B[0] * f - 2.5, zb + 2, 5, ov - 0.4, "rgba(147,197,253,0.7)"); });
+  svg += VIS.dimH(X(0), X(OL), SH - 9, VIS.f1(OL) + " mm long, " + VIS.f1(OW) + " mm wide", "#93c5fd") + VIS.dimV(X(OL + (ears ? 11 : 0)) + 12, Y(H + 2), Y(0), VIS.f1(H + 2), "#6ee7b7") + VIS.text(X(0) - 6, Y(zb + 2), "USB", "#cbd5e1", "end", 10) + '</svg>';
+  var warn = []; if (ov < 6) warn.push("With so little room above the board, the lid may press on the chip or the USB plug."); if (hole > 0 && CD < hole) warn.push("The cable hole is too big for this case: using " + VIS.f1(CD) + " mm.");
+  card.innerHTML = VIS.title("Case for " + B[2] + " — cut along the middle") + svg + VIS.info("Green: the board, resting on two rails between its pins. Blue: the snap-on lid, with fingers that keep the board down. Copies of these boards vary, so measure yours.") + VIS.warn(warn) +
+    VIS.slider("Room under the board (mm)", "under", 2, 30, 1, un, "#fbbf24") + VIS.slider("Room above the board (mm)", "over", 5, 30, 1, ov, "#93c5fd") + VIS.slider("Extra length (mm)", "extra_l", 0, 60, 1, n("extra_l", 0), "#6ee7b7");
 }

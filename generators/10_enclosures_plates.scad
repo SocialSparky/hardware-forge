@@ -36,7 +36,7 @@ cable_hole_d = 10;
 // Internal PCB Standoff Pillars (4 Corners) @show_if(enclosure_type=project_box)
 pcb_standoffs = true;
 
-// Circuit Board Hole Pattern — Where the Standoffs Go [auto:Automatic (Raspberry Pi in the Pi-Size Boxes; Otherwise Near the Corners), pi:Raspberry Pi 3 / 4 / 5 (58 × 49 mm), pi_zero:Raspberry Pi Zero (58 × 23 mm), custom:Custom Spacing] @show_if(enclosure_type=project_box, pcb_standoffs=true)
+// Circuit Board Hole Pattern — Where the Standoffs Go [auto:Automatic (Raspberry Pi in the Pi-Size Boxes; Otherwise Near the Corners), pi:Raspberry Pi 3 / 4 / 5 (58 × 49 mm), pi_zero:Raspberry Pi Zero (58 × 23 mm), uno:Arduino Uno R3, custom:Custom Spacing] @show_if(enclosure_type=project_box, pcb_standoffs=true)
 pcb_pattern = "auto";
 
 // Board Hole Spacing Along the Length (mm), Center to Center [20:20 mm, 30:30 mm, 40:40 mm, 50:50 mm, 60:60 mm, 70:70 mm, 80:80 mm] @show_if(enclosure_type=project_box, pcb_standoffs=true, pcb_pattern=custom)
@@ -45,7 +45,7 @@ pcb_span_x = 50;
 // Board Hole Spacing Across the Width (mm), Center to Center [15:15 mm, 20:20 mm, 25:25 mm, 30:30 mm, 40:40 mm, 50:50 mm] @show_if(enclosure_type=project_box, pcb_standoffs=true, pcb_pattern=custom)
 pcb_span_y = 30;
 
-// Raspberry Pi Openings — Cut Holes in the Walls for the Plugs [none:None (Cables Go Through the Cable Hole), pi5:Raspberry Pi 5, pi4:Raspberry Pi 4, pi3:Raspberry Pi 3 / 3B+, zero:Raspberry Pi Zero / Zero 2 W] @show_if(enclosure_type=project_box, pcb_standoffs=true, pcb_pattern=!custom)
+// Board Openings — Cut Holes in the Walls for the Plugs [none:None (Cables Go Through the Cable Hole), pi5:Raspberry Pi 5, pi4:Raspberry Pi 4, pi3:Raspberry Pi 3 / 3B+, zero:Raspberry Pi Zero / Zero 2 W, uno:Arduino Uno R3 (USB + Power)] @show_if(enclosure_type=project_box, pcb_standoffs=true, pcb_pattern=!custom)
 pi_ports = "none";
 
 /* [4. DIN-Rail Clip Options] */
@@ -112,16 +112,24 @@ DC_T = 8;  DC_ROOT = -8;  DC_H1 = -4.5;  DC_END = max(22, DC_H1 + din_hole_span 
 PCB_PAT = pcb_pattern != "auto" ? pcb_pattern : (IX == 98 && IY == 69) ? "pi" : (IX == 78 && IY == 43) ? "pi_zero" : "corners";
 PCB = PCB_PAT == "pi"      ? [58, 49, -10, 2.1, "M2.5"]     // the Pi's holes sit 10 mm toward its SD-card end
     : PCB_PAT == "pi_zero" ? [58, 23, 0, 2.1, "M2.5"]
+    : PCB_PAT == "uno"     ? [52.07, 48.26, 0, 2.5, "M3"]          // real hole positions in UNO_H
     : PCB_PAT == "custom"  ? [pcb_span_x, pcb_span_y, 0, 2.5, "M3"]
     :                        [IX - 24, IY - 16, 0, 2.5, "M3"];
-BOARD = PCB_PAT == "pi" ? [85, 56] : PCB_PAT == "pi_zero" ? [65, 30] : [PCB[0] + 7, PCB[1] + 7];
+BOARD = PCB_PAT == "pi" ? [85, 56] : PCB_PAT == "pi_zero" ? [65, 30] : PCB_PAT == "uno" ? [68.58, 53.34] : [PCB[0] + 7, PCB[1] + 7];
 board_room = min(IX - BOARD[0], IY - BOARD[1]);
 STAND_D = 6.2;
+// The Uno is turned so its USB end faces the wall opposite the cable hole, with the USB socket 1 mm behind that wall
+// (the socket sticks out 6.2 mm past the board). Its holes, from the board's center after turning:
+UNO = PCB_PAT == "uno";
+UNO_X = IX / 2 - 7.2 - 68.58 / 2;
+UNO_H = [for (h = [[15.24, 50.8], [66.04, 35.56], [66.04, 7.62], [13.97, 2.54]]) [UNO_X + 68.58 / 2 - h[0], 53.34 / 2 - h[1]]];
+STANDS = UNO ? UNO_H : [for (sx = [-1, 1], sy = [-1, 1]) [PCB[2] + sx * PCB[0] / 2, sy * PCB[1] / 2]];
 // Openings for the Pi's plugs, wide enough for the plug's plastic body (the board sits about 9 mm behind the wall).
 // Each: [side, center along the board from its SD-card corner, width, bottom, top] with heights from the board's top face.
-PI_FITS = PCB_PAT == (pi_ports == "zero" ? "pi_zero" : "pi") && pcb_standoffs && enclosure_type == "project_box";
+PI_FITS = PCB_PAT == (pi_ports == "zero" ? "pi_zero" : pi_ports == "uno" ? "uno" : "pi") && pcb_standoffs && enclosure_type == "project_box";
 PORTS = !PI_FITS || pi_ports == "none" ? [] :
         pi_ports == "zero" ? [["y", 12.4, 17, -2.7, 7.8], ["y", 47.7, 25.5, -2.7, 7.8]] :             // mini HDMI, USB + power
+        pi_ports == "uno"  ? [["x", 15.56, 17, -1.5, 14], ["x", 45.72, 13.5, -0.5, 13]] :
         pi_ports == "pi3"  ? [["y", 10.6, 13.5, -2.7, 7.8], ["y", 32, 24, -3, 10], ["y", 53.5, 11, -2, 9],
                               ["x", 10.25, 16.5, -0.5, 15.5], ["x", 29, 16, -0.5, 18], ["x", 47, 16, -0.5, 18]] :
         pi_ports == "pi4"  ? [["y", 11.2, 13.5, -2.7, 7.8], ["y", 32.75, 26.5, -2.7, 7.8], ["y", 54, 11, -2, 9],
@@ -140,22 +148,24 @@ module port_cut(q) {                              // flat bottom, corners sloped
 
 echo(enclosure_type == "project_box"
     ? str("[SPEC] Project box  |  Inside: ", IX, "×", IY, "×", IZ, " mm  |  Outside with lid: ", OX + (mounting_ears ? 22 : 0), "×", OY, "×", IZ + 2*T, " mm",
-          pcb_standoffs ? str("  |  Board screws: ", PCB[4], ", ", PCB[0], "×", PCB[1], " mm apart") : "")
+          pcb_standoffs ? (UNO ? "  |  Board screws: M3, Arduino Uno pattern" : str("  |  Board screws: ", PCB[4], ", ", PCB[0], "×", PCB[1], " mm apart")) : "")
     : str("[SPEC] Clip for 35 mm DIN rail, ", din_width, " mm wide  |  Two M3 screws ", din_hole_span, " mm apart go through your device's back into the clip"));
 if (enclosure_type == "project_box") {
     if (CABLE_D > IZ - 4)
         echo(str("[SPEC] WARNING: The Ø", CABLE_D, " mm cable hole is too big for a ", IZ, " mm high box. Make the box at least ", ceil(CABLE_D + 4), " mm high inside."));
-    if (pcb_standoffs && (PCB[0] / 2 + abs(PCB[2]) + STAND_D / 2 > IX / 2 || PCB[1] / 2 + STAND_D / 2 > IY / 2))
+    if (pcb_standoffs && UNO && (IX < 84 || IY < 68.5)) echo("[SPEC] WARNING: The Arduino Uno needs a box at least 84 × 68.5 mm inside.");
+    else if (pcb_standoffs && !UNO && (PCB[0] / 2 + abs(PCB[2]) + STAND_D / 2 > IX / 2 || PCB[1] / 2 + STAND_D / 2 > IY / 2))
         echo("[SPEC] WARNING: The standoffs don't fit inside this box. Make the box bigger or the board hole spacing smaller.");
     else if (pcb_standoffs && (PCB_PAT == "pi" || PCB_PAT == "pi_zero") && board_room < 12)
         echo(str("[SPEC] WARNING: The board hits the corner posts that hold the lid. Make the box at least ", BOARD[0] + 12, " × ", BOARD[1] + 12, " mm inside."));
     if (len(PORTS) > 0) {
-        echo("[SPEC] Openings for the Pi's plugs: put the SD-card end toward the cable hole. The SD card comes out with the board.");
-        if (PORT_TOP > IZ - 3) echo(str("[SPEC] WARNING: The box is too low for the Pi's plugs. Make it at least ", ceil(PORT_TOP + 3), " mm high inside."));
+        echo(UNO ? "[SPEC] Openings for the Uno's USB and power plugs, in the wall across from the cable hole."
+                 : "[SPEC] Openings for the Pi's plugs: put the SD-card end toward the cable hole. The SD card comes out with the board.");
+        if (PORT_TOP > IZ - 3) echo(str("[SPEC] WARNING: The box is too low for the plugs. Make it at least ", ceil(PORT_TOP + 3), " mm high inside."));
     } else if (pi_ports != "none" && pcb_standoffs && pcb_pattern != "custom")
-        echo(str("[SPEC] WARNING: No openings were cut: the standoffs aren't set up for this Pi. Pick the ", pi_ports == "zero" ? "Raspberry Pi Zero" : "Raspberry Pi 3 / 4 / 5", " hole pattern."));
+        echo(str("[SPEC] WARNING: No openings were cut: the standoffs aren't set up for this board. Pick the ", pi_ports == "uno" ? "Arduino Uno R3" : pi_ports == "zero" ? "Raspberry Pi Zero" : "Raspberry Pi 3 / 4 / 5", " hole pattern."));
     else if (PCB_PAT == "pi" || PCB_PAT == "pi_zero")
-        if (pcb_standoffs) echo("[SPEC] No openings for the Pi's plugs: choose your Pi under Raspberry Pi Openings, or run cables through the cable hole.");
+        if (pcb_standoffs) echo("[SPEC] No openings for the Pi's plugs: choose your Pi under Board Openings, or run cables through the cable hole.");
 }
 
 module teardrop_cut(d, h) teardrop(d = d, h = h, cap_h = d / 2);
@@ -202,8 +212,7 @@ if (enclosure_type == "project_box") {
                     }
             // Circuit board standoffs, 5 mm tall
             if (pcb_standoffs)
-                for (sx = [-1, 1], sy = [-1, 1])
-                    translate([PCB[2] + sx * PCB[0]/2, sy * PCB[1]/2, T - 0.5])
+                for (h = STANDS) translate([h[0], h[1], T - 0.5])
                         difference() {
                             cylinder(d = STAND_D, h = 5.5, anchor = BOTTOM);
                             translate([0, 0, 0.5]) cylinder(d = PCB[3], h = 6, anchor = BOTTOM);
