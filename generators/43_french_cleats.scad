@@ -132,23 +132,23 @@ FITS = max(1, floor((width - 2 * GT - 2) / (HOLE + 7)));
 NO = openings == "none" ? 0 : count > 0 ? min(count, FITS) : FITS;
 OP = NO > 0 ? (width - 2 * GT - 2) / NO : 0;
 OC = T + SPT + (depth - SPT) / 2;
-RIBS = concat([-width / 2 + GT / 2, width / 2 - GT / 2], width < 110 ? [] : NO == 0 ? [0] : OP - HOLE < GT + 2 ? [] : [NO % 2 == 0 ? 0 : OP / 2]);
+RIBS = concat([-width / 2 + GT / 2 + 0.4, width / 2 - GT / 2 - 0.4], width < 110 ? [] : NO == 0 ? [0] : OP - HOLE < GT + 2 ? [] : [NO % 2 == 0 ? 0 : OP / 2]);
 module opening() {
     if (openings == "round") translate([0, OC]) circle(d = HOLE, $fn = 72);
     else if (openings == "slot") hull() for (s = [-1, 1]) translate([0, OC + s * max(0, (depth - SPT - 12 - HOLE) / 2)]) circle(d = HOLE);
     else hull() { translate([0, T + SPT + 5 + HOLE / 2]) circle(d = HOLE); translate([0, T + depth + HOLE]) circle(d = HOLE); }
 }
 module shelf() {
-    difference() {
-        linear_extrude(ST) difference() {
-            translate([-width / 2, T + 2]) rect([width, depth - 2], rounding = [4, 4, 0, 0], anchor = FRONT + LEFT);
-            if (NO > 0) for (i = [0 : NO - 1]) translate([(i - (NO - 1) / 2) * OP, 0]) opening();
-        }
+    translate([-width / 2, 0, 0]) linear_extrude(ST) difference() {
+        translate([0, T + 2]) rect([width, depth - 2], rounding = [4, 4, 0, 0], anchor = FRONT + LEFT);
+        if (NO > 0) for (i = [0 : NO - 1]) translate([width / 2 + (i - (NO - 1) / 2) * OP, 0]) opening();
     }
-    translate([-width / 2, 0, HFC_NECK]) rotate([90, 0, 90]) linear_extrude(width) mirror([0, 1]) polygon(hfc_hook_pts(T, 1));
-    translate([-width / 2, T, 0]) cube([width, SPT, SPH]);
+    // hook and back plate in one outline, then the ribs. Each sits a hair inside the last: faces that only almost
+    // line up (rounding, at sizes like 101.6) leave the model open.
+    translate([-width / 2 + 0.15, 0, 0]) rotate([90, 0, 90]) linear_extrude(width - 0.3)
+        polygon([[HFC_GAP, 0], [T + SPT, 0], [T + SPT, SPH], [T, SPH], [T, HFC_NECK], [HFC_GAP + 1.5, HFC_NECK + T - HFC_GAP - 1.5], [HFC_GAP, HFC_NECK + T - HFC_GAP - 1.5]]);
     for (x = RIBS) translate([x - GT / 2, 0, 0]) rotate([90, 0, 90]) linear_extrude(GT)
-        polygon([[T + 1, 1], [T + 1, SPH], [T + SPT + 2, SPH], [T + depth - 5, ST + 3], [T + depth - 5, 1]]);
+        polygon([[T + 3, 1], [T + 3, SPH - 1], [T + SPT + 1, SPH - 1], [T + depth - 5, ST + 3], [T + depth - 5, 1]]);
 }
 
 // ---- bin: upright, dovetail ridges on the back, front at y = 0
