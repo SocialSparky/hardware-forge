@@ -2,7 +2,7 @@
 
 All notable changes to **Hardware Forge** are documented in this file.
 
-## [v1.13.0] - Unreleased
+## [v1.13.0] - 2026-12-23
 
 Three new categories, and a review of all the others: every style and every setting was rendered.
 
