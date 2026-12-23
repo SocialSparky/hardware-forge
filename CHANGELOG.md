@@ -17,7 +17,7 @@ All notable changes to **Hardware Forge** are documented in this file.
 - **Tool & Battery Holders:** can now hang on a French cleat.
 
 ### Fixed
-Every category and menu choice was checked layer by layer for parts that would need supports. These did, or didn't hold together, and are fixed:
+Every category, and nearly every menu choice at its default size, was checked layer by layer for parts that would need supports. These did, or didn't hold together, and are fixed:
 - **Male-female standoffs:** the threaded hole ran right up into the stud, so the stud was barely attached. The hole now stops below it.
 - **Cabinet shelf pin:** the pin hung 3 mm above the bed. It now lies on the bed. The size and grip are the same.
 - **Desk cable grommet:** "Outer Desk Ring Only" printed with its flange in the air. The ring and cap now print face down on their own, as they do on the full plate.
