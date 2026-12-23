@@ -8,7 +8,7 @@ It runs entirely offline in Docker. OpenSCAD (with the BOSL2 library) builds the
 
 ## Highlights
 
-- **41 part categories, grouped in the menu** (listed below). Nearly all have a live 2D drawing with sliders, and the parts are designed to print without supports.
+- **47 part categories, grouped in the menu** (listed below). Nearly all have a live 2D drawing with sliders, and the parts are designed to print without supports.
 - **Fits your printer:** print the calibration test print once (📏 Calibrate Printer) and every clearance in the app follows your printer's snug and free fits. You can still override any of them. Pick your printer (or enter a custom bed size) and the 3D view shows the bed, warns when a part won't fit, and spreads long layouts and kits across the bed and extra plates.
 - **Metric and inch:** ISO metric (M3–M24) and UNC fasteners (#4-40 to 3/4"-10), plus any custom thread diameter from 1 to 300 mm (typed in mm, or in inches as decimals or fractions). Inch sizes throughout, and inches can be typed into any custom-size box.
 - **Text, icons and logos** on tags, knobs, lids, bins and labels: engraved, raised, or inlaid in a second color. Upload your own SVG logo.
@@ -17,7 +17,7 @@ It runs entirely offline in Docker. OpenSCAD (with the BOSL2 library) builds the
 - **Kit cart:** queue several parts and quantities onto one auto-arranged plate, exported as one multi-object .3MF.
 - **Shopping lists:** parts that need hardware list it, with screw lengths worked out, 🔎 Find links, and 🖨️ Print it for anything Hardware Forge can print instead. Printed hardware a part needs (bolts, nuts, washers, pins) comes on the same plate automatically, or, if you turn that off, the kit cart offers it in one click.
 - **Search, favorites, presets and settings codes:** find a part by name or setting ("M8", "608", "TPU"), star the categories you use, save presets and kit recipes, and share any part or kit as a short code that loads on another install.
-- **Optional print settings in the .3MF:** recommended per-part slicer settings (solid infill for bolts, soft infill for TPU, and so on). Off by default.
+- **Optional print settings in the .3MF:** recommended per-part slicer settings (solid infill for bolts, soft infill for TPU, and so on). Add your nozzle size and material to your printer profile and the layer height, walls and brim follow them, on any printer. Off by default.
 - **Dark or light theme** and a choice of preview color.
 
 ## Categories
@@ -32,12 +32,14 @@ It runs entirely offline in Docker. OpenSCAD (with the BOSL2 library) builds the
 - **Gears:** spur, helical, herringbone, ring gears and racks.
 - **Wheels & Pulleys:** V-groove and tire wheels, GT2 and round-belt pulleys, with bearing, bushing or set-screw centers.
 - **V-Belt Pulleys:** 3L, A/4L, B/5L, Z and SP sections, 1–3 grooves, and keyed bores, with a speed and belt-size calculator. They split at the groove so they print without supports.
+- **Shaft Couplers:** join two shafts of the same or different sizes, rigid (two bolted halves) or flexible (two hubs and a TPU spider).
 - **Bearing & Shaft Mounts:** pillow blocks and flange mounts for standard ball bearings (623–6004, R4–R8 or your own size), and split clamps for smooth rods and LM6UU–LM12UU linear bearings.
 - **Hinges:** print-in-place, or separate leaves joined by a pin or bolt.
 - **Latches & Snap-Fits:** snap hooks, barrel bolts, turn buttons and magnet catches.
 - **Pivots, Ball Joints & Flexures:** lockable ball joints, printed springs and living hinges.
 
 **Brackets, Clamps & Mounts**
+- **Pipe & Tube Connectors:** elbows (any angle), tees, crosses, corners, joiners, feet and end caps for building frames from PVC pipe, EMT conduit, dowel or square tube.
 - **Brackets & Joinery** and **Gusset L-Brackets.**
 - **Clamps & Mounts:** hose and tube clamps, C-clamps, P-clips, split tube blocks and conduit clips.
 - **Desk Anti-Wobble Wall Brace:** a clamp-on wheel that rolls on the wall behind a standing desk, sized to your desk and wall gap, with a tap-in wedge or a big printed thumb bolt.
@@ -55,14 +57,18 @@ It runs entirely offline in Docker. OpenSCAD (with the BOSL2 library) builds the
 **Storage & Organization**
 - **Boxes & Organizers:** hinged and sliding cases, drawer cabinets and divided trays.
 - **Gridfinity:** bins, bit holders and baseplates built to the published spec, including drawer-fitting plates split to fit your bed.
-- **Tool & Battery Holders:** bench or wall blocks for labeled drill bit sets (metric or inch), hex bits, sockets and batteries.
+- **French Cleat Storage:** wall rails, and hooks, shelves, tool racks, bins and blank plates that hang on them. Also fits wooden 45° cleats.
+- **Tool & Battery Holders:** bench, wall or French cleat blocks for labeled drill bit sets (metric or inch), hex bits, sockets and batteries.
 - **Pegboard:** flat-printed J-curl hooks and braced shelf brackets, tool racks and labeled bins, for 1/4" and 1/8" pegboard and IKEA SKÅDIS.
 - **Hooks & Hangers:** wall, coat, door, shelf and headphone hooks, closet-rod flanges and shelf brackets.
 - **Bottle & Syringe Clips** and **Plant Pot Grids.**
 
 **Electrical, Cable & Enclosures**
 - **Cable Management:** straps and clips sized to the actual cable (Romex 14/2–10/3, Cat5e/6/6A, coax, cords, MC), cable combs, zip-tie mounts, J-hooks, under-desk trays, raceway and wire markers.
-- **Enclosures & Plates:** vented project boxes (with standoffs and plug openings for the Raspberry Pi 3/4/5 and Zero) and DIN-rail clips.
+- **Raceway Fittings:** elbows, tees, crosses, inside and outside corners, couplings and end caps for Wiremold, CordMate or any raceway you measure. The covers click onto the bases; a test piece sets the fit. For low-voltage cable only.
+- **Jars With Twist Lids:** any size, with 15 outside textures (diamonds, ribs, honeycomb, bricks, facets and more), a flush lid with text or a logo, and an optional smooth band for a label.
+- **Small Board Cases:** snap-shut cases for ESP32 boards, D1 mini, Raspberry Pi Pico, Arduino Nano, XIAO or any board you measure. No screws.
+- **Enclosures & Plates:** vented project boxes (with standoffs and plug openings for the Raspberry Pi 3/4/5 and Zero, and the Arduino Uno) and DIN-rail clips.
 - **Slotted Cable Duct**, **Desk Cable Grommets** and **Fan Louver Grills.**
 
 **Labels, Gauges & Jigs**

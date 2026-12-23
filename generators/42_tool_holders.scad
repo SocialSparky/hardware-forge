@@ -1,9 +1,10 @@
 // @title Tool & Battery Holders
 // @group Storage & Organization
-// Bench or wall blocks that hold drill bits (each size labeled), hex bits, sockets, batteries or anything round.
+// Bench, wall or French cleat blocks that hold drill bits (each size labeled), hex bits, sockets, batteries or anything round.
 // Prints standing up with no supports.
 include <BOSL2/std.scad>
 include <lib/hf_text.scad>
+include <lib/hf_cleat.scad>
 
 /* [1. What It Holds] */
 // Holder Type [drill:Drill Bit Set (Labeled Sizes), bits:1/4" Hex Driver Bits, socket:Sockets on Square Posts, battery:Batteries, round:Anything Round (Pens, Punches, Files…)]
@@ -40,12 +41,18 @@ hole_depth = 0;
 // Space Between Holes (mm) [2:2 mm, 3:3 mm (Default), 4:4 mm, 6:6 mm, 10:10 mm] @show_if(holder=drill|bits|battery|round)
 gap = 3;
 
-// How It Sits [bench:Stands on the Bench, wall:Screws to a Wall (2 Screws)]
+// How It Sits [bench:Stands on the Bench, wall:Screws to a Wall (2 Screws), cleat:Hangs on a French Cleat Rail]
 mount = "bench";
+
+// Cleat Thickness (mm) — the Same as Your Rail [9.5:9.5 mm (3/8"), 12:12 mm (Default, for Printed Rails), 12.7:12.7 mm (1/2"), 15:15 mm, 18:18 mm Plywood, 19.05:19 mm (3/4" Board)] @show_if(mount=cleat)
+cleat_t = 12;
 
 /* [3. Fit] */
 // Room Around Each Item (mm Added to Its Size) [0.2:0.2 mm (Close), 0.4:0.4 mm (Default), 0.6:0.6 mm, 1:1 mm (Easy)] @fit(free,2)
 clearance = 0.4;
+
+// Room Where the Holder Slides Into Its Hangers (mm per Side) [0.1:0.1 mm (Snug), 0.2:0.2 mm (Default), 0.3:0.3 mm (Easy)] @show_if(mount=cleat) @fit(free)
+slide_fit = 0.2;
 
 /* [4. Label on the Front] */
 // Label (Empty = None)
@@ -106,6 +113,8 @@ function row_h(r) = H0 + r * row_step;
 function row_y(r) = r == 0 ? 0 : RIM_W - G / 2 + sum_to(RDY, r);      // where row r's step starts
 TOP_H = row_h(NR - 1);
 WALL = mount == "wall";
+CLEAT = mount == "cleat";
+RXC = hfc_ridge_x(W);
 BP_T = 5;                      // back plate
 BP_H = TOP_H + 24;
 SX = W < 50 ? [0] : [-W / 2 + 12, W / 2 - 12];
@@ -133,6 +142,7 @@ module holder_body() {
     difference() {
         union() {
             for (r = [0 : NR - 1]) translate([-W / 2, row_y(r), 0]) cube([W, DY - row_y(r), row_h(r)]);
+            if (CLEAT) for (x = RXC) translate([x, DY, 0]) hfc_ridge(hfc_ridge_h(TOP_H));
             if (WALL) translate([-W / 2, DY - eps, 0]) cube([W, BP_T, BP_H]);
         }
         if (holder != "socket") each_item() one_hole($it, $z);
@@ -157,6 +167,7 @@ if (ART) rotate([90, 0, 0]) hf_apply_text(text_style, 0.6, 0, color_part) {
     rotate([-90, 0, 0]) holder_body();
     translate([0, H0 / 2]) hf_art_2d(LINES, W - 8, min(H0 - 5, 14), "Liberation Sans:style=Bold", 0, icon, icon_left, icon_right, false, false, 0, logo_path);
 } else if (color_part != "Text") holder_body();
+if (CLEAT && color_part != "Text") for (k = [0 : len(RXC) - 1]) translate([max(W, 40) / 2 + 6 + HFC_W / 2 + k * (HFC_W + 5), HFC_H - HFC_NECK, 0]) hfc_hanger(cleat_t, slide_fit);
 if (WALL) for (x = SX) echo(str("[ACCESS] ", x, ",", DY, ",", BP_H - 10, ",0,-1,0"));
 
 // ------------------------------------------------------------------ messages
@@ -164,9 +175,11 @@ if (hf_two_color(text_style, ART)) echo("[COLORS] Base,Text");
 WHAT = holder == "drill" ? str(N, " drill bits, ", ITEMS[0][1], " to ", ITEMS[N - 1][1], DR_IN ? "\"" : " mm") : holder == "bits" ? str(N, " hex driver bits (1/4\")") :
        holder == "socket" ? str(N, " sockets, ", drive == 6.35 ? "1/4\"" : drive == 9.525 ? "3/8\"" : "1/2\"", " drive") :
        holder == "battery" ? str(N, " ", battery == "9v" ? "9 V" : battery == "cr123" ? "CR123A" : battery == "aaa" ? "AAA" : battery == "aa" ? "AA" : battery == "c" ? "C" : battery == "d" ? "D" : battery, " batteries") : str(N, " items, ", item_d, " mm");
-echo("[PARTS] Holder");
+echo(str("[PARTS] Holder", CLEAT ? (len(RXC) == 1 ? ",Hanger" : ",Hanger_1,Hanger_2") : ""));
 echo(str("[SPEC] Holds ", WHAT, " in ", NR, NR == 1 ? " row" : " rows", "  |  ", round(W * 10) / 10, " × ", round((DY + (WALL ? BP_T : 0)) * 10) / 10, " × ", WALL ? BP_H : TOP_H + (holder == "socket" ? 10.5 : 0), " mm", holder == "socket" ? "" : str("  |  Holes ", HD, " mm deep")));
 if (holder == "drill" && ITEMS[0][0] < 2) echo("[SPEC] The smallest holes can print tight. Run the drill bit through once by hand to clear them.");
 if (holder == "battery") echo("[SPEC] Put batteries in the same way up, and don't line the holder with anything metal.");
-if (TOP_H > 2.2 * DY && !WALL) echo("[SPEC] WARNING: This holder is tall and narrow and can tip over. Use more rows, a smaller step, or screw it to a wall.");
+if (TOP_H > 2.2 * DY && mount == "bench") echo("[SPEC] WARNING: This holder is tall and narrow and can tip over. Use more rows, a smaller step, or screw it to a wall.");
 if (WALL) echo(str("[BOM] ", len(SX), "|#8 / M4 countersunk wood screw|buy|Put it into a stud or use a wall anchor||"));
+if (CLEAT) echo(str("[SPEC] Slide the holder down into ", len(RXC) == 1 ? "its hanger" : "both hangers", ", then hang it on a ", cleat_t, " mm French cleat rail. Add a drop of glue if you want them to stay together."));
+if (CLEAT) echo(str("[BOM] 1|Wall rail for a ", cleat_t, " mm French cleat|buy_or_print|One rail holds as many parts as fit|43_french_cleats.scad|part=rail;cleat_t=", cleat_t));

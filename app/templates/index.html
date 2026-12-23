@@ -377,7 +377,7 @@
         <input type="number" id="kit-spacing" value="4" min="1" max="30" step="0.5" style="width:65px; padding:4px 6px;">
         <input type="text" id="kit-name" placeholder="Kit Name (e.g. M6_Mounting_Kit)" style="flex:1; padding:4px 8px; font-size:0.78rem;">
       </div>
-      <label class="auto-toggle" style="font-size:0.74rem; margin:2px 0 0;" title="Off: the .3MF has only the shapes, and OrcaSlicer uses your own process settings. On: each part also carries recommended per-object settings (e.g. 4 walls and 100% aligned infill for bolts, soft gyroid for TPU tires), shown in OrcaSlicer's object list where you can change or remove them.">
+      <label class="auto-toggle" style="font-size:0.74rem; margin:2px 0 0;" title="Off: the .3MF has only the shapes, and OrcaSlicer uses your own process settings. On: each part also carries recommended per-object settings (e.g. 4 walls and 100% aligned infill for bolts, soft gyroid for TPU tires). With a nozzle and material in your printer profile, they also set the layer height, walls and brim to match. They are shown in OrcaSlicer's object list where you can change or remove them.">
         <input type="checkbox" id="print-settings-3mf" onchange="setPrintSettingsPref(this.checked)">
         <span>Include recommended print settings in the .3MF (OrcaSlicer / Bambu Studio)</span>
       </label>
@@ -612,6 +612,12 @@ function summarizeCurrentItemAuto(genFilename, params) {
   if (genFilename === "35_desk_wall_brace.scad") return `Desk_Wall_Brace_desk${params.units === "inch" ? params.desk_thickness_in + "in" : params.desk_thickness + "mm"}_gap${params.units === "inch" ? params.wall_gap_in + "in" : params.wall_gap + "mm"}_wheel${params.wheel_od}_${params.clamp_lock}_${params.axle}` + (params.parts && params.parts !== "all" ? `_${params.parts}` : "");
   if (genFilename === "38_desk_edge_mount.scad") return `Desk_Edge_Mount_desk${params.units === "inch" ? params.desk_thickness_in + "in" : params.desk_thickness + "mm"}_${params.mount_type}_${params.mount_pos}_${params.clamp_lock}` + (params.parts && params.parts !== "all" ? `_${params.parts}` : "");
   if (genFilename === "34_gridfinity.scad") return params.item === "baseplate" ? `Gridfinity_Baseplate_` + (params.fit_mode === "drawer" ? `drawer_${params.drawer_w}x${params.drawer_d}` : `${params.grid_x}x${params.grid_y}`) + `_${params.bp_style}` : `Gridfinity_${params.item === "bits" ? "BitHolder" : "Bin"}_${params.grid_x}x${params.grid_y}x${params.height_u}` + (params.item === "bin" && (params.div_x > 1 || params.div_y > 1) ? `_${params.div_x}x${params.div_y}comp` : "") + (params.label ? `_${params.label.replace(/[^A-Za-z0-9]+/g, "_")}` : "");
+  if (genFilename === "45_shaft_couplers.scad") return `Coupler_${params.coupler}_${params.shaft_a}_to_${params.shaft_b}mm${params.coupler === "jaw" && params.jaw_part !== "all" ? "_" + params.jaw_part : ""}`;
+  if (genFilename === "47_raceway_fittings.scad") return `Raceway_${params.fitting}${params.fitting === "elbow" ? "_" + params.turn_angle + "deg" : ""}_${params.raceway === "custom" ? params.race_w + "x" + params.race_h + "mm" : params.raceway}`;
+  if (genFilename === "48_jars.scad") return `Jar_${params.texture}_${params.inner_d}x${params.inner_h}mm${params.jar_part !== "both" ? "_" + params.jar_part : ""}`;
+  if (genFilename === "46_board_cases.scad") return `Board_Case_${params.board === "custom" ? params.board_l + "x" + params.board_w + "mm" : params.board}`;
+  if (genFilename === "44_pipe_connectors.scad") return `Pipe_${params.fitting_type}_${params.shape === "square" ? "square_" : ""}${params.od}${params.od_b > 0 && params.od_b != params.od && !["foot", "cap"].includes(params.fitting_type) ? "x" + params.od_b : ""}mm`;
+  if (genFilename === "43_french_cleats.scad") return `Cleat_${params.part === "rail" ? "Rail_" + params.rail_len : params.part === "hook" ? "Hook_" + params.arm_len : params.part === "plate" ? "Plate_" + params.width : (params.part === "bin" ? "Bin_" : "Shelf_") + params.width + "x" + params.depth}mm`;
   if (genFilename === "40_bearing_mounts.scad") return params.mount_type === "clamp" ? `Clamp_${params.clamp_for === "rod" ? params.rod_d + "mm_rod" : params.clamp_for.toUpperCase() + "UU"}` : `${params.mount_type === "flange" ? "Flange_Mount" : "Pillow_Block"}_${params.bearing === "custom" ? params.custom_bore + "x" + params.custom_od + "x" + params.custom_w : params.bearing}`;
   if (genFilename === "41_hose_adapters.scad") return `Hose_Adapter_${params.a_type}${params.a_d}_to_${params.b_type}${params.b_d}mm`;
   if (genFilename === "42_tool_holders.scad") return `Holder_${params.holder === "drill" ? "Drill_" + params.drill_set : params.holder === "battery" ? params.across * params.rows + "x" + params.battery.toUpperCase() : params.holder + "_" + params.across * params.rows}`;
@@ -2094,6 +2100,6 @@ window.addEventListener("DOMContentLoaded", () => {
 refreshKitRecipes();
 try { initThree(); } catch(e) { console.error(e); }
 </script>
-  <script src="/static/js/box_designer.js?v=2.11.0"></script>
+  <script src="/static/js/box_designer.js?v=2.14.0"></script>
 </body>
 </html>

@@ -99,17 +99,21 @@ module shank() {
     r_tip = corner(hole_d - TIP_UNDER);
     r_in = core_r - 0.3;
     L = shank_length;
-    translate([0, SHANK_Y, W / 2]) {
+    // lies on the bed: the core just touches it, and the ribs are turned so the bed falls between two of them
+    translate([0, SHANK_Y, core_r - 0.05]) intersection() {
+        translate([-L - 1, -W, 0.05 - core_r]) cube([L + 5, 2 * W, 4 * W]);
+        union() {
         rotate([0, -90, 0]) translate([0, 0, -SINK]) {
             cylinder(h = L + SINK - TIP_CHAMFER, r = core_r);
             translate([0, 0, L + SINK - TIP_CHAMFER])
                 cylinder(h = TIP_CHAMFER, r1 = core_r, r2 = core_r - TIP_CHAMFER);
         }
         for (i = [0 : N_RIBS - 1])
-            rotate([360 / N_RIBS * i, 0, 0])
+            rotate([360 / N_RIBS * (i + 0.5), 0, 0])
                 linear_extrude(RIB_W, center = true)
                     polygon([[SINK, r_in], [SINK, r_full], [-(L - RIB_TAPER), r_full],
                              [-L, r_tip], [-L, r_in]]);
+        }
     }
 }
 

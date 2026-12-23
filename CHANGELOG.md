@@ -2,6 +2,28 @@
 
 All notable changes to **Hardware Forge** are documented in this file.
 
+## [v1.14.0] - 2026-12-23
+
+### Added
+- **New category: French Cleat Storage.** Wall rails, and hooks, shelves, tool racks, bins and blank plates that hang on them. Lift a part off and move it anywhere. Works with printed rails or wooden 45° cleats from 9.5 to 19 mm (3/8" to 3/4") thick.
+- **New category: Pipe & Tube Connectors.** Elbows (90° or any angle), tees, crosses, 3-, 4- and 5-way corners, joiners, feet and end caps for building frames, racks and stands from PVC pipe, EMT conduit, dowel or square tube. The main pipe can run straight through, the second pipe can be a different size, and pipes are held by a screw, a bolt (M5, M6 or 1/4"-20) or glue.
+- **New category: Jars With Twist Lids.** Any size, with 15 outside textures: smooth, ribs, flutes, waves, spiral, facets, diamonds, studs, bumps, honeycomb, triangles, bricks, weave, cubes and stone. The lid is flush with the jar and can carry text, an icon or your logo.
+- **Raceway fittings are back, redesigned** (new category: Raceway Fittings). Elbows, tees, crosses, inside and outside corners, couplings and end caps, for Wiremold, CordMate or any raceway you measure. The old covers caught by only 0.3 mm on short legs. Now the base is as wide as the raceway needs, the cover's long legs catch 0.8 mm (adjustable) at the bottom, and there's a small test piece for dialing in the fit. For low-voltage cable only.
+- **Nozzle size and material in the printer profile** (both optional, for any printer). The recommended print settings in the .3MF then follow them: layer height is half the nozzle, walls keep the same thickness, and materials that warp (ABS, ASA, PC, Nylon) get a brim. Your slicer keeps its own speeds and temperatures.
+- **Recommended print settings in the .3MF now cover every category,** and turn supports off, since every part is made to print without them. Raceway corners also get a brim.
+- **New category: Small Board Cases.** Snap-shut cases, with no screws, for ESP32 DevKit, DevKitC, S3 and C6 boards, D1 mini, Raspberry Pi Pico, Arduino Nano, XIAO, or any board you measure. Room for soldered pins or jumper wires, a USB opening, a cable hole, and optional text on the lid.
+- **New category: Shaft Couplers.** Joins two shafts of the same or different sizes, such as a 5 mm motor to an 8 mm lead screw. Rigid (two bolted halves) or flexible (two hubs with a TPU spider), for round or flatted shafts.
+- **Project box:** standoffs and plug openings for the Arduino Uno R3.
+- **Tool & Battery Holders:** can now hang on a French cleat.
+
+### Fixed
+Every category, and nearly every menu choice at its default size, was checked layer by layer for parts that would need supports. These did, or didn't hold together, and are fixed:
+- **Male-female standoffs:** the threaded hole ran right up into the stud, so the stud was barely attached. The hole now stops below it.
+- **Cabinet shelf pin:** the pin hung 3 mm above the bed. It now lies on the bed. The size and grip are the same.
+- **Desk cable grommet:** "Outer Desk Ring Only" printed with its flange in the air. The ring and cap now print face down on their own, as they do on the full plate.
+- **Hex insert bit, drawer knob and drawer label frame:** now slope out at 45° instead of sticking straight out.
+- **Shims with snap-off lines:** grip ridges no longer float over the score lines.
+
 ## [v1.13.0] - 2026-12-23
 
 Three new categories, and a review of all the others: every style and every setting was rendered.

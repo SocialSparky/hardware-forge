@@ -230,8 +230,9 @@ module plate() {
 
 if (show == "plate") plate();
 else if (show == "assembled") assembled();
-else if (show == "ring") grommet_ring();
-else if (show == "cap") cap();
+// alone, the ring and cap also print face down, like on the plate
+else if (show == "ring") translate([0, 0, total_h]) rotate([180, 0, 0]) grommet_ring();
+else if (show == "cap") translate([0, 0, cap_h]) rotate([180, 0, 0]) cap();
 else if (show == "retainer") {
   // with no retainer chosen this used to render nothing; say so and show the press-on retainer it would make
   if (retainer_style != "press") echo("[SPEC] WARNING: Ring Under the Desk is set to None. Showing the press-on ring; set it to Press-On to include it with the plate.");

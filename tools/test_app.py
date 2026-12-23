@@ -122,6 +122,19 @@ class AppTests(unittest.TestCase):
         with zipfile.ZipFile(m.KIT_ZIP_PATH) as z:
             self.assertEqual(z.namelist()[-2:], ["x.stl", "X_2.stl"])
 
+    def test_print_settings_follow_nozzle_and_material(self):
+        rec = lambda prof: (m.write_store(m.PROFILES_FILE, {"active": "P", "profiles": {"P": {"snug": 0.1, "free": 0.2, **prof}}}),
+                            m.recommended_settings("44_pipe_connectors.scad", "Tee"))[1]
+        plain = rec({})
+        self.assertNotIn("layer_height", plain)                     # not set: nothing printer-specific
+        self.assertNotIn("brim_type", plain)
+        self.assertEqual(rec({"nozzle": 0.4, "material": "PLA"}), {**plain, "layer_height": "0.2"})
+        for nozzle, height, walls in ((0.2, "0.1", "10"), (0.25, "0.125", "8"), (0.6, "0.3", "4"), (0.8, "0.4", "3"), (1.0, "0.5", "2")):
+            got = rec({"nozzle": nozzle})
+            self.assertEqual((got["layer_height"], got["wall_loops"]), (height, walls))
+        self.assertEqual(rec({"material": "ABS"})["brim_type"], "outer_only")
+        self.assertEqual(m.recommended_settings("", "x"), {})
+
     def test_printed_hardware_follows_profile(self):
         kit = m.KitRequest(items=[m.KitItem(generator="01_box.scad", params={"bolt": True})])
         for free, want in ((0.25, 0.1), (0.3, 0.2)):
