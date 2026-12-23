@@ -14,7 +14,7 @@ bottle_neck_dia = 23.0;
 // Bottle Body Diameter — the Widest Part Below the Neck That the Items Hang Beside (mm) [0:Same as the Neck, 30:30 mm, 35:35 mm, 40:40 mm, 45:45 mm, 50:50 mm, 55:55 mm, 60:60 mm, 70:70 mm, 80:80 mm]
 bottle_body_dia = 0;
 
-// Clearance Between the Items and the Bottle Body (mm) [1:1 mm, 2:2 mm (Default), 3:3 mm, 5:5 mm]
+// Gap Between the Items and the Bottle Body (mm) — Used Only When a Body Diameter Is Set [1:1 mm, 2:2 mm (Default), 3:3 mm, 5:5 mm]
 body_clearance = 2;
 
 /* [2. Items Held Beside the Bottle] */
@@ -44,25 +44,25 @@ item_gap = 3;
 arm_width = 0;
 
 /* [4. Clip Band & Grip Nubs] */
-// Clip Height / Band Thickness (mm) [6:6 mm, 8:8 mm (Default), 10:10 mm, 12:12 mm]
+// Clip Height (mm) [6:6 mm, 8:8 mm (Default), 10:10 mm, 12:12 mm]
 part_height = 8.0;
 
-// Clip Ring Wall Thickness (mm) [2.6:2.6 mm (Flexible), 3.4:3.4 mm (Default), 4.2:4.2 mm (Stiff)]
+// Clip Wall Thickness (mm) [2.6:2.6 mm (Flexible), 3.4:3.4 mm (Default), 4.2:4.2 mm (Stiff)]
 wall_thickness = 3.4;
 
-// Internal Grip Nub Protrusion (mm) [0.4:0.4 mm (Gentle), 0.8:0.8 mm (Standard Grip), 1.2:1.2 mm (Tight Snap)]
+// Grip Bumps — How Far They Stick In (mm) [0.4:0.4 mm (Gentle), 0.8:0.8 mm (Standard Grip), 1.2:1.2 mm (Tight Snap)]
 nub_protrusion = 0.8;
 
-// Grip Nub Radius (mm) [1.0:1.0 mm, 1.4:1.4 mm (Default), 1.8:1.8 mm]
+// Grip Bumps — Size (Radius, mm) [1.0:1.0 mm, 1.4:1.4 mm (Default), 1.8:1.8 mm]
 nub_radius = 1.4;
 
-// Bottle Clip Mouth Opening Angle (deg) [95:95° (Tight), 115:115° (Default), 130:130° (Easy Clip)]
+// Bottle Clip Opening (Degrees) — Wider Snaps On Easier, Holds Less [95:95° (Tight), 115:115° (Default), 130:130° (Easy Clip)]
 bottle_open_deg = 115;
 
-// Item Clip Mouth Opening Angle (deg) [95:95°, 110:110° (Default), 125:125°]
+// Item Clip Opening (Degrees) — Wider Snaps On Easier, Holds Less [95:95°, 110:110° (Default), 125:125°]
 syringe_open_deg = 110;
 
-// Webbing Fillet Radius (mm)
+// Rounded Joint Where the Arms Meet the Clips (Radius, mm)
 fillet_radius = 3.5;
 
 /* [Hidden] */

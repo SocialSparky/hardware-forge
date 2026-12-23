@@ -4,17 +4,17 @@ include <BOSL2/std.scad>
 include <BOSL2/screws.scad>
 
 /* [1. Shop Gauge or Jig Type] */
-// Select Calibration Gauge or Drilling Jig [fit_calibration:Printer Calibration Test Print (For Printer Profiles — Recommended), tolerance_test:Quick Slop Gauge (0.08–0.25 mm Hex & Round Pegs), bolt_gauge:Metric & SAE Bolt Diameter + Hex Nut Gauge Card, v_drill_jig:Center-Drilling V-Block Jig (For Drilling Dead-Center Through Round Pipe/Rod)]
+// Gauge or Jig [fit_calibration:Printer Calibration Test Print (For Printer Profiles — Recommended), tolerance_test:Quick Slop Gauge (0.08–0.25 mm Hex & Round Pegs), bolt_gauge:Metric & SAE Bolt Diameter + Hex Nut Gauge Card, v_drill_jig:Center-Drilling V-Block Jig (For Drilling Dead-Center Through Round Pipe/Rod)]
 gauge_type = "fit_calibration";
 
 // Your Label on the Calibration Test Print — e.g. Printer + Filament (Optional, Up to ~22 Characters) @show_if(gauge_type=fit_calibration)
 cal_label = "";
 
 /* [2. V-Block Drill Jig Options] */
-// Drill Bushings / Guide Hole Diameter [3.0:3.0 mm (M3 / 1/8"), 4.0:4.0 mm (M4 / 5/32"), 5.0:5.0 mm (M5 / 3/16"), 6.35:6.35 mm (1/4" / M6), 8.0:8.0 mm (M8 / 5/16"), 10.0:10.0 mm (M10 / 3/8")] @show_if(gauge_type=v_drill_jig)
+// Drill Size — the Guide Hole Is Made to Fit It (mm) [3.0:3.0 mm (M3 / 1/8"), 4.0:4.0 mm (M4 / 5/32"), 5.0:5.0 mm (M5 / 3/16"), 6.35:6.35 mm (1/4" / M6), 8.0:8.0 mm (M8 / 5/16"), 10.0:10.0 mm (M10 / 3/8")] @show_if(gauge_type=v_drill_jig)
 drill_hole_d = 5.0;
 
-// V-Block Width (Max Round Stock Diameter) [25:25 mm (Up to 1" Stock), 40:40 mm (Up to 1.5" Stock), 60:60 mm (Up to 2.25" Stock)] @show_if(gauge_type=v_drill_jig)
+// Block Width (mm) — Sets the Biggest Round Bar It Holds [25:25 mm (Up to 1" Stock), 40:40 mm (Up to 1.5" Stock), 60:60 mm (Up to 2.25" Stock)] @show_if(gauge_type=v_drill_jig)
 v_block_size = 40;
 
 /* [Hidden] */

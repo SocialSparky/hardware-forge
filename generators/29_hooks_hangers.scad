@@ -9,13 +9,13 @@ include <BOSL2/std.scad>
 // Hanger Type [wall_hook:Wall Hook (J), coat_hook:Coat Hook (Two Arms), headphone:Headphone Hanger (Under a Desk), over_door:Over-the-Door Hook, under_shelf:Under-Shelf Hook (Clips on a Shelf Edge), rod_bracket:Closet-Rod End Flanges (Pair), shelf_bracket:Shelf Bracket, tool_rack:Tool / Screwdriver Rack]
 hanger = "wall_hook";
 
-// Material (for the load estimate) [pla:PLA, petg:PETG, abs:ABS / ASA, nylon:Nylon]
+// Material (Only for the Load Estimate) [pla:PLA, petg:PETG, abs:ABS / ASA, nylon:Nylon] @show_if(hanger=wall_hook|coat_hook|headphone|over_door|under_shelf|shelf_bracket)
 material = "petg";
 
-// Width — How Thick the Print Is (mm) [10:10 mm, 15:15 mm, 20:20 mm (Default), 25:25 mm, 30:30 mm, 40:40 mm]
+// Width — How Thick the Print Is (mm) [10:10 mm, 15:15 mm, 20:20 mm (Default), 25:25 mm, 30:30 mm, 40:40 mm] @show_if(hanger=wall_hook|coat_hook|headphone|over_door|under_shelf|shelf_bracket)
 width = 20;
 
-// Arm Thickness (mm) [4:4 mm, 5:5 mm, 6:6 mm (Default), 8:8 mm, 10:10 mm]
+// Arm Thickness (mm) [4:4 mm, 5:5 mm, 6:6 mm (Default), 8:8 mm, 10:10 mm] @show_if(hanger=wall_hook|coat_hook|headphone|over_door|under_shelf|shelf_bracket)
 thick = 6;
 
 /* [2. Hook Shape] */
@@ -29,7 +29,7 @@ curl = 10;
 // How It Mounts [screws:2 Countersunk Screws, adhesive:Adhesive Strip (Flat Back, No Holes)] @show_if(hanger=wall_hook|coat_hook|tool_rack|headphone)
 mount = "screws";
 
-// Screw Size [3.5:#6 / M3.5, 4:#8 / M4 (Default), 5:#10 / M5] @show_if(mount=screws)
+// Screw Size [3.5:#6 / M3.5, 4:#8 / M4 (Default), 5:#10 / M5] @show_if(hanger=wall_hook|coat_hook|headphone|tool_rack|rod_bracket|shelf_bracket, mount=screws)
 screw_d = 4;
 
 /* [4. Door, Shelf, Rod] */

@@ -7,17 +7,17 @@
 // =====================================================================
 
 /* [1. Bolt & Fastener Style] */
-// Select Printing Style [split:Split & Fold Bolt (Two Halves Joined by Head Hinge — Strongest!), flat:Flat-Sided One-Piece Lying Bolt, upright:Upright One-Piece Bolt (Stands on Its Head — Round, No Seams, Best for Big Bolts)]
+// How the Bolt Prints [split:Split & Fold Bolt (Two Halves Joined by Head Hinge — Strongest!), flat:Flat-Sided One-Piece Lying Bolt, upright:Upright One-Piece Bolt (Stands on Its Head — Round, No Seams, Best for Big Bolts)]
 bolt_style = "split";
 
-// Which Part(s) to Generate [both:Bolt + Nut (+ Washers per Setting Below), full_set:Bolt + Nut + 2 Washers (One Each Side), bolt:Bolt Only, nut:Nut Only, washer:Washer Only, tool_only:Matching Installation Tool Only, rod:Threaded-End Rod Only (Plain Rod + Thread on One or Both Ends), rod_set:Threaded-End Rod + a Nut on Each Threaded End (+ Washers), pin_clip:Axle Pin + Retaining Clip (No Threads), pin:Axle Pin Only, clip:Retaining Clip Only]
+// What to Print [both:Bolt + Nut (+ Washers per Setting Below), full_set:Bolt + Nut + 2 Washers (One Each Side), bolt:Bolt Only, nut:Nut Only, washer:Washer Only, tool_only:Matching Installation Tool Only, rod:Threaded-End Rod Only (Plain Rod + Thread on One or Both Ends), rod_set:Threaded-End Rod + a Nut on Each Threaded End (+ Washers), pin_clip:Axle Pin + Retaining Clip (No Threads), pin:Axle Pin Only, clip:Retaining Clip Only]
 part = "both";
 
-// Include Matching Installation Tool on Build Plate (Allen Key / Wrench — Optional!)
+// Also Print the Matching Tool (Allen Key or Wrench)
 include_tool = false;
 
 /* [2. Thread Size & Type] */
-// Thread Profile Type [print:Print Thread — Coarse & Deep Teeth (Recommended for 3D Printing!), iso:Standard Thread — Fits Real Metal Nuts & Bolts (ISO Metric / UNC Inch)]
+// Thread Shape [print:Print Thread — Coarse & Deep Teeth (Recommended for 3D Printing!), iso:Standard Thread — Fits Real Metal Nuts & Bolts (ISO Metric / UNC Inch)]
 thread_type = "print";
 
 // Measurement System [metric:Metric, imperial:Inch (UNC)]
@@ -38,10 +38,10 @@ custom_diameter_in = 1;
 // Thread Direction [right:Right-Hand (Standard), left:Left-Hand (Reverse)]
 thread_hand = "right";
 
-// Custom Pitch Override in mm (0 = Automatic Print Thread or ISO Coarse Pitch)
+// Thread Pitch Override (mm, 0 = Automatic)
 custom_pitch = 0;
 
-// Custom Threads per Inch (TPI) Override (0 = Automatic; the mm Pitch Override Wins If Both Are Set) @show_if(unit_system=imperial)
+// Threads per Inch Override (0 = Automatic; a Pitch Override in mm Wins) @show_if(unit_system=imperial)
 custom_tpi = 0;
 
 /* [3. Bolt Head & Length] */
@@ -63,7 +63,7 @@ inch_shank = 0;
 // Add Washer Thickness to the Unthreaded Length (Each Washer Above Lengthens the Smooth Section, So Threads Still Start Where You Set Them) @show_if(part=both|full_set|bolt)
 add_washer_thickness = false;
 
-// Chamfer Bolt Tip (Makes Starting the Nut Easier)
+// Tapered Bolt Tip (Helps the Nut Start)
 chamfer_tip = true;
 
 /* [4. Threaded-End Rod] */
@@ -80,26 +80,26 @@ rod_ends = "one";
 rod_thread_length = 0;
 
 /* [5. Split & Fold Hinge Settings] */
-// Split Hinge Thickness in mm (2-3 Layers) [0.4:0.4 mm (PLA), 0.6:0.6 mm (Default / PETG), 0.8:0.8 mm (Heavy)] @show_if(bolt_style=split)
+// Thickness of the Fold Between the Two Halves (mm) [0.4:0.4 mm (PLA), 0.6:0.6 mm (Default / PETG), 0.8:0.8 mm (Heavy)] @show_if(bolt_style=split)
 hinge_thickness = 0.6;
 
-// Gap Between the Two Halves in mm (= Hinge Length) [1.5:1.5 mm, 2.0:2.0 mm (Default), 3.0:3.0 mm] @show_if(bolt_style=split)
+// Width of the Fold Between the Two Halves (mm) [1.5:1.5 mm, 2.0:2.0 mm (Default), 3.0:3.0 mm] @show_if(bolt_style=split)
 hinge_gap = 2.0;
 
-// Flatten Top of Each Split Half — Threaded Part Only; the Smooth Shank Stays Round (% of Diameter — Removes Top Blobs) [8:8%, 12:12% (Default), 15:15%, 20:20%] @show_if(bolt_style=split)
+// Flatten the Top of Each Half (% of Diameter) — Stops Blobs on the Threads; the Smooth Shank Stays Round [8:8%, 12:12% (Default), 15:15%, 20:20%] @show_if(bolt_style=split)
 split_top_cut = 12;
 
-// Flat Mode: Top & Bottom Cut (% of Diameter) [10:10%, 15:15% (Default), 20:20%, 25:25%] @show_if(bolt_style=flat)
+// Flatten the Top and Bottom (% of Diameter) — the Bottom Flat Is What It Prints On [10:10%, 15:15% (Default), 20:20%, 25:25%] @show_if(bolt_style=flat)
 flat_cut = 15;
 
 /* [6. Nut & Washer Options] */
 // Nut Style [hex:Standard Hex Nut, acorn:Acorn / Cap Nut (Domed Closed End — Covers the Bolt Tip), knurled:Knurled Thumb Nut (Tighten by Hand — No Tools), knurled_acorn:Knurled Acorn Thumb Nut (Hand-Tighten + Domed Cap)]
 nut_style = "hex";
 
-// Nut Height in mm (0 = ISO Standard Height)
+// Nut Height (mm, 0 = Standard)
 nut_height = 0;
 
-// Countersink Thread Entry on Both Sides of Nut
+// Tapered Nut Hole on Both Sides (Helps the Bolt Start)
 chamfer_nut = true;
 
 // Washers per Bolt [0:0 (No Washers), 1:1 Washer (Under the Head or the Nut), 2:2 Washers (One Under the Head, One Under the Nut)] @show_if(part=both|bolt|washer|rod_set)
@@ -131,22 +131,22 @@ pin_retainer = "groove";
 clips_per_pin = 1;
 
 /* [8. Print Clearance, Quantity & Bed] */
-// Clearance Mode [auto:Auto (Scaled to Thread Size — Recommended), manual:Manual Clearance]
+// Thread Clearance [auto:Auto (Scaled to Thread Size — Recommended), manual:Manual Clearance]
 clearance_mode = "auto";
 
-// Auto Fine-Tune Clearance (+ Looser, - Tighter) [-0.15:-0.15 mm, -0.1:-0.10 mm, -0.05:-0.05 mm, 0:0.00 mm (Default), 0.05:+0.05 mm, 0.1:+0.10 mm, 0.2:+0.20 mm] @show_if(clearance_mode=auto) @fit(free,2,signed)
+// Fine-Tune the Thread Fit (+ Looser, − Tighter) [-0.15:-0.15 mm, -0.1:-0.10 mm, -0.05:-0.05 mm, 0:0.00 mm (Default), 0.05:+0.05 mm, 0.1:+0.10 mm, 0.2:+0.20 mm] @show_if(clearance_mode=auto) @fit(free,2,signed)
 clearance_tweak = 0;
 
-// Manual Bolt Clearance (mm) @show_if(clearance_mode=manual) @fit(free,2)
+// Bolt Thread Clearance (mm) — Makes the Bolt Thinner @show_if(clearance_mode=manual) @fit(free,2)
 bolt_clearance = 0.4;
 
-// Manual Nut Clearance (mm) @show_if(clearance_mode=manual) @fit(free,2)
+// Nut Thread Clearance (mm) — Makes the Nut Hole Wider @show_if(clearance_mode=manual) @fit(free,2)
 nut_clearance = 0.4;
 
-// Extra Clearance for Allen Key Socket (mm) @fit(free,2)
+// Allen Key Socket Clearance (mm) — Makes the Socket Wider @fit(free,2) @show_if(head_type=socket)
 socket_clearance = 0.2;
 
-// Quantity of Sets to Print [1:1 Set, 2:2 Sets, 4:4 Sets, 6:6 Sets, 10:10 Sets]
+// How Many Sets to Print [1:1 Set, 2:2 Sets, 4:4 Sets, 6:6 Sets, 10:10 Sets]
 quantity = 1;
 
 // Nuts per Bolt (per Threaded End on a Rod) [1:1 Nut, 2:2 Nuts (Nut + Jam Nut)]
@@ -962,7 +962,7 @@ for (p = DIAG)
            " mm bed corner to corner: turn it 45° in the slicer, and print it on its own plate.", p[0] == "bolt" || p[0] == "rod" ? FLAT_HINT : ""));
 if (len(TOO_BIG) == 0 && len(DIAG) == 0 && (PLATE_X > bed_size || PLATE_Y > bed_size))
   echo(str("[SPEC] WARNING: The whole plate is ", hf_r(PLATE_X, 1), " × ", hf_r(PLATE_Y, 1), " mm, bigger than a ", bed_size,
-           " mm bed: print the pieces on separate plates (Which Part(s) to Generate) or fewer sets at a time."));
+           " mm bed: print the pieces on separate plates (What to Print setting) or fewer sets at a time."));
 if (TALLEST > 250)
   echo(str("[SPEC] WARNING: The tallest piece is ", hf_r(TALLEST, 1), " mm high; check your printer's height."));
 

@@ -5,70 +5,70 @@
 // ============================================================
 
 /* [1. Main Dimensions & Split Parts] */
-// View / Export Layout [spread:Spread Out for Printing, assembled:Assembled Preview, part1:Part 1 Only, part2:Part 2 Only, part3:Part 3 Only, part4:Part 4 Only]
+// What to Print [spread:Spread Out for Printing, assembled:Assembled Preview, part1:Part 1 Only, part2:Part 2 Only, part3:Part 3 Only, part4:Part 4 Only]
 view = "spread";
 
-// Pot Inner Diameter / Grid Outer Diameter (mm) [80:80 mm (~3"), 100:100 mm (~4"), 120:120 mm (~4.7"), 150:150 mm (~6" Default), 180:180 mm (~7"), 200:200 mm (~8"), 250:250 mm (~10")]
+// Inside Diameter of Your Pot (mm) [80:80 mm (~3"), 100:100 mm (~4"), 120:120 mm (~4.7"), 150:150 mm (~6" Default), 180:180 mm (~7"), 200:200 mm (~8"), 250:250 mm (~10")]
 outer_d = 150;
 
-// Center Plant Stem Hole Diameter in mm (0 = Solid Center) [0:0 mm (No Center Hole), 20:20 mm, 30:30 mm (Default), 45:45 mm, 60:60 mm, 80:80 mm]
+// Hole for the Plant Stem (mm, 0 = None) [0:0 mm (No Center Hole), 20:20 mm, 30:30 mm (Default), 45:45 mm, 60:60 mm, 80:80 mm]
 center_d = 30;
 
-// Pattern Plate Thickness (mm) [1.6:1.6 mm, 2.0:2.0 mm (Standard), 3.0:3.0 mm (Heavy), 4.0:4.0 mm]
+// Grid Thickness (mm) [1.6:1.6 mm, 2.0:2.0 mm (Standard), 3.0:3.0 mm (Heavy), 4.0:4.0 mm]
 plate_t = 2;
 
-// Split Grid into Sectors (For Fitting Around Existing Plants!) [1:1 Piece (Whole Disc), 2:2 Halves ( Clam-Shell Around Stem!), 3:3 Sectors, 4:4 Quadrants]
+// Split Into Pieces (to Fit Around a Growing Plant) [1:1 Piece (Whole Disc), 2:2 Halves ( Clam-Shell Around Stem!), 3:3 Sectors, 4:4 Quadrants]
 parts = 2;
 
 /* [2. Grid Pattern & Cell Sizing] */
-// Cutout Pattern Style [honeycomb:Honeycomb Hex Mesh, gyroid:Gyroid Wavy Lattice, hex:Staggered Hex Holes, round:Staggered Round Holes, slots:Oblong Slots, slits:Radial Slits]
+// Pattern [honeycomb:Honeycomb Hex Mesh, gyroid:Gyroid Wavy Lattice, hex:Staggered Hex Holes, round:Staggered Round Holes, slots:Oblong Slots, slits:Radial Slits]
 pattern = "honeycomb";
 
-// Cell Size (mm — Bigger = Larger Openings) [6:6 mm, 8:8 mm, 10:10 mm (Default), 14:14 mm, 18:18 mm, 25:25 mm]
+// Opening Size (mm) [6:6 mm, 8:8 mm, 10:10 mm (Default), 14:14 mm, 18:18 mm, 25:25 mm]
 cell_size = 10;
 
-// Wall Thickness Between Cells (mm) [1.2:1.2 mm, 1.6:1.6 mm (Default), 2.0:2.0 mm, 2.8:2.8 mm]
+// Thickness of the Walls Between Openings (mm) [1.2:1.2 mm, 1.6:1.6 mm (Default), 2.0:2.0 mm, 2.8:2.8 mm]
 grid_wall = 1.6;
 
-// Hole Size Ratio (% of Cell for Hex & Round) [50:50%, 60:60%, 70:70% (Default), 80:80%]
+// Hole Size — % of Each Cell That Is Open [50:50%, 60:60%, 70:70% (Default), 80:80%] @show_if(pattern=hex|round)
 hole_ratio = 70;
 
-// Pattern Rotation Angle (deg) [0:0°, 15:15°, 30:30°, 45:45°, 90:90°]
+// Turn the Pattern (Degrees) [0:0°, 15:15°, 30:30°, 45:45°, 90:90°]
 pattern_angle = 0;
 
 /* [3. Rims, Spokes & Stem Slot] */
 // Outer Rim Width (mm) [2:2 mm, 3:3 mm (Default), 5:5 mm, 8:8 mm]
 rim_w = 3;
 
-// Center Hole Rim Width (mm) [2:2 mm, 3:3 mm (Default), 5:5 mm, 8:8 mm]
+// Rim Width Around the Stem Hole (mm) [2:2 mm, 3:3 mm (Default), 5:5 mm, 8:8 mm]
 inner_rim_w = 3;
 
 // Rim Height (mm) [2:2 mm, 3:3 mm (Default), 5:5 mm, 8:8 mm]
 rim_h = 3;
 
-// Radial Reinforcing Spokes [0:0 (None), 2:2 Spokes, 4:4 Spokes, 6:6 Spokes, 8:8 Spokes]
+// Reinforcing Spokes [0:0 (None), 2:2 Spokes, 4:4 Spokes, 6:6 Spokes, 8:8 Spokes]
 spokes_count = 0;
 
-// Cut Side Stem Slot (For 1-Piece Grids Sliding Around a Stem)
+// Slot to Slide a One-Piece Grid Around the Stem
 stem_slot = false;
 
 // Stem Slot Width (mm) @show_if(stem_slot=true)
 stem_slot_w = 8;
 
-// Outer Fit Clearance (mm) [0.2:0.2 mm, 0.5:0.5 mm (Default), 1.0:1.0 mm] @fit(free)
+// Gap Between the Grid and the Pot (mm) [0.2:0.2 mm, 0.5:0.5 mm (Default), 1.0:1.0 mm] @fit(free)
 fit_clear = 0.5;
 
 /* [4. Soil Anchor Pegs] */
-// Rim-Mounted Soil Anchor Pegs [none:No Pegs (Flat Grid), outer:Outer Rim Pegs Only, inner:Center Rim Pegs Only, both:Both Outer & Center Rim Pegs]
+// Pegs That Push Into the Soil [none:No Pegs (Flat Grid), outer:Outer Rim Pegs Only, inner:Center Rim Pegs Only, both:Both Outer & Center Rim Pegs]
 feet_mode = "none";
 
-// Pegs per Part per Rim [2:2 Pegs, 3:3 Pegs (Default), 4:4 Pegs, 6:6 Pegs] @show_if(feet_mode=outer|inner|both)
+// Pegs per Piece on Each Rim [2:2 Pegs, 3:3 Pegs (Default), 4:4 Pegs, 6:6 Pegs] @show_if(feet_mode=outer|inner|both)
 feet_per_part = 3;
 
-// Soil Peg Length (mm) [20:20 mm, 30:30 mm, 40:40 mm (Default), 60:60 mm, 80:80 mm] @show_if(feet_mode=outer|inner|both)
+// Peg Length (mm) [20:20 mm, 30:30 mm, 40:40 mm (Default), 60:60 mm, 80:80 mm] @show_if(feet_mode=outer|inner|both)
 feet_length = 40;
 
-// Soil Peg Diameter (mm) [2.5:2.5 mm, 3.0:3.0 mm, 4.0:4.0 mm (Default), 6.0:6.0 mm] @show_if(feet_mode=outer|inner|both)
+// Peg Diameter (mm) [2.5:2.5 mm, 3.0:3.0 mm, 4.0:4.0 mm (Default), 6.0:6.0 mm] @show_if(feet_mode=outer|inner|both)
 feet_d = 4;
 
 /* [Hidden] */

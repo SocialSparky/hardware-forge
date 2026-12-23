@@ -49,7 +49,7 @@ icon2 = "none";
 // Art 2 Placement [right:Right of the Text, left:Left of the Text, both:Both Sides (Left + Right), top:Top Center (Above the Text), bottom:Bottom Center (Below the Text)]
 icon2_place = "right";
 
-// Art Size (mm, 0 = Auto) [0:Auto, 6:6 mm, 8:8 mm, 10:10 mm, 12:12 mm, 15:15 mm, 20:20 mm, 25:25 mm, 30:30 mm, 40:40 mm]
+// Icon / Logo Size (mm, 0 = Auto) [0:Auto, 6:6 mm, 8:8 mm, 10:10 mm, 12:12 mm, 15:15 mm, 20:20 mm, 25:25 mm, 30:30 mm, 40:40 mm]
 art_size = 0;
 
 // Logo 1 File (Upload an SVG with 🖼️ in the Visual Panel)
@@ -86,11 +86,11 @@ ring_hole = 5;
 // Cable Diameter — Sets the Zip-Tie Slot Spacing (mm) [3:3 mm, 5:5 mm, 8:8 mm, 12:12 mm, 20:20 mm, 30:30 mm] @show_if(tag_type=cable_flag)
 cable_d = 8;
 
-// Desk Sign Lean Back Angle [15:15°, 20:20° (Default), 30:30°] @show_if(tag_type=desk_sign)
+// How Far the Desk Sign Leans Back [15:15°, 20:20° (Default), 30:30°] @show_if(tag_type=desk_sign)
 sign_angle = 20;
 
 /* [5. Fit] */
-// Stand Slot Clearance (mm) [0.15:0.15 mm (Snug), 0.25:0.25 mm, 0.35:0.35 mm (Loose)] @fit(free) @show_if(tag_type=desk_sign)
+// Fit of the Sign in Its Stand (mm Clearance) [0.15:0.15 mm (Snug), 0.25:0.25 mm, 0.35:0.35 mm (Loose)] @fit(free) @show_if(tag_type=desk_sign)
 slot_fit = 0.25;
 
 /* [Hidden] */

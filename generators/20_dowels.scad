@@ -6,46 +6,46 @@
 // =====================================================================
 
 /* [1. Dowel Style & Surface Grip] */
-// Print Orientation & Split Style [split_loose:Split Halves (Two Separate Flat-Printed Pieces — Default), solid_flat:One-Piece Flat-Sided (Flattened Top & Bottom)]
+// How the Dowel Prints [split_loose:Split Halves (Two Separate Flat-Printed Pieces — Default), solid_flat:One-Piece Flat-Sided (Flattened Top & Bottom)]
 dowel_style = "split_loose";
 
-// Shaft Grip / Surface Profile [crush_ribs:Longitudinal Crush Ribs (Tightens Joint!), fluted:Fluted Glue Grooves (Classic Wood Dowel), smooth:Smooth Cylindrical Shaft]
+// Surface [crush_ribs:Longitudinal Crush Ribs (Tightens Joint!), fluted:Fluted Glue Grooves (Classic Wood Dowel), smooth:Smooth Cylindrical Shaft]
 surface_style = "crush_ribs";
 
 // Measurement System [metric:Metric (mm), imperial:Imperial / SAE (Inches)]
 unit_system = "metric";
 
 /* [2. Diameter & Length] */
-// Metric Dowel Diameter (mm) [4:4 mm, 5:5 mm, 6:6 mm (Standard Small), 8:8 mm (Standard Furniture), 10:10 mm (Heavy), 12:12 mm, 16:16 mm] @show_if(unit_system=metric)
+// Dowel Hole Size — Metric (mm) [4:4 mm, 5:5 mm, 6:6 mm (Standard Small), 8:8 mm (Standard Furniture), 10:10 mm (Heavy), 12:12 mm, 16:16 mm] @show_if(unit_system=metric)
 metric_dia = 8;
 
-// Imperial Dowel Diameter [4.7625:3/16" (4.76 mm), 6.35:1/4" (6.35 mm), 7.9375:5/16" (7.94 mm), 9.525:3/8" (9.53 mm), 12.7:1/2" (12.70 mm), 15.875:5/8" (15.88 mm)] @show_if(unit_system=imperial)
+// Dowel Hole Size — Inch [4.7625:3/16" (4.76 mm), 6.35:1/4" (6.35 mm), 7.9375:5/16" (7.94 mm), 9.525:3/8" (9.53 mm), 12.7:1/2" (12.70 mm), 15.875:5/8" (15.88 mm)] @show_if(unit_system=imperial)
 imperial_dia = 6.35;
 
-// Custom Diameter Override in mm (0 = Use Preset Above)
+// Custom Hole Size (mm, 0 = Use the Size Above)
 custom_dia = 0;
 
-// Total Dowel Length (mm) [5:5 mm, 8:8 mm, 10:10 mm, 12:12 mm, 15:15 mm, 20:20 mm, 25:25 mm (~1"), 30:30 mm (Standard), 35:35 mm, 40:40 mm (~1.5"), 50:50 mm (~2"), 60:60 mm, 75:75 mm (~3"), 100:100 mm (~4")]
+// Dowel Length (mm) [5:5 mm, 8:8 mm, 10:10 mm, 12:12 mm, 15:15 mm, 20:20 mm, 25:25 mm (~1"), 30:30 mm (Standard), 35:35 mm, 40:40 mm (~1.5"), 50:50 mm (~2"), 60:60 mm, 75:75 mm (~3"), 100:100 mm (~4")]
 dowel_length = 35;
 
-// Beveled 45° Insertion Tips on Both Ends
+// Tapered Ends (Easier to Start)
 bevel_tips = true;
 
 /* [3. Rib / Groove & Fit Tuning] */
-// Crush Rib Count Around Circumference [6:6 Ribs, 8:8 Ribs (Default), 10:10 Ribs, 12:12 Ribs] @show_if(surface_style=crush_ribs|fluted)
+// Number of Ribs [6:6 Ribs, 8:8 Ribs (Default), 10:10 Ribs, 12:12 Ribs] @show_if(surface_style=crush_ribs|fluted)
 rib_count = 8;
 
-// Crush Rib Interference (How Far Ribs Stand Proud of Hole Diameter, mm) [0.15:0.15 mm (Light Snug), 0.25:0.25 mm (Standard Press-Fit), 0.35:0.35 mm (Firm Hammer-In), 0.45:0.45 mm (Extra Tight)] @show_if(surface_style=crush_ribs)
+// How Tight the Ribs Grip (mm Bigger Than the Hole) [0.15:0.15 mm (Light Snug), 0.25:0.25 mm (Standard Press-Fit), 0.35:0.35 mm (Firm Hammer-In), 0.45:0.45 mm (Extra Tight)] @show_if(surface_style=crush_ribs)
 rib_interference = 0.25;
 
-// Base Shaft Clearance (Shrinks Core Below Hole Diameter for Easy Start, mm) [0.05:0.05 mm (Tight), 0.15:0.15 mm (Standard), 0.25:0.25 mm (Loose)] @fit(snug)
+// Clearance on the Dowel Body (mm Smaller Than the Hole) [0.05:0.05 mm (Tight), 0.15:0.15 mm (Standard), 0.25:0.25 mm (Loose)] @fit(snug)
 fit_clearance = 0.15;
 
 /* [4. Split-Half & Batch Layout] */
-// Flatten Top of Split Halves (% of Diameter — Removes Top-Layer Blobs) [0:0% (Full Round), 8:8% (Recommended), 12:12%] @show_if(dowel_style=split_loose)
+// Flatten the Top of Each Half (% of Diameter) — Stops Blobs [0:0% (Full Round), 8:8% (Recommended), 12:12%] @show_if(dowel_style=split_loose)
 split_top_cut = 8;
 
-// Quantity of Dowels to Print on Plate [1:1 Dowel, 2:2 Dowels, 4:4 Dowels, 6:6 Dowels, 8:8 Dowels, 12:12 Dowels]
+// How Many to Print [1:1 Dowel, 2:2 Dowels, 4:4 Dowels, 6:6 Dowels, 8:8 Dowels, 12:12 Dowels]
 quantity = 1;
 
 /* [Hidden] */

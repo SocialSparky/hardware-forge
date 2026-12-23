@@ -4,56 +4,56 @@ include <BOSL2/std.scad>
 include <BOSL2/screws.scad>
 
 /* [1. Tool Type & Measurement System] */
-// Select Printable Tool or Master Bit System [master_screwdriver:Master 1/4" Bit-Holding Screwdriver Handle, master_thandle:Master 1/4" Bit-Holding T-Handle Driver, hex_bit:1/4" Hex Insert Bit (Allen / Phillips / Flat), screwdriver_direct:One-Piece Fluted Screwdriver (Allen / Phillips / Flat), t_driver:One-Piece Ergonomic T-Handle Driver, l_key:Classic 90° L-Key (Metric Tactile Sizing Notches!), wrench_combo:Combination Open + 12-Pt Box Wrench, wrench_adjustable:Adjustable Spanner Wrench (Sliding Jaw + Lock Nut), nut_driver:Knurled Finger Nut Driver Socket, bit_socket:1/4" Hex-Shank Nut Driver Socket Bit]
+// Tool [master_screwdriver:Master 1/4" Bit-Holding Screwdriver Handle, master_thandle:Master 1/4" Bit-Holding T-Handle Driver, hex_bit:1/4" Hex Insert Bit (Allen / Phillips / Flat), screwdriver_direct:One-Piece Fluted Screwdriver (Allen / Phillips / Flat), t_driver:One-Piece Ergonomic T-Handle Driver, l_key:Classic 90° L-Key (Metric Tactile Sizing Notches!), wrench_combo:Combination Open + 12-Pt Box Wrench, wrench_adjustable:Adjustable Spanner Wrench (Sliding Jaw + Lock Nut), nut_driver:Knurled Finger Nut Driver Socket, bit_socket:1/4" Hex-Shank Nut Driver Socket Bit]
 tool_category = "wrench_combo";
 
-// Measurement System (For Hex & Wrench Sizes) [metric:Metric (mm), imperial:Imperial / SAE (Inches)]
+// Measurement System [metric:Metric (mm), imperial:Imperial / SAE (Inches)] @show_if(tool_category=hex_bit|screwdriver_direct|t_driver|l_key|wrench_combo|nut_driver|bit_socket)
 unit_system = "metric";
 
-// Tool Size Label / Marking Style [engraved:Engraved Text / Metric L-Key Notches (On), embossed:Embossed Raised Text / Metric L-Key Notches, none:Unmarked / Smooth (Off)]
+// Size Marking on the Tool [engraved:Engraved Text / Metric L-Key Notches (On), embossed:Embossed Raised Text / Metric L-Key Notches, none:Unmarked / Smooth (Off)]
 label_mode = "engraved";
 
-// Custom Label Override (Leave Blank for Automatic Size e.g. "10mm", "7/16", "PH2")
+// Your Own Marking (Empty = the Size, e.g. 10mm or PH2) @show_if(tool_category=!l_key, label_mode=!none)
 custom_label_text = "";
 
 /* [2. Driver Tip Profile & Size (For Bits, Screwdrivers, T-Handles & L-Keys)] */
-// Driver Tip Type [hex:Allen / Hex Key Tip, phillips:Phillips 4-Wing Cross Tip, slot:Flat Slotted Blade Tip] @show_if(tool_category=hex_bit|screwdriver_direct|t_driver|l_key)
+// Tip Type [hex:Allen / Hex Key Tip, phillips:Phillips 4-Wing Cross Tip, slot:Flat Slotted Blade Tip] @show_if(tool_category=hex_bit|screwdriver_direct|t_driver|l_key)
 tip_type = "hex";
 
-// Metric Allen Key Tip Size [1.3:1.3 mm (M2 Button), 1.5:1.5 mm (M2 Socket), 2.0:2.0 mm (M2.5 Socket / M3 Button), 2.5:2.5 mm (M3 Socket / M4 Button), 3.0:3.0 mm (M4 Socket / M5 Button), 4.0:4.0 mm (M5 Socket / M6 Button), 5.0:5.0 mm (M6 Socket / M8 Button), 6.0:6.0 mm (M8 Socket), 8.0:8.0 mm (M10 Socket), 10.0:10.0 mm (M12 Socket), 12.0:12.0 mm (M14 Socket)] @show_if(tool_category=hex_bit|screwdriver_direct|t_driver|l_key, tip_type=hex, unit_system=metric)
+// Allen Key Size — Metric [1.3:1.3 mm (M2 Button), 1.5:1.5 mm (M2 Socket), 2.0:2.0 mm (M2.5 Socket / M3 Button), 2.5:2.5 mm (M3 Socket / M4 Button), 3.0:3.0 mm (M4 Socket / M5 Button), 4.0:4.0 mm (M5 Socket / M6 Button), 5.0:5.0 mm (M6 Socket / M8 Button), 6.0:6.0 mm (M8 Socket), 8.0:8.0 mm (M10 Socket), 10.0:10.0 mm (M12 Socket), 12.0:12.0 mm (M14 Socket)] @show_if(tool_category=hex_bit|screwdriver_direct|t_driver|l_key, tip_type=hex, unit_system=metric)
 metric_allen_tip = 5.0;
 
-// Imperial Allen Key Tip Size [1.5875:1/16" (1.59 mm), 1.9844:5/64" (1.98 mm), 2.38125:3/32" (2.38 mm - #4 Socket), 2.7781:7/64" (2.78 mm - #6 Socket), 3.175:1/8" (3.18 mm), 3.5719:9/64" (3.57 mm - #8 Socket), 3.96875:5/32" (3.97 mm - #10 Socket), 4.7625:3/16" (4.76 mm - 1/4" Socket), 5.55625:7/32" (5.56 mm), 6.35:1/4" (6.35 mm - 5/16" Socket), 7.9375:5/16" (7.94 mm - 3/8" Socket), 9.525:3/8" (9.53 mm - 1/2" Socket)] @show_if(tool_category=hex_bit|screwdriver_direct|t_driver|l_key, tip_type=hex, unit_system=imperial)
+// Allen Key Size — Inch [1.5875:1/16" (1.59 mm), 1.9844:5/64" (1.98 mm), 2.38125:3/32" (2.38 mm - #4 Socket), 2.7781:7/64" (2.78 mm - #6 Socket), 3.175:1/8" (3.18 mm), 3.5719:9/64" (3.57 mm - #8 Socket), 3.96875:5/32" (3.97 mm - #10 Socket), 4.7625:3/16" (4.76 mm - 1/4" Socket), 5.55625:7/32" (5.56 mm), 6.35:1/4" (6.35 mm - 5/16" Socket), 7.9375:5/16" (7.94 mm - 3/8" Socket), 9.525:3/8" (9.53 mm - 1/2" Socket)] @show_if(tool_category=hex_bit|screwdriver_direct|t_driver|l_key, tip_type=hex, unit_system=imperial)
 imperial_allen_tip = 4.7625;
 
-// Phillips Cross Tip Size [PH0:PH0 (Micro - M2), PH1:PH1 (Small - M2.5/M3/#4), PH2:PH2 (Standard - M4/M5/#6-#10), PH3:PH3 (Large - M6/M8/1/4"/5/16"), PH4:PH4 (Heavy - M10+/3/8"+)] @show_if(tool_category=hex_bit|screwdriver_direct|t_driver|l_key, tip_type=phillips)
+// Phillips Tip Size [PH0:PH0 (Micro - M2), PH1:PH1 (Small - M2.5/M3/#4), PH2:PH2 (Standard - M4/M5/#6-#10), PH3:PH3 (Large - M6/M8/1/4"/5/16"), PH4:PH4 (Heavy - M10+/3/8"+)] @show_if(tool_category=hex_bit|screwdriver_direct|t_driver|l_key, tip_type=phillips)
 phillips_tip_code = "PH2";
 
-// Slotted Blade Thickness [0.8:0.8 mm Fine Blade, 1.0:1.0 mm Blade, 1.2:1.2 mm Standard Blade, 1.6:1.6 mm Medium Blade, 2.0:2.0 mm Wide Blade, 2.5:2.5 mm Heavy Blade] @show_if(tool_category=hex_bit|screwdriver_direct|t_driver|l_key, tip_type=slot)
+// Flat Blade Thickness (mm) [0.8:0.8 mm Fine Blade, 1.0:1.0 mm Blade, 1.2:1.2 mm Standard Blade, 1.6:1.6 mm Medium Blade, 2.0:2.0 mm Wide Blade, 2.5:2.5 mm Heavy Blade] @show_if(tool_category=hex_bit|screwdriver_direct|t_driver|l_key, tip_type=slot)
 slot_blade_thick = 1.2;
 
-// Slotted Blade Width [3.0:3.0 mm Wide, 4.0:4.0 mm Wide, 5.0:5.0 mm Wide, 6.0:6.0 mm Wide, 8.0:8.0 mm Wide, 10.0:10.0 mm Wide] @show_if(tool_category=hex_bit|screwdriver_direct|t_driver|l_key, tip_type=slot)
+// Flat Blade Width (mm) [3.0:3.0 mm Wide, 4.0:4.0 mm Wide, 5.0:5.0 mm Wide, 6.0:6.0 mm Wide, 8.0:8.0 mm Wide, 10.0:10.0 mm Wide] @show_if(tool_category=hex_bit|screwdriver_direct|t_driver|l_key, tip_type=slot)
 slot_blade_span = 5.0;
 
 /* [3. Handle & Shaft Dimensions] */
-// Handle Size Class [compact:Compact / Precision (75 mm Handle), standard:Standard Workshop (95 mm Handle), heavy:Heavy High-Torque (115 mm Handle)] @show_if(tool_category=master_screwdriver|master_thandle|screwdriver_direct|t_driver)
+// Handle Size [compact:Compact / Precision (75 mm Handle), standard:Standard Workshop (95 mm Handle), heavy:Heavy High-Torque (115 mm Handle)] @show_if(tool_category=master_screwdriver|master_thandle|screwdriver_direct|t_driver)
 handle_size = "standard";
 
-// Blade / Bit Tip Reach Length [12:12 mm (Stubby Bit), 20:20 mm (Standard Bit), 35:35 mm (Extended Bit / Short Blade), 55:55 mm (Standard Screwdriver Blade), 80:80 mm (Long Reach Blade)] @show_if(tool_category=hex_bit|screwdriver_direct|t_driver|l_key)
+// Shaft / Tip Length (mm) [12:12 mm (Stubby Bit), 20:20 mm (Standard Bit), 35:35 mm (Extended Bit / Short Blade), 55:55 mm (Standard Screwdriver Blade), 80:80 mm (Long Reach Blade)] @show_if(tool_category=hex_bit|screwdriver_direct|t_driver|l_key)
 shaft_len = 20;
 
 /* [4. Wrench & Nut Socket Sizing] */
-// Metric Wrench / Socket Across-Flats Size [4.0:4.0 mm (M2 Hex), 5.0:5.0 mm (M2.5 Hex), 5.5:5.5 mm (M3 Hex), 7.0:7.0 mm (M4 Hex), 8.0:8.0 mm (M5 Hex), 10.0:10.0 mm (M6 Hex), 13.0:13.0 mm (M8 Hex), 15.0:15.0 mm (M10 Alt), 16.0:16.0 mm (M10 ISO), 17.0:17.0 mm (M10 DIN), 18.0:18.0 mm (M12 ISO), 19.0:19.0 mm (M12 DIN), 21.0:21.0 mm (M14 Hex), 24.0:24.0 mm (M16 Hex), 30.0:30.0 mm (M20 Hex)] @show_if(tool_category=wrench_combo|nut_driver|bit_socket, unit_system=metric)
+// Nut or Bolt Head Size — Across the Flats, Metric [4.0:4.0 mm (M2 Hex), 5.0:5.0 mm (M2.5 Hex), 5.5:5.5 mm (M3 Hex), 7.0:7.0 mm (M4 Hex), 8.0:8.0 mm (M5 Hex), 10.0:10.0 mm (M6 Hex), 13.0:13.0 mm (M8 Hex), 15.0:15.0 mm (M10 Alt), 16.0:16.0 mm (M10 ISO), 17.0:17.0 mm (M10 DIN), 18.0:18.0 mm (M12 ISO), 19.0:19.0 mm (M12 DIN), 21.0:21.0 mm (M14 Hex), 24.0:24.0 mm (M16 Hex), 30.0:30.0 mm (M20 Hex)] @show_if(tool_category=wrench_combo|nut_driver|bit_socket, unit_system=metric)
 metric_wrench_af = 10.0;
 
-// Imperial Wrench / Socket Across-Flats Size [6.35:1/4" (6.35 mm - #4 Hex), 7.9375:5/16" (7.94 mm - #6 Hex), 8.73125:11/32" (8.73 mm - #8 Hex), 9.525:3/8" (9.53 mm - #10 Hex), 11.1125:7/16" (11.11 mm - 1/4" Hex), 12.7:1/2" (12.70 mm - 5/16" Hex), 14.2875:9/16" (14.29 mm - 3/8" Hex), 15.875:5/8" (15.88 mm - 7/16" Hex), 19.05:3/4" (19.05 mm - 1/2" Hex), 23.8125:15/16" (23.81 mm - 5/8" Hex), 28.575:1-1/8" (28.58 mm - 3/4" Hex)] @show_if(tool_category=wrench_combo|nut_driver|bit_socket, unit_system=imperial)
+// Nut or Bolt Head Size — Across the Flats, Inch [6.35:1/4" (6.35 mm - #4 Hex), 7.9375:5/16" (7.94 mm - #6 Hex), 8.73125:11/32" (8.73 mm - #8 Hex), 9.525:3/8" (9.53 mm - #10 Hex), 11.1125:7/16" (11.11 mm - 1/4" Hex), 12.7:1/2" (12.70 mm - 5/16" Hex), 14.2875:9/16" (14.29 mm - 3/8" Hex), 15.875:5/8" (15.88 mm - 7/16" Hex), 19.05:3/4" (19.05 mm - 1/2" Hex), 23.8125:15/16" (23.81 mm - 5/8" Hex), 28.575:1-1/8" (28.58 mm - 3/4" Hex)] @show_if(tool_category=wrench_combo|nut_driver|bit_socket, unit_system=imperial)
 imperial_wrench_af = 11.1125;
 
-// Adjustable Wrench Size Class [compact:Compact (0–18 mm / 0–3/4" Jaw Capacity), standard:Standard (0–28 mm / 0–1-1/8" Jaw Capacity), heavy:Heavy Duty (0–40 mm / 0–1-1/2" Jaw Capacity)] @show_if(tool_category=wrench_adjustable)
+// Adjustable Wrench Size [compact:Compact (0–18 mm / 0–3/4" Jaw Capacity), standard:Standard (0–28 mm / 0–1-1/8" Jaw Capacity), heavy:Heavy Duty (0–40 mm / 0–1-1/2" Jaw Capacity)] @show_if(tool_category=wrench_adjustable)
 adj_size_class = "standard";
 
 /* [5. 3D Print Clearance] */
-// Tool Fit Clearance [0.08:Tight Fit (0.08 mm), 0.12:Fine Fit (0.12 mm), 0.16:Standard PLA/PETG Fit (0.16 mm), 0.22:Loose / Easy Fit (0.22 mm)] @fit(free)
+// Fit on the Screw or Nut (mm Clearance) [0.08:Tight Fit (0.08 mm), 0.12:Fine Fit (0.12 mm), 0.16:Standard PLA/PETG Fit (0.16 mm), 0.22:Loose / Easy Fit (0.22 mm)] @fit(free)
 printer_slop = 0.16;
 
 /* [Hidden] */

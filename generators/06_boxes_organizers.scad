@@ -4,123 +4,123 @@ include <BOSL2/std.scad>
 include <lib/hf_text.scad>
 
 /* [1. Container Category & Render Mode] */
-// Select System Style — For Gridfinity Bins and Baseplates, Use the Gridfinity Category [hinged_box:Hinged Utility Case (8mm Slim Lid + Heavy-Duty Friction Clasp!), slide_box:Slide-On Track Cover Utility Box (Dovetail Rail + Anti-Mix Seal), drawer_system:Modular Drawer Cabinet & Pull-Out Drawers, organizer_tray:Open Drawer / Parts Organizer Tray, gift_box:Fluted / Classic Gift Box with Slip Lid]
+// Box Type — for Gridfinity, Use the Gridfinity Category [hinged_box:Hinged Utility Case (8mm Slim Lid + Heavy-Duty Friction Clasp!), slide_box:Slide-On Track Cover Utility Box (Dovetail Rail + Anti-Mix Seal), drawer_system:Modular Drawer Cabinet & Pull-Out Drawers, organizer_tray:Open Drawer / Parts Organizer Tray, gift_box:Fluted / Classic Gift Box with Slip Lid]
 box_style = "hinged_box";
 
-// Which Part(s) to Render (Hinged, Slide & Gift Box) [both:Both Base & Lid Side-by-Side, base:Base / Bottom Only, lid:Lid / Cover Only] @show_if(box_style=hinged_box|slide_box|gift_box)
+// What to Print [both:Both Base & Lid Side-by-Side, base:Base / Bottom Only, lid:Lid / Cover Only] @show_if(box_style=hinged_box|slide_box|gift_box)
 render_part = "both";
 
-// Which Part(s) to Render (Drawer System) [both:Cabinet Housing + Sample Drawer, cabinet:Outer Cabinet Housing Only, drawer:Single Pull-Out Drawer Only, all_drawers:Full Set of All Pull-Out Drawers on Bed] @show_if(box_style=drawer_system)
+// What to Print [both:Cabinet Housing + Sample Drawer, cabinet:Outer Cabinet Housing Only, drawer:Single Pull-Out Drawer Only, all_drawers:Full Set of All Pull-Out Drawers on Bed] @show_if(box_style=drawer_system)
 drawer_render_mode = "both";
 
 /* [2. Overall Outer Dimensions] */
-// Outer Width - X Axis [40:40 mm (~1.5"), 60:60 mm (~2.4"), 80:80 mm (~3.1"), 100:100 mm (~4"), 120:120 mm (~4.7"), 150:150 mm (~6"), 180:180 mm (~7"), 200:200 mm (~8")]
+// Outside Width, Left to Right (mm) [40:40 mm (~1.5"), 60:60 mm (~2.4"), 80:80 mm (~3.1"), 100:100 mm (~4"), 120:120 mm (~4.7"), 150:150 mm (~6"), 180:180 mm (~7"), 200:200 mm (~8")]
 outer_width = 100;
 
-// Outer Depth - Y Axis [40:40 mm (~1.5"), 50:50 mm (~2"), 60:60 mm (~2.4"), 70:70 mm, 80:80 mm (~3.1"), 100:100 mm (~4"), 120:120 mm (~4.7"), 150:150 mm (~6")]
+// Outside Depth, Front to Back (mm) [40:40 mm (~1.5"), 50:50 mm (~2"), 60:60 mm (~2.4"), 70:70 mm, 80:80 mm (~3.1"), 100:100 mm (~4"), 120:120 mm (~4.7"), 150:150 mm (~6")]
 outer_depth = 70;
 
-// Base / Cabinet Total Height - Z Axis [15:15 mm (Shallow), 20:20 mm, 25:25 mm (~1"), 30:30 mm, 35:35 mm, 40:40 mm (~1.5"), 50:50 mm (~2"), 60:60 mm, 80:80 mm (~3.1"), 100:100 mm (~4"), 120:120 mm]
+// Height of the Box or Cabinet (mm) — Without the Lid [15:15 mm (Shallow), 20:20 mm, 25:25 mm (~1"), 30:30 mm, 35:35 mm, 40:40 mm (~1.5"), 50:50 mm (~2"), 60:60 mm, 80:80 mm (~3.1"), 100:100 mm (~4"), 120:120 mm]
 base_height = 30;
 
-// Gift Box Lid Height - Z Axis [8:8 mm, 12:12 mm (Standard), 15:15 mm, 20:20 mm] @show_if(box_style=gift_box)
+// Lid Height (mm) [8:8 mm, 12:12 mm (Standard), 15:15 mm, 20:20 mm] @show_if(box_style=gift_box)
 lid_height = 12;
 
-// Outer Wall Thickness [1.6:1.6 mm (Light / 4 Walls), 2.0:2.0 mm (Standard), 2.4:2.4 mm (Durable Case), 3.0:3.0 mm (Heavy Duty Rugged), 4.0:4.0 mm (Armor Box)]
+// Outer Wall Thickness (mm) [1.6:1.6 mm (Light / 4 Walls), 2.0:2.0 mm (Standard), 2.4:2.4 mm (Durable Case), 3.0:3.0 mm (Heavy Duty Rugged), 4.0:4.0 mm (Armor Box)]
 wall_thick = 2.4;
 
-// Outer Corner Rounding Radius [2:2 mm (Crisp), 4:4 mm (Standard), 6:6 mm (Smooth), 10:10 mm (Wide Rounded), 15:15 mm (Extra Wide Rounded)]
+// Corner Roundness (Radius, mm) [2:2 mm (Crisp), 4:4 mm (Standard), 6:6 mm (Smooth), 10:10 mm (Wide Rounded), 15:15 mm (Extra Wide Rounded)]
 corner_radius = 4;
 
 /* [3. Lid Top Engraved Cutout Options] */
-// Lid Top Label Mode [debossed:Recessed Engraved Cutout (On), none:Plain Smooth Lid (Off)] @show_if(box_style=hinged_box|slide_box|gift_box)
+// Text and Frame on the Lid [debossed:Recessed Engraved Cutout (On), none:Plain Smooth Lid (Off)] @show_if(box_style=hinged_box|slide_box|gift_box)
 lid_label_mode = "debossed";
 
-// Lid Label Text (Line 1) @show_if(lid_label_mode=debossed)
+// Lid Text @show_if(box_style=hinged_box|slide_box|gift_box, lid_label_mode=debossed)
 lid_text_line1 = "M5 HARDWARE";
 
-// Lid Sub-Label Text (Line 2 — Optional) @show_if(lid_label_mode=debossed)
+// Lid Text, Second Line (Optional) @show_if(box_style=hinged_box|slide_box|gift_box, lid_label_mode=debossed)
 lid_text_line2 = "";
 
-// Font Style [Liberation Sans:style=Bold:Bold Industrial Sans, Liberation Mono:style=Bold:Tech Monospace Bold, DejaVu Sans:style=Bold:Heavy Wide Sans, Liberation Serif:style=Bold:Classic Bold Serif] @show_if(lid_label_mode=debossed)
+// Font [Liberation Sans:style=Bold:Bold Industrial Sans, Liberation Mono:style=Bold:Tech Monospace Bold, DejaVu Sans:style=Bold:Heavy Wide Sans, Liberation Serif:style=Bold:Classic Bold Serif] @show_if(box_style=hinged_box|slide_box|gift_box, lid_label_mode=debossed)
 lid_font = "Liberation Sans:style=Bold";
 
-// Main Text Size (Height in mm) [6:6 mm, 8:8 mm, 10:10 mm, 12:12 mm, 15:15 mm, 18:18 mm] @show_if(lid_label_mode=debossed)
+// Text Height (mm) — Shrinks to Fit the Frame [6:6 mm, 8:8 mm, 10:10 mm, 12:12 mm, 15:15 mm, 18:18 mm] @show_if(box_style=hinged_box|slide_box|gift_box, lid_label_mode=debossed)
 lid_text_size = 10;
 
-// Decorative Frame Style [rounded_box:Rounded Tech Border Frame, chamfer_tag:Chamfered Octagon Plate, double_line:Double Pinstripe Frame, corner_brackets:Corner Target Brackets, none:No Frame (Text Only)] @show_if(lid_label_mode=debossed)
+// Frame Around the Text [rounded_box:Rounded Tech Border Frame, chamfer_tag:Chamfered Octagon Plate, double_line:Double Pinstripe Frame, corner_brackets:Corner Target Brackets, none:No Frame (Text Only)] @show_if(box_style=hinged_box|slide_box|gift_box, lid_label_mode=debossed)
 lid_frame_style = "rounded_box";
 
-// Engraved Cutout Depth [0.4:0.40 mm (2 Layers), 0.6:0.60 mm (3 Layers — Crisp!), 0.8:0.80 mm (4 Layers — Deep)] @show_if(lid_label_mode=debossed)
+// Text Depth (mm) [0.4:0.40 mm (2 Layers), 0.6:0.60 mm (3 Layers — Crisp!), 0.8:0.80 mm (4 Layers — Deep)] @show_if(box_style=hinged_box|slide_box|gift_box, lid_label_mode=debossed)
 inlay_depth = 0.6;
 
-// Text Horizontal Offset X (mm) @show_if(lid_label_mode=debossed)
+// Move the Text Right (mm, − = Left) @show_if(box_style=hinged_box|slide_box|gift_box, lid_label_mode=debossed)
 lid_text_x = 0.0;
 
-// Text Vertical Offset Y (mm) @show_if(lid_label_mode=debossed)
+// Move the Text Up (mm, − = Down) @show_if(box_style=hinged_box|slide_box|gift_box, lid_label_mode=debossed)
 lid_text_y = 0.0;
 
-// Frame X Margin from Outer Edge (mm) @show_if(lid_label_mode=debossed)
+// Frame Distance From the Left and Right Edges (mm) @show_if(box_style=hinged_box|slide_box|gift_box, lid_label_mode=debossed)
 lid_frame_margin_x = 8.0;
 
-// Frame Y Margin from Outer Edge (mm) @show_if(lid_label_mode=debossed)
+// Frame Distance From the Front and Back Edges (mm) @show_if(box_style=hinged_box|slide_box|gift_box, lid_label_mode=debossed)
 lid_frame_margin_y = 8.0;
 
 /* [4. Heavy-Duty Friction Clasp Tightness (For Hinged Box)] */
-// Clasp Tightness / Opening Effort [0.15:0.15 mm — Kid-Friendly / Featherlight (Effortless for Small Hands!), 0.25:0.25 mm — Easy Everyday (Smooth One-Handed Flip — Default), 0.35:0.35 mm — Medium Snug (Standard Workshop Case), 0.45:0.45 mm — Firm Toolbag Grip, 0.60:0.60 mm — Heavy Duty Lock (Very Tight)] @show_if(box_style=hinged_box)
+// Clasp Tightness [0.15:0.15 mm — Kid-Friendly / Featherlight (Effortless for Small Hands!), 0.25:0.25 mm — Easy Everyday (Smooth One-Handed Flip — Default), 0.35:0.35 mm — Medium Snug (Standard Workshop Case), 0.45:0.45 mm — Firm Toolbag Grip, 0.60:0.60 mm — Heavy Duty Lock (Very Tight)] @show_if(box_style=hinged_box)
 clasp_bite = 0.25;
 
 /* [5. Slide-On Cover Options (For Slide Box)] */
-// Detent Click-Lock Retention [detent:Positive Click-Stop Detent Bump, smooth:Smooth Free-Sliding Track] @show_if(box_style=slide_box)
+// Lid Click-Lock [detent:Positive Click-Stop Detent Bump, smooth:Smooth Free-Sliding Track] @show_if(box_style=slide_box)
 slide_lock_style = "detent";
 
-// Include Thumb-Push Grip Grooves on Top of Lid @show_if(box_style=slide_box)
+// Thumb Grip Grooves on Top of the Lid (Only Without a Lid Label) @show_if(box_style=slide_box, lid_label_mode=none)
 thumb_grip = true;
 
 /* [6. Modular Drawer System Options] */
-// Drawer Columns Wide (X) [1:1 Drawer Wide, 2:2 Drawers Wide, 3:3 Drawers Wide, 4:4 Drawers Wide] @show_if(box_style=drawer_system)
+// Drawers Side by Side [1:1 Drawer Wide, 2:2 Drawers Wide, 3:3 Drawers Wide, 4:4 Drawers Wide] @show_if(box_style=drawer_system)
 drawer_cols = 2;
 
-// Drawer Tiers Tall (Z) [1:1 Tier Tall, 2:2 Tiers Tall, 3:3 Tiers Tall, 4:4 Tiers Tall, 5:5 Tiers Tall] @show_if(box_style=drawer_system)
+// Drawers Stacked Up [1:1 Tier Tall, 2:2 Tiers Tall, 3:3 Tiers Tall, 4:4 Tiers Tall, 5:5 Tiers Tall] @show_if(box_style=drawer_system)
 drawer_rows = 2;
 
-// Pull-Out Handle Style [lip_pull:Ergonomic Curved Finger Lip Pull, d_loop:Heavy D-Ring Loop Handle, label_pull:Label-Frame Pull Handle, recessed_scoop:Flush Half-Moon Thumb Cutout, round_knob:Classic Chamfered Round Knob] @show_if(box_style=drawer_system)
+// Drawer Handle [lip_pull:Ergonomic Curved Finger Lip Pull, d_loop:Heavy D-Ring Loop Handle, label_pull:Label-Frame Pull Handle, recessed_scoop:Flush Half-Moon Thumb Cutout, round_knob:Classic Chamfered Round Knob] @show_if(box_style=drawer_system)
 handle_style = "lip_pull";
 
-// Stackable Interlocking Cabinet Lugs (Top & Bottom) @show_if(box_style=drawer_system)
+// Feet and Sockets for Stacking Cabinets @show_if(box_style=drawer_system)
 stackable_cabinet = true;
 
-// Rear Keyhole Wall-Mount Slots @show_if(box_style=drawer_system)
+// Keyhole Slots in the Back for Hanging on a Wall @show_if(box_style=drawer_system)
 wall_mount_holes = true;
 
 /* [7. Internal Compartment Layout] */
-// Number of Columns (Left to Right - X) [1:1 Column, 2:2 Columns, 3:3 Columns, 4:4 Columns, 5:5 Columns, 6:6 Columns, 7:7 Columns, 8:8 Columns] @show_if(box_style=hinged_box|slide_box|organizer_tray|drawer_system)
+// Compartments, Left to Right [1:1 Column, 2:2 Columns, 3:3 Columns, 4:4 Columns, 5:5 Columns, 6:6 Columns, 7:7 Columns, 8:8 Columns] @show_if(box_style=hinged_box|slide_box|organizer_tray|drawer_system)
 cols = 3;
 
-// Default Rows per Column (Front to Back - Y) [1:1 Row, 2:2 Rows, 3:3 Rows, 4:4 Rows, 5:5 Rows, 6:6 Rows] @show_if(box_style=hinged_box|slide_box|organizer_tray|drawer_system)
+// Compartments, Front to Back [1:1 Row, 2:2 Rows, 3:3 Rows, 4:4 Rows, 5:5 Rows, 6:6 Rows] @show_if(box_style=hinged_box|slide_box|organizer_tray|drawer_system)
 rows = 2;
 
-// Inner Divider Wall Thickness [1.2:1.2 mm (Thin), 1.6:1.6 mm (Standard), 2.0:2.0 mm (Rigid)] @show_if(box_style=hinged_box|slide_box|organizer_tray|drawer_system)
+// Divider Thickness (mm) [1.2:1.2 mm (Thin), 1.6:1.6 mm (Standard), 2.0:2.0 mm (Rigid)] @show_if(box_style=hinged_box|slide_box|organizer_tray|drawer_system)
 divider_thick = 1.6;
 
-// Scooped Finger-Grab Bottoms (For Easily Picking Up Small Screws) @show_if(box_style=hinged_box|slide_box|organizer_tray|drawer_system)
+// Curved Compartment Floors (Easier to Pick Up Small Screws) @show_if(box_style=hinged_box|slide_box|organizer_tray|drawer_system)
 scooped_bottom = true;
 
-// Layout Spec (Auto-Updated by Visual 2D Designer) @show_if(box_style=hinged_box|slide_box|organizer_tray|drawer_system)
+// Compartment Layout — Filled In by the 2D Designer (Leave It Alone) @show_if(box_style=hinged_box|slide_box|organizer_tray|drawer_system)
 layout_spec = "";
 
-// Drawer Cabinet Slot Layout Spec @show_if(box_style=drawer_system)
+// Drawer Layout — Filled In by the 2D Designer (Leave It Alone) @show_if(box_style=drawer_system)
 drawer_slot_spec = "";
 
 /* [8. Gift Box Styling] */
-// Gift Box Exterior Wall Texture [fluted:Vertical Fluted Ribs (Elegant), smooth:Smooth Classic Walls] @show_if(box_style=gift_box)
+// Outside Texture [fluted:Vertical Fluted Ribs (Elegant), smooth:Smooth Classic Walls] @show_if(box_style=gift_box)
 gift_texture = "fluted";
 
 /* [9. 3D Print Clearance] */
-// Hinge / Track / Drawer Clearance [0.15:0.15 mm (Snug), 0.20:0.20 mm (Standard PLA/PETG), 0.25:0.25 mm (Easy Fit), 0.30:0.30 mm (Loose)] @fit(free)
+// Clearance Between Moving Parts (mm) [0.15:0.15 mm (Snug), 0.20:0.20 mm (Standard PLA/PETG), 0.25:0.25 mm (Easy Fit), 0.30:0.30 mm (Loose)] @fit(free) @show_if(box_style=hinged_box|slide_box|drawer_system|gift_box)
 printer_slop = 0.20;
 
-// Icon / Logo With the Lid Text [none:None, lightning:⚡ Lightning (Electrical), warning:⚠ Warning, ground:⏚ Ground, outlet:Outlet / Receptacle, power:⏻ Power, bulb:Light Bulb, arrow:➜ Arrow, check:✓ Check, home:⌂ Home, star:★ Star, heart:♥ Heart, logo:🖼️ Your Logo (Upload Below)] @show_if(lid_label_mode=debossed)
+// Icon / Logo With the Lid Text [none:None, lightning:⚡ Lightning (Electrical), warning:⚠ Warning, ground:⏚ Ground, outlet:Outlet / Receptacle, power:⏻ Power, bulb:Light Bulb, arrow:➜ Arrow, check:✓ Check, home:⌂ Home, star:★ Star, heart:♥ Heart, logo:🖼️ Your Logo (Upload Below)] @show_if(box_style=hinged_box|slide_box|gift_box, lid_label_mode=debossed)
 icon = "none";
 
 // Icon on the Left @show_if(lid_label_mode=debossed, icon=lightning|warning|ground|outlet|power|bulb|arrow|check|home|star|heart|logo)
@@ -212,37 +212,46 @@ function parse_2d_layout(spec_str, default_cols, default_rows, inner_w, inner_d,
 // =============================================================================
 // 2D LID ENGRAVED CUTOUT GENERATORS (WORDING + BORDER FRAME AT Z=0)
 // =============================================================================
-module lid_inlay_text_2d() {
-    t1 = str_strip(str(lid_text_line1), " ");
-    t2 = str_strip(str(lid_text_line2), " ");
-    has_t1 = (len(t1) > 0);
-    has_t2 = (len(t2) > 0);
+// Lid text sizes, worked out once: how wide and tall the text plus icons are at the chosen size, and how much
+// to shrink them so they stay inside the frame (or 4 mm inside the lid's edge without one)
+LT1 = str_strip(str(lid_text_line1), " ");
+LT2 = str_strip(str(lid_text_line2), " ");
+LT_HAS1 = len(LT1) > 0;
+LT_HAS2 = len(LT2) > 0;
+LT_ICON = icon != "none" && (icon != "logo" || logo_path != "");
+LT_W  = max(LT_HAS1 ? hf_line_em(LT1, lid_font) * 1.36 * lid_text_size : 0,
+            LT_HAS2 ? hf_line_em(LT2, lid_font) * 1.36 * lid_text_size * (LT_HAS1 ? 0.68 : 0.75) : 0);
+LT_H  = (LT_HAS1 && LT_HAS2) ? lid_text_size * 2.1 : lid_text_size * 1.05;
+LT_SZ = (LT_HAS1 && LT_HAS2) ? lid_text_size * 1.9 : lid_text_size * 1.3;
+LT_ALONE = LT_ICON && !LT_HAS1 && !LT_HAS2;
+LT_ART_W = LT_ALONE ? lid_text_size * 2.5 : LT_W + (LT_ICON && (icon_left || icon_right) ? 2 * (2.5 + LT_SZ) : 0);
+LT_ART_H = LT_ALONE ? lid_text_size * 2.5 : LT_H + (LT_ICON && (icon_top || icon_bottom) ? 2 * (2 + lid_text_size * 1.2) : 0);
+function lid_text_fit(box_w, box_d) =
+    let(edge_x = lid_frame_style == "none" ? 4 : max(3.0, lid_frame_margin_x) + 4,
+        edge_y = lid_frame_style == "none" ? 4 : max(3.0, lid_frame_margin_y) + 4)
+    max(0.15, min(1, (box_w - 2 * edge_x - 2 * abs(lid_text_x)) / max(0.1, LT_ART_W),
+                     (box_d - 2 * edge_y - 2 * abs(lid_text_y)) / max(0.1, LT_ART_H)));
 
+module lid_inlay_text_2d(fit = 1) {
     mirror([1, 0, 0])
-    translate([lid_text_x, lid_text_y]) {
-        if (has_t1 && has_t2) {
+    translate([lid_text_x, lid_text_y]) scale(fit) {
+        if (LT_HAS1 && LT_HAS2) {
             translate([0, lid_text_size * 0.52])
-                text(text = t1, size = lid_text_size, font = lid_font, halign = "center", valign = "center");
+                text(text = LT1, size = lid_text_size, font = lid_font, halign = "center", valign = "center");
             translate([0, -lid_text_size * 0.62])
-                text(text = t2, size = lid_text_size * 0.68, font = lid_font, halign = "center", valign = "center");
-        } else if (has_t1) {
-            text(text = t1, size = lid_text_size, font = lid_font, halign = "center", valign = "center");
-        } else if (has_t2) {
-            text(text = t2, size = lid_text_size * 0.75, font = lid_font, halign = "center", valign = "center");
+                text(text = LT2, size = lid_text_size * 0.68, font = lid_font, halign = "center", valign = "center");
+        } else if (LT_HAS1) {
+            text(text = LT1, size = lid_text_size, font = lid_font, halign = "center", valign = "center");
+        } else if (LT_HAS2) {
+            text(text = LT2, size = lid_text_size * 0.75, font = lid_font, halign = "center", valign = "center");
         }
         // icon / logo around the text (left / right / top / bottom checkboxes)
-        if (icon != "none" && (icon != "logo" || logo_path != "")) {
-            tw = max(has_t1 ? hf_line_em(t1, lid_font) * 1.36 * lid_text_size : 0,
-                     has_t2 ? hf_line_em(t2, lid_font) * 1.36 * lid_text_size * (has_t1 ? 0.68 : 0.75) : 0);
-            th = (has_t1 && has_t2) ? lid_text_size * 2.1 : lid_text_size * 1.05;
-            sz = (has_t1 && has_t2) ? lid_text_size * 1.9 : lid_text_size * 1.3;
-            if (!has_t1 && !has_t2) hf_art_item(icon, lid_text_size * 2.5, logo_path);
-            else {
-                if (icon_left)   translate([-tw / 2 - 2.5 - sz / 2, 0]) hf_art_item(icon, sz, logo_path, icon == "arrow");
-                if (icon_right)  translate([ tw / 2 + 2.5 + sz / 2, 0]) hf_art_item(icon, sz, logo_path);
-                if (icon_top)    translate([0,  th / 2 + 2 + lid_text_size * 0.6]) hf_art_item(icon, lid_text_size * 1.2, logo_path);
-                if (icon_bottom) translate([0, -th / 2 - 2 - lid_text_size * 0.6]) hf_art_item(icon, lid_text_size * 1.2, logo_path);
-            }
+        if (LT_ALONE) hf_art_item(icon, lid_text_size * 2.5, logo_path);
+        else if (LT_ICON) {
+            if (icon_left)   translate([-LT_W / 2 - 2.5 - LT_SZ / 2, 0]) hf_art_item(icon, LT_SZ, logo_path, icon == "arrow");
+            if (icon_right)  translate([ LT_W / 2 + 2.5 + LT_SZ / 2, 0]) hf_art_item(icon, LT_SZ, logo_path);
+            if (icon_top)    translate([0,  LT_H / 2 + 2 + lid_text_size * 0.6]) hf_art_item(icon, lid_text_size * 1.2, logo_path);
+            if (icon_bottom) translate([0, -LT_H / 2 - 2 - lid_text_size * 0.6]) hf_art_item(icon, lid_text_size * 1.2, logo_path);
         }
     }
 }
@@ -294,12 +303,14 @@ module apply_lid_inlay(box_w, box_d) {
     if (lid_label_mode == "none") {
         children();
     } else {
+        fit = lid_text_fit(box_w, box_d);
+        if (fit < 0.995) echo(str("[SPEC] Lid text shrunk from ", lid_text_size, " to ", round(lid_text_size * fit * 10) / 10, " mm so it fits on the lid."));
         difference() {
             children();
             translate([0, 0, -0.05])
                 linear_extrude(height = inlay_depth + 0.05) {
                     if (lid_frame_style != "none") lid_inlay_frame_2d(box_w, box_d);
-                    lid_inlay_text_2d();
+                    lid_inlay_text_2d(fit);
                 }
         }
     }
@@ -763,7 +774,8 @@ if (box_style == "organizer_tray") {
 
     cab_total_h = sum(slot_heights) + ((d_rows - 1) * div_shelf) + (2 * T);
     slot_d = D - T;
-    drw_d  = slot_d - slot_clear;
+    // 3 mm shorter with wall-mount slots, so the drawers clear the screw heads behind them
+    drw_d  = slot_d - slot_clear - (wall_mount_holes && cab_total_h >= 28 ? 3 : 0);
 
     echo(str("[SPEC] Drawer Cabinet: ", W, "×", D, "×", round(cab_total_h*10)/10, " mm (", d_cols, "×", d_rows, " Drawers)"));
 
@@ -771,7 +783,7 @@ if (box_style == "organizer_tray") {
         cab_x_off = (drawer_render_mode == "both") ? -(W/2 + slot_widths[0]/2 + 12) : 0;
         translate([cab_x_off, 0, 0])
         translate([0, 0, D/2])
-        rotate([90, 0, 0])
+        rotate([-90, 0, 0])      // on its back, drawer openings up, so nothing overhangs
         translate([0, 0, -cab_total_h/2]) {
             difference() {
                 union() {
@@ -803,12 +815,16 @@ if (box_style == "organizer_tray") {
                 }
 
                 if (wall_mount_holes && cab_total_h >= 28) {
-                    for (kx = [-W * 0.28, W * 0.28]) {
-                        translate([kx, D/2 - T - 0.1, cab_total_h * 0.72])
+                    // in the top drawers' bays, clear of the shelves and dividers
+                    kz = T + slot_z0[d_rows - 1] + slot_heights[d_rows - 1] / 2 - 2.5;
+                    kxs = d_cols == 1 ? [-W * 0.28, W * 0.28] : [for (c = [0, d_cols - 1]) -W/2 + T + slot_x0[c] + slot_widths[c]/2];
+                    for (kx = kxs) {
+                        translate([kx, D/2 - T - 0.1, kz])
                         rotate([-90, 0, 0]) {
                             cylinder(d = 8.0, h = T + 1);
-                            translate([0, 4.5, 0]) cylinder(d = 4.2, h = T + 1);
-                            translate([-2.1, 0, 0]) cube([4.2, 4.5, T + 1]);
+                            // narrow end above the wide one: the cabinet drops onto the screws
+                            translate([0, -5, 0]) cylinder(d = 4.2, h = T + 1);
+                            translate([-2.1, -5, 0]) cube([4.2, 5, T + 1]);
                         }
                     }
                 }

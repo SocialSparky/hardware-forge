@@ -40,7 +40,7 @@ gt2_teeth = 20;
 // GT2 Belt Width (mm) [6:6 mm (Standard), 9:9 mm, 10:10 mm] @show_if(wheel_type=gt2)
 gt2_belt_width = 6;
 
-// GT2 Tooth Fit Tweak (+ Looser Belt Fit) [-0.1:-0.10 mm, 0:0.00 mm (Default), 0.1:+0.10 mm, 0.2:+0.20 mm] @show_if(wheel_type=gt2)
+// GT2 Tooth Fit (+ Looser on the Belt) [-0.1:-0.10 mm, 0:0.00 mm (Default), 0.1:+0.10 mm, 0.2:+0.20 mm] @show_if(wheel_type=gt2)
 gt2_tweak = 0;
 
 // Round Belt / O-Ring Cord Diameter (mm) [2:2 mm, 3:3 mm, 4:4 mm, 5:5 mm, 6:6 mm] @show_if(wheel_type=round_belt)
@@ -62,17 +62,17 @@ bearing_count = 2;
 // Bearing Pocket Fit (Added to Bearing OD) [0:0.00 mm (Tight Press), 0.1:0.10 mm (Standard Press), 0.2:0.20 mm (Light Press / Glue)] @show_if(hub_type=bearing) @fit(snug,2)
 bearing_fit = 0.1;
 
-// Set Screw (Captive Nut, Loads From the Bottom) [3:M3, 4:M4] @show_if(hub_type=set_screw)
+// Set Screw Size (Its Nut Drops Into a Slot in the End of the Hub) [3:M3, 4:M4] @show_if(hub_type=set_screw)
 set_screw = 3;
 
-// Minimum Solid Wall Between the Center and the Tire / Groove (mm) — caps tire thickness and groove depth [2:2 mm (Light Duty), 2.5:2.5 mm, 3:3 mm (Standard), 4:4 mm (Heavy Duty), 5:5 mm] @show_if(wheel_type=v_groove|tire_wheel|round_belt)
+// Thinnest Solid Wall Allowed Around the Center (mm) — a Tire or Groove That Would Leave Less Is Made Shallower [2:2 mm (Light Duty), 2.5:2.5 mm, 3:3 mm (Standard), 4:4 mm (Heavy Duty), 5:5 mm] @show_if(wheel_type=v_groove|tire_wheel|round_belt)
 min_wall = 3;
 
 /* [5. Lightening & Quantity] */
-// Lightening Holes in the Web (Saves Plastic on Big Wheels) [0:None, 4:4 Holes, 5:5 Holes, 6:6 Holes, 8:8 Holes] @show_if(wheel_type=v_groove|tire_wheel|round_belt)
+// Holes in the Wheel to Save Plastic (Big Wheels Only) [0:None, 4:4 Holes, 5:5 Holes, 6:6 Holes, 8:8 Holes] @show_if(wheel_type=v_groove|tire_wheel|round_belt)
 lightening_holes = 5;
 
-// Quantity [1:1, 2:2, 4:4]
+// How Many to Print [1:1, 2:2, 4:4]
 quantity = 1;
 
 /* [Hidden] */
@@ -236,7 +236,7 @@ module set_screw_cut(z0) {
 module one_wheel() {
     difference() {
         union() {
-            if (hub_type == "set_screw") cylinder(d = boss_d, h = boss_h + eps);   // boss on the bed side
+            if (hub_type == "set_screw") cylinder(d = boss_d, h = boss_h + eps);   // boss (on top when printed, see below)
             translate([0, 0, boss_h]) {
                 if (wheel_type == "gt2") gt2_body(); else wheel_body();
             }
@@ -313,7 +313,9 @@ one_set_names = str(show_wheel ? body_name : "", show_wheel && show_tire ? "," :
 function repeat_names(n) = n <= 1 ? one_set_names : str(one_set_names, ",", repeat_names(n - 1));
 echo(str("[PARTS] ", repeat_names(quantity)));
 for (q = [0 : quantity - 1]) translate([q * cell * (show_wheel && show_tire ? 2 : 1), 0, 0]) {
-    if (show_wheel) translate([OD / 2, OD / 2, 0]) one_wheel();
+    // with a set-screw hub the wheel is turned over, so it prints with the boss up and nothing overhangs
+    if (show_wheel) translate([OD / 2, OD / 2, 0])
+        if (hub_type == "set_screw") translate([0, 0, H + boss_h]) rotate([180, 0, 0]) one_wheel(); else one_wheel();
     if (show_tire) translate([(show_wheel ? cell : 0) + OD / 2, OD / 2, 0]) tire();
 }
 

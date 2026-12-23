@@ -5,55 +5,55 @@
 // =====================================================================
 
 /* [1. Fan & Plate Dimensions] */
-// Standard Fan Frame Size [40:40 mm Fan, 50:50 mm Fan, 60:60 mm Fan, 70:70 mm Fan, 80:80 mm Fan, 92:92 mm Fan, 120:120 mm Standard Fan, 140:140 mm Large Fan]
+// Fan Size [40:40 mm Fan, 50:50 mm Fan, 60:60 mm Fan, 70:70 mm Fan, 80:80 mm Fan, 92:92 mm Fan, 120:120 mm Standard Fan, 140:140 mm Large Fan]
 fan_size = 120;
 
-// Custom Plate Size Override in mm (0 = Use Standard Fan Size Above)
+// Plate Size Override (mm, 0 = Match the Fan Size)
 custom_size = 0;
 
-// Custom Screw Hole Spacing in mm (0 = Standard Fan Spacing)
+// Screw Hole Spacing Override (mm, 0 = Standard for the Fan)
 custom_hole_spacing = 0;
 
 /* [2. Mounting Screw Holes & Corners] */
-// Cut 4 Corner Mounting Screw Holes
+// Screw Holes in the Corners
 screw_holes = true;
 
-// Screw Hole Diameter in mm (0 = Auto: 3.4mm for <=70mm fans, 4.4mm for larger) [0:Auto Size (3.4mm / 4.4mm), 3.2:3.2 mm (M3), 3.4:3.4 mm (M3 Loose), 4.4:4.4 mm (M4 / Standard PC Fan Screw), 5.2:5.2 mm (M5)]
+// Screw Hole Diameter (mm, 0 = Automatic) [0:Auto Size (3.4mm / 4.4mm), 3.2:3.2 mm (M3), 3.4:3.4 mm (M3 Loose), 4.4:4.4 mm (M4 / Standard PC Fan Screw), 5.2:5.2 mm (M5)]
 screw_hole_d = 0;
 
-// Plate Outer Corner Radius (mm) [2:2 mm, 4:4 mm (Standard), 6:6 mm, 8:8 mm]
+// Plate Corner Roundness (Radius, mm) [2:2 mm, 4:4 mm (Standard), 6:6 mm, 8:8 mm]
 corner_radius = 4;
 
 /* [3. Louver Hood Configuration] */
-// Number of Louvers (Auto-Reduced if Needed to Fit) [1:1 Louver, 2:2 Louvers, 3:3 Louvers, 4:4 Louvers (Standard), 5:5 Louvers, 6:6 Louvers, 8:8 Louvers, 10:10 Louvers, 12:12 Louvers]
+// Number of Louvers (Fewer Are Used if They Don't Fit) [1:1 Louver, 2:2 Louvers, 3:3 Louvers, 4:4 Louvers (Standard), 5:5 Louvers, 6:6 Louvers, 8:8 Louvers, 10:10 Louvers, 12:12 Louvers]
 louver_count = 4;
 
-// Auto-Size Hood Radius to Maximize Airflow for Louver Count
+// Make the Louvers as Big as Will Fit (Most Airflow)
 auto_size = true;
 
-// Manual Hood Outer Radius in mm (When Auto-Size is Off) [8:8 mm, 12:12 mm, 15:15 mm, 20:20 mm, 25:25 mm] @show_if(auto_size=false)
+// Louver Height — How Far It Sticks Out (mm) [8:8 mm, 12:12 mm, 15:15 mm, 20:20 mm, 25:25 mm] @show_if(auto_size=false)
 hood_r = 15;
 
-// Max Automatic Hood Radius Limit (mm) [15:15 mm, 20:20 mm, 25:25 mm, 30:30 mm (Default), 40:40 mm] @show_if(auto_size=true)
+// Tallest Louver Allowed (mm) [15:15 mm, 20:20 mm, 25:25 mm, 30:30 mm (Default), 40:40 mm] @show_if(auto_size=true)
 max_hood_r = 30;
 
-// Solid Plate Strip Between Neighboring Louvers (mm) [2:2 mm, 3.5:3.5 mm, 5:5 mm (Default), 8:8 mm]
+// Solid Strip Between Louvers (mm) [2:2 mm, 3.5:3.5 mm, 5:5 mm (Default), 8:8 mm]
 louver_gap = 5;
 
-// Louver Length Along Slots in mm (0 = Full Width of Vent Area)
+// Louver Length (mm, 0 = Full Width)
 louver_length = 0;
 
-// Vent Margin from Plate Edge in mm (0 = Auto Clear of Screws)
+// Solid Border Around the Vents (mm, 0 = Automatic, Clear of the Screws)
 vent_margin = 0;
 
-// Hood-to-Plate Root Fillet Radius (mm) [1:1.0 mm, 2:2.0 mm (Default), 3:3.0 mm, 4:4.0 mm, 6:6.0 mm]
+// Rounded Joint Where the Louvers Meet the Plate (Radius, mm) [1:1.0 mm, 2:2.0 mm (Default), 3:3.0 mm, 4:4.0 mm, 6:6.0 mm]
 fillet_size = 2;
 
 /* [4. Louver Orientation] */
-// Rotate Louver Pattern Around Center (Degrees) [0:0° (Horizontal), 30:30°, 45:45° (Diagonal), 60:60°, 90:90° (Vertical), 180:180° (Inverted)]
+// Turn the Louvers (Degrees) [0:0° (Horizontal), 30:30°, 45:45° (Diagonal), 60:60°, 90:90° (Vertical), 180:180° (Inverted)]
 louver_rotation = 0;
 
-// Hood Facing Direction [0:All Facing Same Direction, 1:Split Facing Outward from Center]
+// Which Way the Louvers Face [0:All Facing Same Direction, 1:Split Facing Outward from Center]
 hood_direction = 0;
 
 /* [Hidden] */

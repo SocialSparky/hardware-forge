@@ -27,7 +27,7 @@ leaf_width = 20;
 // Leaf Thickness (mm) [2:2 mm, 2.5:2.5 mm, 3:3 mm (Standard), 4:4 mm, 5:5 mm (Heavy)]
 leaf_thickness = 3;
 
-// Rounded Outer Corners (Radius, mm) [0:Square Corners, 2:2 mm, 3:3 mm, 5:5 mm, 8:8 mm, 99:Fully Rounded Ends]
+// Outer Corner Roundness (Radius, mm) [0:Square Corners, 2:2 mm, 3:3 mm, 5:5 mm, 8:8 mm, 99:Fully Rounded Ends]
 corner_radius = 0;
 
 // Number of Knuckles [3:3 Knuckles, 5:5 Knuckles (Standard), 7:7 Knuckles]
@@ -37,13 +37,13 @@ knuckles = 5;
 // Screw Holes per Leaf [0:None, 2:2 Holes, 3:3 Holes, 4:4 Holes]
 screw_holes = 2;
 
-// Screw Hole Layout [auto:Auto (Evenly Spaced), custom:Custom Spacing (Match an Existing Hinge or Holes)] @show_if(screw_holes=1|2|3|4|5|6)
+// Screw Hole Layout [auto:Auto (Evenly Spaced), custom:Custom Spacing (Match an Existing Hinge or Holes)] @show_if(screw_holes=!0)
 hole_layout = "auto";
 
-// Hole Spacing — Center to Center Along the Pin (mm) [15:15 mm, 20:20 mm, 25:25 mm, 30:30 mm, 35:35 mm, 40:40 mm, 50:50 mm, 60:60 mm, 70:70 mm, 80:80 mm] @show_if(hole_layout=custom, screw_holes=1|2|3|4|5|6)
+// Hole Spacing — Center to Center Along the Pin (mm) [15:15 mm, 20:20 mm, 25:25 mm, 30:30 mm, 35:35 mm, 40:40 mm, 50:50 mm, 60:60 mm, 70:70 mm, 80:80 mm] @show_if(hole_layout=custom, screw_holes=!0)
 hole_spacing = 30;
 
-// Hole Distance From the Pin Center (mm) [0:Auto (Middle of the Leaf), 8:8 mm, 10:10 mm, 12:12 mm, 15:15 mm, 18:18 mm, 20:20 mm, 25:25 mm] @show_if(hole_layout=custom, screw_holes=1|2|3|4|5|6)
+// Hole Distance From the Pin Center (mm) [0:Auto (Middle of the Leaf), 8:8 mm, 10:10 mm, 12:12 mm, 15:15 mm, 18:18 mm, 20:20 mm, 25:25 mm] @show_if(hole_layout=custom, screw_holes=!0)
 hole_offset = 0;
 
 // Screw Size (Countersunk) [3:M3 / #4 Wood Screw, 3.5:M3.5 / #6 Wood Screw, 4:M4 / #8 Wood Screw, 5:M5 / #10 Wood Screw]

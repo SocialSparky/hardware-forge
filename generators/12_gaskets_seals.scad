@@ -3,50 +3,50 @@
 include <BOSL2/std.scad>
 
 /* [1. Gasket / Seal Style] */
-// Select Gasket, O-Ring, or Grommet Type [flange_bolt_circle:Round Pipe Flange Gasket (With Bolt Circle Holes), rect_flange:Rectangular Enclosure / Cover Flange Gasket (With Corner/Edge Holes), oring_seal:Round or Rectangular O-Ring Cord Seal (Flat / D-Profile / Round), elec_box_gasket:Electrical Box / Weatherproof Plate Gasket (1-Gang / 2-Gang / 4x4), panel_grommet:Flexible Pass-Through Panel / Knock-Out Cable Grommet]
+// Gasket Type [flange_bolt_circle:Round Pipe Flange Gasket (With Bolt Circle Holes), rect_flange:Rectangular Enclosure / Cover Flange Gasket (With Corner/Edge Holes), oring_seal:Round or Rectangular O-Ring Cord Seal (Flat / D-Profile / Round), elec_box_gasket:Electrical Box / Weatherproof Plate Gasket (1-Gang / 2-Gang / 4x4), panel_grommet:Flexible Pass-Through Panel / Knock-Out Cable Grommet]
 gasket_type = "flange_bolt_circle";
 
-// Cross-Sectional Sealing Profile [flat:Flat Sheet Gasket (Standard), ribbed:Concentric Dual-Ridge Sealing Beads (Compresses Easier with TPU!), rounded:Rounded O-Ring / Torus Profile] @show_if(gasket_type=flange_bolt_circle|rect_flange|oring_seal|elec_box_gasket)
+// Sealing Surface [flat:Flat Sheet Gasket (Standard), ribbed:Concentric Dual-Ridge Sealing Beads (Compresses Easier with TPU!), rounded:Round Cord (O-Rings Only — Other Gaskets Stay Flat)] @show_if(gasket_type=flange_bolt_circle|rect_flange|oring_seal)
 seal_profile = "flat";
 
 /* [2. Primary Gasket Dimensions] */
-// Inner Bore Diameter / Rectangular Inner Width X [10:10 mm (3/8"), 12.7:12.7 mm (1/2"), 16:16 mm (5/8"), 19.05:19.05 mm (3/4"), 25.4:25.4 mm (1"), 32:32 mm (1-1/4"), 38.1:38.1 mm (1-1/2"), 50.8:50.8 mm (2"), 65:65 mm (~2-1/2"), 75:75 mm (~3"), 90:90 mm, 100:100 mm (~4"), 120:120 mm] @show_if(gasket_type=flange_bolt_circle|rect_flange|oring_seal)
+// Inside Diameter, or Inside Width if Rectangular (mm) [10:10 mm (3/8"), 12.7:12.7 mm (1/2"), 16:16 mm (5/8"), 19.05:19.05 mm (3/4"), 25.4:25.4 mm (1"), 32:32 mm (1-1/4"), 38.1:38.1 mm (1-1/2"), 50.8:50.8 mm (2"), 65:65 mm (~2-1/2"), 75:75 mm (~3"), 90:90 mm, 100:100 mm (~4"), 120:120 mm] @show_if(gasket_type=flange_bolt_circle|rect_flange|oring_seal)
 inner_x = 38.1;
 
-// Rectangular Inner Depth Y [30:30 mm, 40:40 mm, 50:50 mm, 60:60 mm, 70:70 mm, 80:80 mm, 100:100 mm, 120:120 mm] @show_if(gasket_type=rect_flange)
+// Inside Depth (mm) [30:30 mm, 40:40 mm, 50:50 mm, 60:60 mm, 70:70 mm, 80:80 mm, 100:100 mm, 120:120 mm] @show_if(gasket_type=rect_flange)
 inner_y = 60;
 
-// Flange / Rim Seal Width (Wall Width from ID to OD) [3:3.0 mm (Narrow O-Ring), 5:5.0 mm (Standard Seal), 8:8.0 mm, 10:10.0 mm, 12:12.0 mm (Standard Flange), 15:15.0 mm (Wide Bolt Flange), 20:20.0 mm (Heavy Pipe Flange), 25:25.0 mm] @show_if(gasket_type=flange_bolt_circle|rect_flange|oring_seal)
+// Ring Width — From the Inside Edge to the Outside Edge (mm) [3:3.0 mm (Narrow O-Ring), 5:5.0 mm (Standard Seal), 8:8.0 mm, 10:10.0 mm, 12:12.0 mm (Standard Flange), 15:15.0 mm (Wide Bolt Flange), 20:20.0 mm (Heavy Pipe Flange), 25:25.0 mm] @show_if(gasket_type=flange_bolt_circle|rect_flange|oring_seal)
 rim_width = 15.0;
 
-// Gasket / Seal Thickness (Z Height) [1.0:1.0 mm (Thin Shim Gasket), 1.6:1.6 mm (1/16" Standard Gasket), 2.0:2.0 mm, 2.4:2.4 mm (3/32" Medium Gasket), 3.2:3.2 mm (1/8" Thick Seal), 4.0:4.0 mm, 5.0:5.0 mm]
+// Thickness (mm) [1.0:1.0 mm (Thin Shim Gasket), 1.6:1.6 mm (1/16" Standard Gasket), 2.0:2.0 mm, 2.4:2.4 mm (3/32" Medium Gasket), 3.2:3.2 mm (1/8" Thick Seal), 4.0:4.0 mm, 5.0:5.0 mm] @show_if(gasket_type=flange_bolt_circle|rect_flange|oring_seal|elec_box_gasket)
 thickness = 2.0;
 
-// Corner Rounding Radius (For Rectangular Gasket) [2:2 mm, 4:4 mm, 6:6 mm, 10:10 mm, 15:15 mm] @show_if(gasket_type=rect_flange)
+// Corner Roundness (Radius, mm) [2:2 mm, 4:4 mm, 5:5 mm (Standard), 6:6 mm, 10:10 mm, 15:15 mm] @show_if(gasket_type=rect_flange)
 corner_r = 5.0;
 
 /* [3. Bolt Holes (For Round & Rectangular Flange Gaskets)] */
-// Number of Bolt Holes around Flange (0 = No Bolt Holes) [0:0 (Unpunched Solid Ring/Frame), 2:2 Holes (2-Bolt Oval/Flange), 3:3 Holes, 4:4 Holes (Standard 4-Bolt), 6:6 Holes, 8:8 Holes, 12:12 Holes] @show_if(gasket_type=flange_bolt_circle|rect_flange)
+// Bolt Holes (0 = None) [0:0 (Unpunched Solid Ring/Frame), 2:2 Holes (2-Bolt Oval/Flange), 3:3 Holes, 4:4 Holes (Standard 4-Bolt), 6:6 Holes, 8:8 Holes, 12:12 Holes] @show_if(gasket_type=flange_bolt_circle|rect_flange)
 bolt_count = 4;
 
 // Bolt Hole Diameter [3.2:M3 (3.2 mm), 4.2:M4 / #8 (4.2 mm), 5.2:M5 / #10 (5.2 mm), 6.5:M6 / 1/4" (6.5 mm), 8.5:M8 / 5/16" (8.5 mm), 10.5:M10 / 3/8" (10.5 mm), 13.0:M12 / 1/2" (13.0 mm)] @show_if(gasket_type=flange_bolt_circle|rect_flange)
 bolt_hole_d = 6.5;
 
-// Bolt Circle Diameter (0 = Auto-Center in Flange Rim) [0:Auto-Center in Flange Rim, 40:40 mm, 50:50 mm, 60:60 mm, 75:75 mm, 85:85 mm, 100:100 mm, 125:125 mm] @show_if(gasket_type=flange_bolt_circle)
+// Bolt Circle Diameter (mm, 0 = Middle of the Ring) [0:Auto-Center in Flange Rim, 40:40 mm, 50:50 mm, 60:60 mm, 75:75 mm, 85:85 mm, 100:100 mm, 125:125 mm] @show_if(gasket_type=flange_bolt_circle)
 custom_bcd = 0;
 
 /* [4. Electrical Box Gasket Presets] */
-// Standard Electrical Box Size [gang_1:1-Gang Weatherproof Bell / Device Box (70×115 mm, #6-32 Device Holes), gang_2:2-Gang Weatherproof Device Box (116×115 mm), box_4x4:4" Square (102×102 mm) Junction Box Cover Gasket, round_4in:4" Round Weatherproof Outlet Box (102 mm OD)] @show_if(gasket_type=elec_box_gasket)
+// Electrical Box Size [gang_1:1-Gang Weatherproof Bell / Device Box (70×115 mm, #6-32 Device Holes), gang_2:2-Gang Weatherproof Device Box (116×115 mm), box_4x4:4" Square (102×102 mm) Junction Box Cover Gasket, round_4in:4" Round Weatherproof Outlet Box (102 mm OD)] @show_if(gasket_type=elec_box_gasket)
 elec_preset = "gang_1";
 
 /* [5. Panel Grommet Options] */
-// Panel Knockout / Mounting Hole Diameter [12.7:12.7 mm (1/2" Bore), 16:16 mm (5/8" Bore), 19.05:19.05 mm (3/4" Bore), 22.2:22.2 mm (7/8" — 1/2" Trade Knockout!), 25.4:25.4 mm (1" Bore), 27.8:27.8 mm (1-3/32" — 3/4" Trade Knockout!), 34.9:34.9 mm (1-3/8" — 1" Trade Knockout!)] @show_if(gasket_type=panel_grommet)
+// Diameter of the Hole in Your Panel (mm) [12.7:12.7 mm (1/2" Bore), 16:16 mm (5/8" Bore), 19.05:19.05 mm (3/4" Bore), 22.2:22.2 mm (7/8" — 1/2" Trade Knockout!), 25.4:25.4 mm (1" Bore), 27.8:27.8 mm (1-3/32" — 3/4" Trade Knockout!), 34.9:34.9 mm (1-3/8" — 1" Trade Knockout!)] @show_if(gasket_type=panel_grommet)
 panel_hole_d = 22.2;
 
-// Inner Cable Pass-Through Bore [4:4 mm, 6:6 mm, 8:8 mm, 10:10 mm, 12:12 mm, 14:14 mm, 16:16 mm, 20:20 mm] @show_if(gasket_type=panel_grommet)
+// Cable Opening Diameter (mm) [4:4 mm, 6:6 mm, 8:8 mm, 10:10 mm, 12:12 mm, 14:14 mm, 16:16 mm, 20:20 mm] @show_if(gasket_type=panel_grommet)
 grommet_id = 10.0;
 
-// Sheet Metal / Panel Thickness (Groove Width) [1.2:1.2 mm (18 Gauge Steel), 1.6:1.6 mm (16 Gauge / 1/16" Panel), 2.0:2.0 mm (14 Gauge), 3.2:3.2 mm (1/8" Wall), 4.8:4.8 mm (3/16" Wall)] @show_if(gasket_type=panel_grommet)
+// Panel Thickness (mm) [1.2:1.2 mm (18 Gauge Steel), 1.6:1.6 mm (16 Gauge / 1/16" Panel), 2.0:2.0 mm (14 Gauge), 3.2:3.2 mm (1/8" Wall), 4.8:4.8 mm (3/16" Wall)] @show_if(gasket_type=panel_grommet)
 panel_thick = 1.6;
 
 /* [Hidden] */

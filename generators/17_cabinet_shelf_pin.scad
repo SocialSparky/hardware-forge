@@ -6,23 +6,23 @@
 // =====================================================================
 
 /* [1. Cabinet Hole & Shank Sizing] */
-// Cabinet Drill Hole Diameter (mm) [5.0:5.0 mm (Standard Euro 5mm Shelf Pin), 5.5:5.5 mm (7/32" Drill — Tested Default), 6.0:6.0 mm (6mm Dowel Hole), 6.35:6.35 mm (1/4" Standard American Shelf Pin), 7.0:7.0 mm, 8.0:8.0 mm (5/16" Heavy Pin)]
+// Hole in the Cabinet (mm) [5.0:5.0 mm (Standard Euro 5mm Shelf Pin), 5.5:5.5 mm (7/32" Drill — Tested Default), 6.0:6.0 mm (6mm Dowel Hole), 6.35:6.35 mm (1/4" Standard American Shelf Pin), 7.0:7.0 mm, 8.0:8.0 mm (5/16" Heavy Pin)]
 hole_d = 5.5;
 
-// Pin Shank Length Inside Hole (mm) [8:8 mm (Shallow), 10:10 mm (Standard Default), 12:12 mm (Deep), 15:15 mm (Extra Deep)]
+// How Deep the Pin Goes In (mm) [8:8 mm (Shallow), 10:10 mm (Standard Default), 12:12 mm (Deep), 15:15 mm (Extra Deep)]
 shank_length = 10;
 
-// Crush-Rib Interference Fit (mm) [0.20:0.20 mm (Light Push Fit), 0.35:0.35 mm (Tested Standard Grip), 0.50:0.50 mm (Heavy Hammer-In Fit)]
+// How Tight the Ribs Grip the Hole (mm of Squeeze) [0.20:0.20 mm (Light Push Fit), 0.35:0.35 mm (Tested Standard Grip), 0.50:0.50 mm (Heavy Hammer-In Fit)]
 interference = 0.35;
 
 /* [2. Bracket Body & Batch Quantity] */
-// Pin Body Width (mm) [12:12 mm (Standard), 14:14 mm (Wide), 16:16 mm (Extra Wide — Required for >=8mm Holes)]
+// Pin Width (mm) [12:12 mm (Standard), 14:14 mm (Wide), 16:16 mm (Extra Wide — Required for >=8mm Holes)]
 pin_width = 12;
 
-// Shelf Support Ledge Depth (mm) [9:9 mm, 11:11 mm (Standard Stock Pin), 14:14 mm (Extended Ledge), 18:18 mm (Deep Shelf Ledge)]
+// Ledge Depth — How Far It Reaches Under the Shelf (mm) [9:9 mm, 11:11 mm (Standard Stock Pin), 14:14 mm (Extended Ledge), 18:18 mm (Deep Shelf Ledge)]
 ledge_depth = 11;
 
-// Quantity of Shelf Pins to Print on Plate [1:1 Pin, 4:4 Pins (1 Shelf Set), 8:8 Pins (2 Shelves), 12:12 Pins (3 Shelves), 16:16 Pins (4 Shelves)]
+// How Many to Print [1:1 Pin, 4:4 Pins (1 Shelf Set), 8:8 Pins (2 Shelves), 12:12 Pins (3 Shelves), 16:16 Pins (4 Shelves)]
 quantity = 1;
 
 /* [Hidden] */

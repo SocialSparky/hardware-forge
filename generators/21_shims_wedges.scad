@@ -6,7 +6,7 @@
 // =====================================================================
 
 /* [1. Shim Style] */
-// Shim / Wedge Type [wedge:Tapered Wedge Shim (Doors, Furniture, Cabinets), horseshoe:U-Shaped Slotted Shim (Slides Around a Bolt), flat_set:Flat Shim Set (Labeled Thicknesses on a Ring), stepped:Stepped Shim / Height Gauge (Staircase), leveling_pair:Interlocking Leveling Wedge Pair (Slide to Set Height)]
+// Shim Type [wedge:Tapered Wedge Shim (Doors, Furniture, Cabinets), horseshoe:U-Shaped Slotted Shim (Slides Around a Bolt), flat_set:Flat Shim Set (Labeled Thicknesses on a Ring), stepped:Stepped Shim / Height Gauge (Staircase), leveling_pair:Interlocking Leveling Wedge Pair (Slide to Set Height)]
 shim_type = "wedge";
 
 /* [2. Wedge Size] */
@@ -62,7 +62,7 @@ step_width = 25;
 // Engrave Thickness Labels (Flat-Topped Shims Only) @show_if(shim_type=horseshoe|flat_set|stepped)
 engrave_labels = true;
 
-// Quantity to Print [1:1, 2:2, 4:4, 6:6, 8:8, 10:10] @show_if(shim_type=wedge|horseshoe|leveling_pair)
+// How Many to Print [1:1, 2:2, 4:4, 6:6, 8:8, 10:10] @show_if(shim_type=wedge|horseshoe|leveling_pair)
 quantity = 2;
 
 /* [Hidden] */

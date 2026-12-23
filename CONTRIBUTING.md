@@ -64,6 +64,7 @@ color_part = "all";                                    // not shown in the form
 - **Dropdowns:** `[value:Label, ...]`. Number dropdowns also accept a typed custom value, and you can type inches (`1/4"`, `1-1/2 in`) into them.
 - **Sliders:** `[min:step:max]`.
 - **`@show_if(key=a|b, other=c)`** shows the setting only when every condition matches.
+  `key=!0` means "anything but 0"; use it for numbers, since people can type sizes that aren't in the menu.
 - **`@fit(snug)` or `@fit(free)`** makes a clearance follow the user's printer profile (from the calibration print).
 - **`@bed(w)`, `@bed(d)`, `@bed(h)` or `@bed(min)`** sets a number from the profile's build volume (width, depth, height, or the bed's shorter side).
 - Anything after `/* [Hidden] */` is internal.

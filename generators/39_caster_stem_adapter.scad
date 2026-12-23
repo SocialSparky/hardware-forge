@@ -29,10 +29,10 @@ bore_d = 9.4;
 bore_fit = "press";
 
 /* [3. Grip in the Tube] */
-// Clearance on the Body (mm, Total) [0.2:0.2 mm (Tight), 0.3:0.3 mm (Default), 0.4:0.4 mm, 0.6:0.6 mm (Loose / Rough Tube)]
+// Clearance on the Part Inside the Tube (mm, Total) [0.2:0.2 mm (Tight), 0.3:0.3 mm (Default), 0.4:0.4 mm, 0.6:0.6 mm (Loose / Rough Tube)]
 body_clear = 0.30;
 
-// Crush Rib Interference (mm, Total) [0:No Ribs, 0.1:0.1 mm (Light), 0.2:0.2 mm (Default), 0.3:0.3 mm, 0.5:0.5 mm (Hard Grip)]
+// How Tight the Ribs Grip (mm of Squeeze, Total) [0:No Ribs, 0.1:0.1 mm (Light), 0.2:0.2 mm (Default), 0.3:0.3 mm, 0.5:0.5 mm (Hard Grip)]
 rib_interference = 0.20;
 
 // Number of Ribs [4:4, 6:6 (Default), 8:8]
@@ -46,7 +46,7 @@ collar_d = 18.5;
 collar_h = 12.5;
 
 /* [5. How Many] */
-// Quantity [1:1 (Test Print), 2:2, 4:4 (Default — a Cart), 5:5 (Office Chair), 6:6, 8:8]
+// How Many to Print [1:1 (Test Print), 2:2, 4:4 (Default — a Cart), 5:5 (Office Chair), 6:6, 8:8]
 qty = 4;
 
 /* [Hidden] */

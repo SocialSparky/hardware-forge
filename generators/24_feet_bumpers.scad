@@ -68,13 +68,13 @@ level_pad_d = 30;
 level_parts = "all";
 
 /* [5. Fit] */
-// Leg Cap Fit Around the Leg, per Side (mm) [0:0.00 mm (Tight — TPU), 0.15:0.15 mm (Snug), 0.3:0.30 mm (Easy — PLA / PETG)] @fit(snug)
+// Leg Cap Fit Around the Leg, per Side (mm) [0:0.00 mm (Tight — TPU), 0.15:0.15 mm (Snug), 0.3:0.30 mm (Easy — PLA / PETG)] @fit(snug) @show_if(foot_type=leg_cap)
 cap_clearance = 0.15;
 
-// Magnet Pocket Fit (Added to the Magnet Diameter, mm) [0:0.00 mm (Press Fit), 0.1:0.10 mm (Standard), 0.2:0.20 mm (Glue In)] @fit(snug,2)
+// Magnet Pocket Fit (Added to the Magnet Diameter, mm) [0:0.00 mm (Press Fit), 0.1:0.10 mm (Standard), 0.2:0.20 mm (Glue In)] @fit(snug,2) @show_if(foot_type=dome_bumper|round_pad|square_pad, mount=magnet)
 magnet_fit = 0.1;
 
-// Thread Fit (Leveling Foot, mm) [0.1:0.10 mm (Tight), 0.2:0.20 mm (Standard), 0.3:0.30 mm (Loose)] @fit(free)
+// Thread Fit (Leveling Foot, mm) [0.1:0.10 mm (Tight), 0.2:0.20 mm (Standard), 0.3:0.30 mm (Loose)] @fit(free) @show_if(foot_type=leveling_foot)
 thread_fit = 0.2;
 
 /* [Hidden] */
