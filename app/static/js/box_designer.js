@@ -215,6 +215,8 @@ function updateMaster2DDesigner(forceReset) {
       renderToolHolder2D(card, vals);
     } else if (fname === "43_french_cleats.scad") {
       renderFrenchCleat2D(card, vals);
+    } else if (fname === "44_pipe_connectors.scad") {
+      renderPipeConnector2D(card, vals);
     } else if (fname === "39_caster_stem_adapter.scad") {
       renderCasterAdapter2D(card, vals);
     } else if (fname === "37_qr_placard.scad") {
@@ -4921,4 +4923,53 @@ function renderFrenchCleat2D(card, vals) {
     if ((part === "shelf" || part === "bin") && D > 120) warn.push("Weight this far out pulls hard on the rail. Keep the load light, or screw the rail into studs.");
   }
   card.innerHTML = VIS.title(part === "rail" ? "Wall rail — from the side and front" : "On the wall rail — from the side") + svg + '</svg>' + VIS.info(info) + VIS.warn(warn) + ctl;
+}
+
+// ============================================================================
+// PIPE CONNECTORS: cut open, from above, same numbers as 44_pipe_connectors.scad
+// ============================================================================
+function renderPipeConnector2D(card, vals) {
+  card.style.display = "block";
+  var n = function(k, d) { return VIS.num(vals, k, d); }, on = function(k, d) { return vals[k] === undefined ? d : String(vals[k]) !== "false"; };
+  var type = vals.fitting_type || "elbow", single = type === "foot" || type === "cap", od = n("od", 21.34), DB = single || n("od_b", 0) <= 0 ? od : n("od_b", 0), big = Math.max(od, DB), c = n("clearance", 0.3), wall = n("wall", 4);
+  var OW = big + c + 2 * wall, L = n("depth", 0) > 0 ? n("depth", 0) : Math.max(20, Math.round(big * 1.1)), ang = type === "angle" ? Math.min(170, Math.max(45, n("angle", 135))) : 90;
+  var up = type === "corner" || type === "tee_up" || type === "cross_up", thru = on("through", false) && /^(tee|cross)/.test(type), hold = vals.hold || "screw", hs = { none: 0, screw: 4.5, m5: 5.5, q1420: 6.9, m6: 6.6 }[hold] || 0;
+  var arms = { elbow: [[0, od], [90, DB]], angle: [[0, od], [ang, DB]], tee: [[0, od], [180, od], [90, DB]], cross: [[0, od], [180, od], [90, DB], [270, DB]], corner: [[0, od], [90, od]], tee_up: [[0, od], [180, od], [90, od]],
+    cross_up: [[0, od], [180, od], [90, DB], [270, DB]], joiner: [[0, od], [180, DB]], foot: [[90, od]], cap: [[90, od]] }[type] || [];
+  var base = type === "foot" ? 6 : 3, stop = single ? base : type === "joiner" ? 1.5 : ((big + c) / 2 + 1.5) / Math.tan(ang / 2 * Math.PI / 180), RL = stop + L, out = L * 0.6, warn = [];
+  // [x, y] at distance t along direction a, s to its left
+  var at = function(a, t, s) { a *= Math.PI / 180; return [t * Math.cos(a) - s * Math.sin(a), t * Math.sin(a) + s * Math.cos(a)]; };
+  var FSc = { s8: 9.4, s10: 11, q14: 13.4 }[vals.foot_screw] || 11, FSh = { s8: 4.5, s10: 5.5, q14: 6.8 }[vals.foot_screw] || 5.5, FR = OW / 2 + FSc / 2 + 3, FW = (FR * Math.SQRT2 + FSc + 5) / 2;
+  var ext = [[-OW / 2, single ? 0 : -OW / 2], [OW / 2, single ? 0 : OW / 2]]; if (type === "foot") ext.push([-FW, 0], [FW, 0]);
+  arms.forEach(function(a) { [-1, 1].forEach(function(k) { ext.push(at(a[0], RL + out, k * OW / 2)); }); });
+  var xs = ext.map(function(p) { return p[0]; }), ys = ext.map(function(p) { return p[1]; }), x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs), y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys);
+  var SW = 380, SH = 230, sc = Math.min((SW - 110) / (x1 - x0), (SH - 46) / (y1 - y0), 4), X = function(x) { return SW / 2 + (x - (x0 + x1) / 2) * sc; }, Y = function(y) { return (SH - 26) / 2 - (y - (y0 + y1) / 2) * sc; };
+  var strip = function(a, s, e, w, f) { return VIS.poly([at(a, s, -w / 2), at(a, e, -w / 2), at(a, e, w / 2), at(a, s, w / 2)].map(function(p) { return [X(p[0]), Y(p[1])]; }), f); };
+  var svg = VIS.svgOpen(SW, SH);
+  if (type === "foot") {
+    svg += VIS.poly([[-FW, 0], [FW, 0], [FW, 6], [-FW, 6]].map(function(p) { return [X(p[0]), Y(p[1])]; }), VIS.body2);
+    [-1, 1].forEach(function(k) { var q = k * FR / Math.SQRT2, h = FSh / 2, H = FSc / 2; svg += VIS.poly([[q - h, 0], [q + h, 0], [q + h, 6 - (H - h)], [q + H, 6], [q - H, 6], [q - h, 6 - (H - h)]].map(function(p) { return [X(p[0]), Y(p[1])]; }), VIS.hole); });
+  }
+  if (!single && on("brace", true) && type !== "joiner") arms.forEach(function(a) { arms.forEach(function(b) {
+    var d = b[0] - a[0], p = a[0], q = b[0]; if (d === 270) { p = -90; q = 0; } else if (d <= 0 || d >= 171) return;
+    var f = Math.min(RL * 0.99, OW / 2 / Math.tan((q - p) / 2 * Math.PI / 180) + L * 0.55), k = OW / 2 - 1;
+    svg += VIS.poly([[0, 0], at(p, f, 0), at(p, f, k), at(q, f, -k), at(q, f, 0)].map(function(v) { return [X(v[0]), Y(v[1])]; }), VIS.body);
+  }); });
+  arms.forEach(function(a) { svg += strip(a[0], single ? 0 : -OW / 2 * (type === "joiner" || type === "angle" ? 0 : 1), RL, OW, VIS.body2); });
+  if (type === "angle") svg += '<circle cx="' + X(0).toFixed(1) + '" cy="' + Y(0).toFixed(1) + '" r="' + (OW / 2 * sc).toFixed(1) + '" fill="' + VIS.body2 + '"/>';
+  arms.forEach(function(a) { svg += strip(a[0], stop, RL, a[1] + c, VIS.hole); });
+  arms.forEach(function(a) { svg += strip(a[0], stop + 0.3, RL + out, a[1], "#92703f"); });
+  if (thru) svg += strip(0, -RL - out, RL + out, od + c, VIS.hole) + strip(0, -RL - out, RL + out, od, "#92703f");
+  if (hs) arms.forEach(function(a) {
+    if (single) { var z = base + L * 0.7; var p = [[(hold === "screw" ? od / 2 - 4 : -OW / 2 - 3), z - hs / 2], [OW / 2 + 3, z - hs / 2], [OW / 2 + 3, z + hs / 2], [(hold === "screw" ? od / 2 - 4 : -OW / 2 - 3), z + hs / 2]]; svg += VIS.poly(p.map(function(q) { return [X(q[0]), Y(q[1])]; }), "#fbbf24"); }
+    else { var p2 = at(a[0], stop + L * 0.65, 0); svg += '<circle cx="' + X(p2[0]).toFixed(1) + '" cy="' + Y(p2[1]).toFixed(1) + '" r="' + (hs / 2 * sc).toFixed(1) + '" fill="#fbbf24"/>'; }
+  });
+  if (up) { var rr = (DB / 2 * sc).toFixed(1), C = 'cx="' + X(0).toFixed(1) + '" cy="' + Y(0).toFixed(1) + '"'; svg += vals.shape === "square" ? strip(0, -DB / 2, DB / 2, DB, "#c49a5e") : '<circle ' + C + ' r="' + rr + '" fill="#c49a5e"/>'; svg += '<text x="' + X(0).toFixed(1) + '" y="' + (Y(0) + 4).toFixed(1) + '" font-size="11" fill="#0b1220" text-anchor="middle" font-family="sans-serif">up</text>'; }
+  if (single) svg += VIS.dimV(X(x1) + 14, Y(RL), Y(base), VIS.f1(L) + " mm", "#6ee7b7") + VIS.dimH(X(type === "foot" ? -FW : -OW / 2), X(type === "foot" ? FW : OW / 2), SH - 9, VIS.f1(type === "foot" ? 2 * FW : OW) + " mm", "#93c5fd");
+  else svg += VIS.dimH(X(stop), X(RL), SH - 9, VIS.f1(L) + " mm in", "#93c5fd");
+  if (type === "angle" && ang !== n("angle", 135)) warn.push("The angle has to be between 45° and 170°.");
+  if (thru && hold === "none") warn.push("Nothing stops the through pipe from sliding. Glue it, or choose screws or bolts.");
+  var info = (single ? "" : type === "joiner" ? "The two pipes end 3 mm apart. " : "Each pipe ends " + VIS.f1(stop) + " mm from the center" + (thru ? ", except the main pipe, which runs through. " : ". ")) + "Brown: your pipe" + (hs ? "; yellow: the " + (hold === "screw" ? "screws" : "bolts") : "") + ". For frames, not for water, gas or air.";
+  card.innerHTML = VIS.title(single ? "Pipe " + (type === "foot" ? "foot" : "end cap") + " — cut in half" : "Pipe connector — cut open, from above") + svg + '</svg>' + VIS.info(info) + VIS.warn(warn) +
+    VIS.slider("Pipe size (mm)", "od", 8, 50, 0.1, od, "#fcd34d") + VIS.slider("Depth (mm, 0 = automatic)", "depth", 0, 80, 1, n("depth", 0), "#93c5fd") + VIS.slider("Wall (mm)", "wall", 2, 8, 0.5, wall, "#6ee7b7") + (type === "angle" ? VIS.slider("Angle (°)", "angle", 45, 170, 1, ang, "#c4b5fd") : "");
 }

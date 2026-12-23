@@ -8,7 +8,7 @@ It runs entirely offline in Docker. OpenSCAD (with the BOSL2 library) builds the
 
 ## Highlights
 
-- **42 part categories, grouped in the menu** (listed below). Nearly all have a live 2D drawing with sliders, and the parts are designed to print without supports.
+- **43 part categories, grouped in the menu** (listed below). Nearly all have a live 2D drawing with sliders, and the parts are designed to print without supports.
 - **Fits your printer:** print the calibration test print once (📏 Calibrate Printer) and every clearance in the app follows your printer's snug and free fits. You can still override any of them. Pick your printer (or enter a custom bed size) and the 3D view shows the bed, warns when a part won't fit, and spreads long layouts and kits across the bed and extra plates.
 - **Metric and inch:** ISO metric (M3–M24) and UNC fasteners (#4-40 to 3/4"-10), plus any custom thread diameter from 1 to 300 mm (typed in mm, or in inches as decimals or fractions). Inch sizes throughout, and inches can be typed into any custom-size box.
 - **Text, icons and logos** on tags, knobs, lids, bins and labels: engraved, raised, or inlaid in a second color. Upload your own SVG logo.
@@ -38,6 +38,7 @@ It runs entirely offline in Docker. OpenSCAD (with the BOSL2 library) builds the
 - **Pivots, Ball Joints & Flexures:** lockable ball joints, printed springs and living hinges.
 
 **Brackets, Clamps & Mounts**
+- **Pipe & Tube Connectors:** elbows (any angle), tees, crosses, corners, joiners, feet and end caps for building frames from PVC pipe, EMT conduit, dowel or square tube.
 - **Brackets & Joinery** and **Gusset L-Brackets.**
 - **Clamps & Mounts:** hose and tube clamps, C-clamps, P-clips, split tube blocks and conduit clips.
 - **Desk Anti-Wobble Wall Brace:** a clamp-on wheel that rolls on the wall behind a standing desk, sized to your desk and wall gap, with a tap-in wedge or a big printed thumb bolt.
