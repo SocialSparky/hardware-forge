@@ -207,6 +207,12 @@ function updateMaster2DDesigner(forceReset) {
       renderApplianceKnob2D(card, vals);
     } else if (fname === "31_cable_management.scad") {
       renderCable2D(card, vals);
+    } else if (fname === "40_bearing_mounts.scad") {
+      renderBearingMount2D(card, vals);
+    } else if (fname === "41_hose_adapters.scad") {
+      renderHoseAdapter2D(card, vals);
+    } else if (fname === "42_tool_holders.scad") {
+      renderToolHolder2D(card, vals);
     } else if (fname === "39_caster_stem_adapter.scad") {
       renderCasterAdapter2D(card, vals);
     } else if (fname === "37_qr_placard.scad") {
@@ -3887,6 +3893,15 @@ function renderEnclosure2D(card, vals) {
   var cx = SW / 2 + 10, cy = 16 + OY * sc / 2;
   if (ears) { svg += rect(cx - full / 2 * sc, cy - 8 * sc, full * sc, 16 * sc, VIS.body, ' rx="4"'); [-1, 1].forEach(function(s) { svg += circ(cx + s * (OX / 2 + 6) * sc, cy, 2.1 * sc, VIS.hole); }); }
   svg += rect(cx - OX / 2 * sc, cy - OY / 2 * sc, OX * sc, OY * sc, VIS.body2, ' rx="' + (4 * sc).toFixed(1) + '"') + rect(cx - IX / 2 * sc, cy - IY / 2 * sc, IX * sc, IY * sc, "#1e293b", ' rx="' + (2 * sc).toFixed(1) + '"');
+  // openings for the Pi's plugs: [side, center along the board, width], as in 10_enclosures_plates.scad
+  var pi = vals.pi_ports || "none", ports = !stand || !board || (pi === "zero") !== (pat === "pi_zero") ? [] : {
+    zero: [["y", 12.4, 17], ["y", 47.7, 25.5]], pi3: [["y", 10.6, 13.5], ["y", 32, 24], ["y", 53.5, 11], ["x", 10.25, 16.5], ["x", 29, 16], ["x", 47, 16]],
+    pi4: [["y", 11.2, 13.5], ["y", 32.75, 26.5], ["y", 54, 11], ["x", 9, 16], ["x", 27, 16], ["x", 45.75, 16.5]],
+    pi5: [["y", 11.2, 13.5], ["y", 32.5, 26.5], ["x", 10.25, 16.5], ["x", 29.1, 16], ["x", 47, 16]] }[pi] || [];
+  ports.forEach(function(q) {
+    if (q[0] === "y") svg += rect(cx + (q[1] - board[0] / 2 - q[2] / 2) * sc, cy + IY / 2 * sc - 1, q[2] * sc, T * sc + 2, "#1e293b");
+    else svg += rect(cx + IX / 2 * sc - 1, cy - (q[1] - board[1] / 2 + q[2] / 2) * sc, T * sc + 2, q[2] * sc, "#1e293b");
+  });
   if (cab > 0) svg += rect(cx - OX / 2 * sc - 1, cy - cab / 2 * sc, T * sc + 2, cab * sc, "#1e293b");
   if (stand && board) svg += rect(cx - board[0] / 2 * sc, cy - board[1] / 2 * sc, board[0] * sc, board[1] * sc, "rgba(16,185,129,0.25)", ' rx="3" stroke="#10b981" stroke-dasharray="4,3"') + VIS.text(cx, cy + 3, pat === "pi" ? "Raspberry Pi 3 / 4 / 5" : "Raspberry Pi Zero", "#6ee7b7");
   [-1, 1].forEach(function(a) { [-1, 1].forEach(function(b) {
@@ -3896,6 +3911,7 @@ function renderEnclosure2D(card, vals) {
   svg += VIS.dimH(cx - IX / 2 * sc, cx + IX / 2 * sc, SH - 9, VIS.f1(IX) + " mm inside", "#93c5fd") + VIS.dimV(cx - full / 2 * sc - 10, cy - IY / 2 * sc, cy + IY / 2 * sc, VIS.f1(IY), "#6ee7b7", "left") + '</svg>';
   var warn = [];
   if (board && stand && Math.min(IX - board[0], IY - board[1]) < 12) warn.push("The board hits the corner posts. Make the box at least " + (board[0] + 12) + " × " + (board[1] + 12) + " mm inside.");
+  if (ports.length && IZ < (pi === "zero" ? 17.5 : 28)) warn.push("The box is too low for the Pi's plugs.");
   if (cab > IZ - 4) warn.push("The cable hole is too big for this box height.");
   card.innerHTML = VIS.title("Project box — from above, lid off") + svg +
     VIS.info("Outside " + VIS.f1(full) + " × " + VIS.f1(OY) + " × " + VIS.f1(IZ + 2 * T) + " mm with the lid. Gray posts: lid screws." + (stand ? " Yellow: board standoffs, " + VIS.f1(pcb[0]) + " × " + VIS.f1(pcb[1]) + " mm apart." : "")) + VIS.warn(warn) +
@@ -4722,4 +4738,131 @@ function addFitCheckKit() {
   var prof = activePrinterProfile();
   setStatus("🧪 Fit-Check Kit added" + (prof ? " for \"" + prof.name + "\"" : "") + ": preview it, then Slice in OrcaSlicer. Bolt should thread on by hand; hinge should swing after a few flexes.", "#10b981");
   if (typeof renderKitPlate === "function") renderKitPlate();
+}
+
+// ============================================================================
+// BEARING & SHAFT MOUNTS: same numbers as 40_bearing_mounts.scad
+// ============================================================================
+function renderBearingMount2D(card, vals) {
+  card.style.display = "block";
+  var n = function(k, d) { return VIS.num(vals, k, d); };
+  var B = { "623": [3, 10, 4], "624": [4, 13, 5], "625": [5, 16, 5], "626": [6, 19, 6], "688": [8, 16, 5], "608": [8, 22, 7], "6000": [10, 26, 8], "6200": [10, 30, 9],
+    "6001": [12, 28, 8], "6201": [12, 32, 10], "6002": [15, 32, 9], "6202": [15, 35, 11], "6003": [17, 35, 10], "6004": [20, 42, 12],
+    R4: [6.35, 15.875, 4.978], R6: [9.525, 22.225, 7.142], R8: [12.7, 28.575, 7.938] }[vals.bearing] || [n("custom_bore", 12), n("custom_od", 28), n("custom_w", 8)];
+  var type = vals.mount_type || "pillow", clamp = type === "clamp", flange = type === "flange", cover = !clamp && vals.retain === "cover";
+  var LM = { lm6: [12, 19], lm8: [15, 24], lm10: [19, 29], lm12: [21, 30] }[vals.clamp_for], D = clamp ? (LM ? LM[0] : n("rod_d", 8)) : B[1];
+  var H = D + n("bearing_fit", 0.1), SC = { m4: [4.5, 9, "M4"], m5: [5.5, 10, "M5"], m6: [6.6, 12, "M6"], m8: [9, 16, "M8"], n10: [5.3, 12.7, "#10"], q1420: [6.9, 16, "1/4-20"], f516: [8.5, 17.5, "5/16"] }[vals.screw] || [5.5, 10, "M5"];
+  var lip = D - 2 * Math.max(0.9, (D - B[0]) * 0.12), WL = cover ? Math.max(n("wall", 5), 8) : n("wall", 5), R = H / 2 + WL, bt = n("base_t", 6);
+  var CS = D <= 8 ? [3.4, 5.5, 2.4, 6, "M3"] : D <= 16 ? [4.5, 7, 3.2, 7.5, "M4"] : [5.5, 8, 4.7, 9, "M5"];
+  var chMin = Math.ceil(H / 2 + Math.max(3, Math.min(bt, WL))), CH = Math.max(n("shaft_h", 0), chMin), SL = String(vals.slotted) !== "false" && !flange ? 6 : 0;
+  var BX = R + SC[1] / 2 + 2.5 + SL / 2, HALF = BX + SL / 2 + SC[1] / 2 + 1, csY = CH + H / 2 + 1.5 + CS[0] / 2, top = clamp ? csY + CS[3] / 2 + 1.5 : CH + R;
+  var SW = 380, SH = 200, svg = VIS.svgOpen(SW, SH), warn = [], info, X, Y, sc;
+  var circ = function(x, y, rr, f, extra) { return '<circle cx="' + X(x).toFixed(1) + '" cy="' + Y(y).toFixed(1) + '" r="' + (rr * sc).toFixed(1) + '" fill="' + f + '"' + (extra || "") + '/>'; };
+  var rect = function(x, y, w, h, f, rx) { return '<rect x="' + X(x).toFixed(1) + '" y="' + Y(y + h).toFixed(1) + '" width="' + (w * sc).toFixed(1) + '" height="' + (h * sc).toFixed(1) + '" rx="' + (rx || 0) + '" fill="' + f + '"/>'; };
+  var held = function(y) {
+    if (clamp) return circ(0, y, H / 2, VIS.hole) + circ(0, y, D / 2, "#cbd5e1") + (LM ? circ(0, y, { lm6: 3, lm8: 4, lm10: 5, lm12: 6 }[vals.clamp_for], VIS.hole) : "");
+    return circ(0, y, H / 2, VIS.hole) + circ(0, y, D / 2, "#cbd5e1") + circ(0, y, lip / 2, "#64748b") + circ(0, y, B[0] / 2 + (lip / 2 - B[0] / 2) * 0.35, "#e2e8f0") + circ(0, y, B[0] / 2, VIS.hole);
+  };
+  var covers = function(y) { return cover ? [90, 210, 330].map(function(a) { a *= Math.PI / 180; return circ((H / 2 + 4) * Math.cos(a), y + (H / 2 + 4) * Math.sin(a), 1.7, VIS.hole); }).join("") : ""; };
+  if (flange) {
+    var four = n("flange_screws", 4) === 4, FR = R + SC[1] / 2 + 1.5, F = four ? FR / Math.SQRT2 + SC[1] / 2 + 1 : FR + SC[1] / 2 + 1;
+    sc = Math.min((SW - 60) / (2 * F), (SH - 40) / (2 * Math.max(R, four ? F : 0))); X = function(x) { return SW / 2 + x * sc; }; Y = function(y) { return SH / 2 - 8 - y * sc; };
+    if (four) svg += rect(-F, -F, 2 * F, 2 * F, VIS.body, (SC[1] / 2 + 1) * sc);
+    else {   // hull of the hub and the two ends
+      var re = SC[1] / 2 + 1, ca = (R - re) / FR, sa = Math.sqrt(1 - ca * ca);
+      svg += VIS.poly([[FR + re * ca, re * sa], [R * ca, R * sa], [-R * ca, R * sa], [-FR - re * ca, re * sa], [-FR - re * ca, -re * sa], [-R * ca, -R * sa], [R * ca, -R * sa], [FR + re * ca, -re * sa]].map(function(p) { return [X(p[0]), Y(p[1])]; }), VIS.body) + circ(FR, 0, re, VIS.body) + circ(-FR, 0, re, VIS.body);
+    }
+    svg += circ(0, 0, R, VIS.body2) + held(0) + covers(0);
+    (four ? [45, 135, 225, 315] : [0, 180]).forEach(function(a) { a *= Math.PI / 180; svg += circ(FR * Math.cos(a), FR * Math.sin(a), SC[1] / 2, "#475569") + circ(FR * Math.cos(a), FR * Math.sin(a), SC[0] / 2, VIS.hole); });
+    var span = four ? FR * Math.SQRT2 : 2 * FR;
+    svg += VIS.dimH(X(-span / 2), X(span / 2), SH - 9, VIS.f1(span) + " mm between screws", "#93c5fd");
+    info = (four ? "4" : "2") + " × " + SC[2] + " screws. The hub stands " + VIS.f1(Math.max(B[2] - (cover ? 0.2 : 0) + 1.8, bt + 2)) + " mm off the surface.";
+  } else {
+    sc = Math.min((SW - 80) / (2 * HALF), (SH - 45) / top); X = function(x) { return SW / 2 + 12 + x * sc; }; Y = function(y) { return SH - 24 - y * sc; };
+    svg += rect(-HALF, 0, 2 * HALF, bt, VIS.body, 2);
+    svg += clamp ? rect(-R, 0, 2 * R, top, VIS.body, 3) : rect(-R, 0, 2 * R, CH, VIS.body) + circ(0, CH, R, VIS.body);
+    if (clamp) svg += rect(-1, CH, 2, top - CH + 1, VIS.hole) + rect(-R - 1, csY - CS[0] / 2, 2 * R + 2, CS[0], "#fbbf24") + rect(-R, csY - CS[1] / 2, CS[2] + 0.3, CS[1], "#b45309");
+    svg += held(CH) + covers(CH);
+    [-1, 1].forEach(function(s) { svg += rect(s * BX - (SC[0] + SL) / 2, 0, SC[0] + SL, bt, VIS.hole) + rect(s * BX - SC[0] / 2, 0, SC[0], bt, "#fbbf24") + rect(s * BX - SC[1] / 2, bt, SC[1], Math.min(3, bt / 2), "#fbbf24", 1); });
+    svg += VIS.dimH(X(-BX), X(BX), SH - 9, VIS.f1(2 * BX) + " mm between screws", "#93c5fd") + VIS.dimV(X(-HALF) - 8, Y(CH), Y(0), VIS.f1(CH), "#6ee7b7", "left");
+    info = (clamp ? "The " + CS[4] + " screw on top closes the slit; its nut sits in the pocket on the left. " : "") + "2 × " + SC[2] + " screws" + (SL ? ", in slots that slide ± 3 mm" : "") + ". Shaft center " + VIS.f1(CH) + " mm above the surface.";
+    if (n("shaft_h", 0) > 0 && n("shaft_h", 0) < chMin) warn.push("The shaft can't sit that low with this size: using " + chMin + " mm.");
+  }
+  if (!clamp && B[1] <= B[0] + 3) warn.push("The bearing's outside diameter must be bigger than its bore.");
+  card.innerHTML = VIS.title(flange ? "Flange mount — from the front" : clamp ? "Split clamp — from the end of the rod" : "Pillow block — from the end of the shaft") + svg + '</svg>' + VIS.info(info) + VIS.warn(warn) +
+    (flange ? "" : VIS.slider("Shaft height (mm)", "shaft_h", 0, 80, 1, n("shaft_h", 0), "#6ee7b7")) + VIS.slider("Wall (mm)", "wall", 3, 10, 0.5, n("wall", 5), "#93c5fd") + VIS.slider("Base thickness (mm)", "base_t", 4, 12, 0.5, bt, "#fcd34d");
+}
+
+// ============================================================================
+// HOSE ADAPTERS: section, same numbers as 41_hose_adapters.scad
+// ============================================================================
+function renderHoseAdapter2D(card, vals) {
+  card.style.display = "block";
+  var n = function(k, d) { return VIS.num(vals, k, d); }, wall = n("wall", 2.4), taper = n("taper", 0.8), fit = n("fit", 0.2), barbs = vals.grip === "barbs";
+  var end = function(type, d, len) {
+    var inside = type === "inside", b = inside && barbs, t = b ? 0 : taper, w = Math.min(wall, inside ? d / 2 - 1 : 99), s = inside ? 1 : -1, tip = (d - s * fit - s * t / 2) / 2, root = (d - s * fit + s * t / 2) / 2;
+    return { inside: inside, d: d, len: len, h: b ? Math.min(1.5, Math.max(0.5, d * 0.04)) : 0, ot: inside ? tip : tip + w, it: inside ? tip - w : tip, or: inside ? root : root + w, ir: inside ? root - w : root };
+  };
+  var A = end(vals.a_type || "outside", n("a_d", 35), n("a_len", 30)), B = end(vals.b_type || "inside", n("b_d", 57.2), n("b_len", 35)), down = A.or >= B.or, P = down ? A : B, Q = down ? B : A;
+  var st = Math.min(2, Math.max(1, Math.min(A.d, B.d) * 0.06)), ro = Math.abs(P.or - Q.or) < st && (A.inside || B.inside) ? Math.max(P.or, Q.or) + st : (P.or + Q.or) / 2;
+  var ri = Math.abs(P.ir - Q.ir) < st && (!A.inside || !B.inside) ? Math.min(P.ir, Q.ir) - st : (P.ir + Q.ir) / 2;
+  var mid = Math.max(3, 2.1 * Math.max(Math.abs(ro - P.or), Math.abs(ro - Q.or), Math.abs(ri - P.ir), Math.abs(ri - Q.ir))), tot = P.len + mid + Q.len;
+  // outside of an end, from tip to root: [radius, distance from the tip]
+  var outer = function(e) {
+    if (!e.h) return [[e.ot - 0.5, 0], [e.ot, 0.6], [e.or, e.len]];
+    var c = Math.max(2, Math.round(e.len / Math.max(4, e.h * 5))), p = (e.len - 1) / c, o = [];
+    for (var k = 0; k < c; k++) o.push([e.ot - 0.15, k * p], [e.ot + e.h, (k + 1) * p - e.h - 0.2], [e.ot - 0.15, (k + 1) * p]);
+    return o.concat([[e.or, e.len]]);
+  };
+  var prof = outer(P).concat([[ro, P.len + mid / 2]], outer(Q).reverse().map(function(q) { return [q[0], tot - q[1]]; }), [[Q.it, tot], [Q.ir, tot - Q.len], [ri, P.len + mid / 2], [P.ir, P.len], [P.it, 0]]);
+  var SW = 380, SH = 230, wide = Math.max.apply(null, prof.map(function(q) { return q[0]; })), sc = Math.min((SH - 50) / tot, 150 / (2 * wide)), cx = 150, X = function(x) { return cx + x * sc; }, Y = function(z) { return SH - 26 - z * sc; };
+  var svg = VIS.svgOpen(SW, SH);
+  svg += VIS.poly([[P.it, 0], [P.ir, P.len], [ri, P.len + mid / 2], [Q.ir, tot - Q.len], [Q.it, tot], [-Q.it, tot], [-Q.ir, tot - Q.len], [-ri, P.len + mid / 2], [-P.ir, P.len], [-P.it, 0]].map(function(q) { return [X(q[0]), Y(q[1])]; }), "#1e293b");
+  [-1, 1].forEach(function(s) { svg += VIS.poly(prof.map(function(q) { return [X(s * q[0]), Y(q[1])]; }), VIS.body2); });
+  var lab = function(e, z0, z1, name) { return VIS.dimV(X(wide) + 12, Y(z1), Y(z0), name + ": " + (e.inside ? "inside a " : "over a ") + VIS.f1(e.d) + " mm " + (e.inside ? "hose" : "pipe"), e === A ? "#93c5fd" : "#6ee7b7"); };
+  svg += lab(P, 0, P.len, down ? "1st" : "2nd") + lab(Q, tot - Q.len, tot, down ? "2nd" : "1st") + VIS.dimH(X(-wide), X(wide), SH - 9, VIS.f1(2 * wide) + " mm", "#fcd34d") + '</svg>';
+  var bore = 2 * Math.min(P.it, P.ir, Q.it, Q.ir, ri), warn = [];
+  if (bore < 2) warn.push("The opening is under 2 mm wide. Use a thinner wall.");
+  if (barbs && !A.inside && !B.inside) warn.push("Barbs only go on an end that fits inside a hose. Neither end does.");
+  card.innerHTML = VIS.title("Hose adapter — cut in half") + svg + VIS.info("Narrowest opening " + VIS.f1(bore) + " mm, " + VIS.f1(tot) + " mm tall. Measure the outside of a pipe, or the inside of a hose.") + VIS.warn(warn) +
+    VIS.slider("First end (mm)", "a_d", 5, 130, 0.5, A.d, "#93c5fd") + VIS.slider("Second end (mm)", "b_d", 5, 130, 0.5, B.d, "#6ee7b7") + VIS.slider("Taper (mm)", "taper", 0, 3, 0.1, taper, "#fcd34d");
+}
+
+// ============================================================================
+// TOOL & BATTERY HOLDERS: from above, same layout as 42_tool_holders.scad
+// ============================================================================
+function renderToolHolder2D(card, vals) {
+  card.style.display = "block";
+  var n = function(k, d) { return VIS.num(vals, k, d); }, type = vals.holder || "drill", rows = Math.max(1, Math.round(n("rows", 2))), across = Math.round(n("across", 6)), clr = n("clearance", 0.4);
+  var range = function(a, b, s) { var o = []; for (var i = a; i <= b + 1e-9; i += s) o.push(i); return o; }, frac = function(a, b) { while (a % 2 === 0 && b > 1) { a /= 2; b /= 2; } return a + "/" + b; };
+  var set = { mm10: range(1, 10, 0.5), mm13: range(1, 13, 0.5), mm10w: range(1, 10, 1), in4: range(4, 16, 1), in8: range(4, 32, 2), in29: range(4, 32, 1) }[vals.drill_set || "mm10"], inch = /^in/.test(vals.drill_set || "");
+  var bat = { aaa: [10.5, 0], aa: [14.5, 0], c: [26.2, 0], d: [34.2, 0], "9v": [26.5, 17.5], "18650": [18.6, 0], "21700": [21.7, 0], cr123: [17, 0] }[vals.battery || "aa"];
+  var sock = type === "socket", drill = type === "drill", G = sock ? 0 : n("gap", 3), extra = sock ? 0 : clr, one = type === "bits" ? 7.33 : sock ? n("socket_pitch", 24) : type === "battery" ? bat[0] : n("item_d", 10), dep = type === "battery" ? bat[1] : 0;
+  var items = drill ? set.map(function(x) { return inch ? [x / 64 * 25.4, frac(x, 64)] : [x, String(x)]; }) : range(1, across * rows, 1).map(function() { return [one, ""]; });
+  var per = Math.ceil(items.length / rows), R = [], y = 3;
+  for (var i = 0; i < items.length; i += per) R.push(items.slice(i, i + per));
+  var cell = function(it) { var em = it[1].split("").reduce(function(a, c) { return a + (c === "/" ? 0.36 : c === "." ? 0.3 : 0.556); }, 0); return Math.max(it[0] + extra + G, drill ? em * 4.62 + 1.6 : 0); };
+  var widths = R.map(function(r) { return r.reduce(function(a, it) { return a + cell(it); }, 0); }), W = Math.max.apply(null, widths) + 6;
+  var dy = R.map(function(r) { return (dep || Math.max.apply(null, r.map(function(it) { return it[0]; }))) + extra + G + (drill ? 5 : 0); }), DY = dy.reduce(function(a, b) { return a + b; }, 0) + 6 - G / 2, wall = vals.mount === "wall" ? 5 : 0;
+  var SW = 380, sc = Math.min((SW - 50) / W, 170 / (DY + wall)), SH = (DY + wall) * sc + 40, X = function(x) { return SW / 2 + 12 + x * sc; }, Y = function(v) { return 10 + (DY + wall - v) * sc; };
+  var box = function(x, v, w, h, f, rx) { return '<rect x="' + X(x).toFixed(1) + '" y="' + Y(v + h).toFixed(1) + '" width="' + (w * sc).toFixed(1) + '" height="' + (h * sc).toFixed(1) + '" rx="' + (rx || 0) + '" fill="' + f + '"/>'; };
+  var svg = VIS.svgOpen(SW, SH.toFixed(0)), shades = ["#475569", "#566378", "#64748b", "#7c8ba1"];
+  if (wall) svg += box(-W / 2, DY, W, wall, "#94a3b8");
+  R.forEach(function(r, k) {
+    var y0 = k ? y - G / 2 : 0; svg += box(-W / 2, y0, W, DY - y0, shades[Math.min(3, k + 4 - R.length)]);
+    var x = -widths[k] / 2, yc = y + dy[k] - G - (dy[k] - G - (drill ? 5 : 0)) / 2;
+    r.forEach(function(it) {
+      var c = cell(it), d = it[0] + extra; x += c / 2;
+      if (sock) { var s = n("drive", 9.525); svg += '<circle cx="' + X(x).toFixed(1) + '" cy="' + Y(yc).toFixed(1) + '" r="' + (one / 2 * sc - 1).toFixed(1) + '" fill="none" stroke="#cbd5e1" stroke-dasharray="3,3"/>' + box(x - s / 2, yc - s / 2, s, s, "#fbbf24", 1); }
+      else if (dep) svg += box(x - d / 2, yc - (dep + clr) / 2, d, dep + clr, VIS.hole, 2);
+      else if (type === "bits") svg += VIS.poly([0, 60, 120, 180, 240, 300].map(function(a) { a *= Math.PI / 180; return [X(x + d / 2 * Math.cos(a)), Y(yc + d / 2 * Math.sin(a))]; }), VIS.hole);
+      else svg += '<circle cx="' + X(x).toFixed(1) + '" cy="' + Y(yc).toFixed(1) + '" r="' + (d / 2 * sc).toFixed(1) + '" fill="' + VIS.hole + '"/>';
+      if (drill) svg += '<text x="' + X(x).toFixed(1) + '" y="' + (Y(yc - d / 2 - 2.9) + 1.3 * sc).toFixed(1) + '" font-size="' + Math.max(5, 3.4 * 1.25 * sc).toFixed(1) + '" fill="#f8fafc" text-anchor="middle" font-family="sans-serif">' + it[1] + '</text>';
+      x += c / 2;
+    });
+    y += dy[k];
+  });
+  svg += VIS.dimH(X(-W / 2), X(W / 2), SH - 10, VIS.f1(W) + " mm", "#93c5fd") + VIS.dimV(X(-W / 2) - 8, Y(DY + wall), Y(0), VIS.f1(DY + wall), "#6ee7b7", "left") + '</svg>';
+  card.innerHTML = VIS.title("Tool holder — from above, front at the bottom") + svg + VIS.info(items.length + (sock ? " square posts; dashed circles show the room for each socket." : " holes in " + R.length + (R.length === 1 ? " row." : " rows, each " + VIS.f1(n("row_step", 10)) + " mm higher than the one in front."))) +
+    VIS.slider("Rows", "rows", 1, 6, 1, rows, "#6ee7b7") + (drill ? "" : VIS.slider("How many across", "across", 1, 14, 1, across, "#93c5fd")) + VIS.slider("Row step (mm)", "row_step", 0, 30, 1, n("row_step", 10), "#fcd34d");
 }

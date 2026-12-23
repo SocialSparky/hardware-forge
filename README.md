@@ -8,7 +8,7 @@ It runs entirely offline in Docker. OpenSCAD (with the BOSL2 library) builds the
 
 ## Highlights
 
-- **38 part categories, grouped in the menu** (listed below). Nearly all have a live 2D drawing with sliders, and the parts are designed to print without supports.
+- **41 part categories, grouped in the menu** (listed below). Nearly all have a live 2D drawing with sliders, and the parts are designed to print without supports.
 - **Fits your printer:** print the calibration test print once (📏 Calibrate Printer) and every clearance in the app follows your printer's snug and free fits. You can still override any of them. Pick your printer (or enter a custom bed size) and the 3D view shows the bed, warns when a part won't fit, and spreads long layouts and kits across the bed and extra plates.
 - **Metric and inch:** ISO metric (M3–M24) and UNC fasteners (#4-40 to 3/4"-10), plus any custom thread diameter from 1 to 300 mm (typed in mm, or in inches as decimals or fractions). Inch sizes throughout, and inches can be typed into any custom-size box.
 - **Text, icons and logos** on tags, knobs, lids, bins and labels: engraved, raised, or inlaid in a second color. Upload your own SVG logo.
@@ -32,6 +32,7 @@ It runs entirely offline in Docker. OpenSCAD (with the BOSL2 library) builds the
 - **Gears:** spur, helical, herringbone, ring gears and racks.
 - **Wheels & Pulleys:** V-groove and tire wheels, GT2 and round-belt pulleys, with bearing, bushing or set-screw centers.
 - **V-Belt Pulleys:** 3L, A/4L, B/5L, Z and SP sections, 1–3 grooves, and keyed bores, with a speed and belt-size calculator. They split at the groove so they print without supports.
+- **Bearing & Shaft Mounts:** pillow blocks and flange mounts for standard ball bearings (623–6004, R4–R8 or your own size), and split clamps for smooth rods and LM6UU–LM12UU linear bearings.
 - **Hinges:** print-in-place, or separate leaves joined by a pin or bolt.
 - **Latches & Snap-Fits:** snap hooks, barrel bolts, turn buttons and magnet catches.
 - **Pivots, Ball Joints & Flexures:** lockable ball joints, printed springs and living hinges.
@@ -48,18 +49,20 @@ It runs entirely offline in Docker. OpenSCAD (with the BOSL2 library) builds the
 - **Knobs & Handles:** cabinet knobs, bar and cup pulls, clamping and shaft knobs.
 - **Appliance Knobs:** five common shapes for washers, dryers, stoves and ovens, with the shaft's flat set to any angle so the pointer reads correctly.
 - **Caster Stem Tube Adapters:** plugs that press into round, oval or square cart and chair leg tubes and hold a caster stem or bushing sleeve, with crush ribs and a collar that can add height.
+- **Hose Adapters:** join two hoses, pipes or tool ports of different sizes, for shop vacs, dust collection and small tubing, with a smooth taper or barbs.
 - **Gaskets & Seals:** flange and box gaskets, O-rings and knockout grommets.
 
 **Storage & Organization**
 - **Boxes & Organizers:** hinged and sliding cases, drawer cabinets and divided trays.
 - **Gridfinity:** bins, bit holders and baseplates built to the published spec, including drawer-fitting plates split to fit your bed.
+- **Tool & Battery Holders:** bench or wall blocks for labeled drill bit sets (metric or inch), hex bits, sockets and batteries.
 - **Pegboard:** flat-printed J-curl hooks and braced shelf brackets, tool racks and labeled bins, for 1/4" and 1/8" pegboard and IKEA SKÅDIS.
 - **Hooks & Hangers:** wall, coat, door, shelf and headphone hooks, closet-rod flanges and shelf brackets.
 - **Bottle & Syringe Clips** and **Plant Pot Grids.**
 
 **Electrical, Cable & Enclosures**
 - **Cable Management:** straps and clips sized to the actual cable (Romex 14/2–10/3, Cat5e/6/6A, coax, cords, MC), cable combs, zip-tie mounts, J-hooks, under-desk trays, raceway and wire markers.
-- **Enclosures & Plates:** vented project boxes (with sizes and standoffs for the Raspberry Pi 3/4/5 and Zero) and DIN-rail clips.
+- **Enclosures & Plates:** vented project boxes (with standoffs and plug openings for the Raspberry Pi 3/4/5 and Zero) and DIN-rail clips.
 - **Slotted Cable Duct**, **Desk Cable Grommets** and **Fan Louver Grills.**
 
 **Labels, Gauges & Jigs**

@@ -4,7 +4,7 @@ All notable changes to **Hardware Forge** are documented in this file.
 
 ## [v1.13.0] - Unreleased
 
-A review of every category: every style and every setting was rendered and measured.
+Three new categories, and a review of all the others: every style and every setting was rendered.
 
 ### Fixed
 - **Project box:** the lid now closes. Its lip ran into the four corner posts.
@@ -32,7 +32,10 @@ A review of every category: every style and every setting was rendered and measu
 ### Added
 - **Works on a phone:** the 3D view sits on top with the settings below it.
 - **Drawings** for brackets, project boxes and the DIN-rail clip.
-- **Project box:** standoffs for the Raspberry Pi 3/4/5, Pi Zero or your own board's hole spacing.
+- **New category: Bearing & Shaft Mounts.** Pillow blocks and flange mounts for standard ball bearings (metric 623–6004, inch R4–R8, or your own size), and split clamps for smooth rods and LM6UU–LM12UU linear bearings. Slotted holes let you line up the shaft, and an optional screw-on cover locks the bearing in.
+- **New category: Hose Adapters.** Joins two hoses, pipes or tool ports of different sizes. Each end goes inside a hose or over a pipe, with a smooth taper or barbs.
+- **New category: Tool & Battery Holders.** Stepped bench or wall blocks for drill bit sets with every size labeled (metric or inch), hex bits, sockets, batteries (AAA to D, 9 V, 18650, 21700, CR123A) or anything round.
+- **Project box:** standoffs for the Raspberry Pi 3/4/5, Pi Zero or your own board's hole spacing, and optional wall openings for the Pi's plugs.
 - The app's own tests now run on every pull request.
 
 ## [v1.12.1] - 2026-12-23

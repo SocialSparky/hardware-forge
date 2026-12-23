@@ -45,6 +45,9 @@ pcb_span_x = 50;
 // Board Hole Spacing Across the Width (mm), Center to Center [15:15 mm, 20:20 mm, 25:25 mm, 30:30 mm, 40:40 mm, 50:50 mm] @show_if(enclosure_type=project_box, pcb_standoffs=true, pcb_pattern=custom)
 pcb_span_y = 30;
 
+// Raspberry Pi Openings — Cut Holes in the Walls for the Plugs [none:None (Cables Go Through the Cable Hole), pi5:Raspberry Pi 5, pi4:Raspberry Pi 4, pi3:Raspberry Pi 3 / 3B+, zero:Raspberry Pi Zero / Zero 2 W] @show_if(enclosure_type=project_box, pcb_standoffs=true, pcb_pattern=!custom)
+pi_ports = "none";
+
 /* [4. DIN-Rail Clip Options] */
 // Clip Width (mm) [12:12 mm (Narrow), 18:18 mm (Standard, 1 Module), 25:25 mm, 35:35 mm (Wide Heavy Duty)] @show_if(enclosure_type=din_clip)
 din_width = 18;
@@ -114,6 +117,26 @@ PCB = PCB_PAT == "pi"      ? [58, 49, -10, 2.1, "M2.5"]     // the Pi's holes si
 BOARD = PCB_PAT == "pi" ? [85, 56] : PCB_PAT == "pi_zero" ? [65, 30] : [PCB[0] + 7, PCB[1] + 7];
 board_room = min(IX - BOARD[0], IY - BOARD[1]);
 STAND_D = 6.2;
+// Openings for the Pi's plugs, wide enough for the plug's plastic body (the board sits about 9 mm behind the wall).
+// Each: [side, center along the board from its SD-card corner, width, bottom, top] with heights from the board's top face.
+PI_FITS = PCB_PAT == (pi_ports == "zero" ? "pi_zero" : "pi") && pcb_standoffs && enclosure_type == "project_box";
+PORTS = !PI_FITS || pi_ports == "none" ? [] :
+        pi_ports == "zero" ? [["y", 12.4, 17, -2.7, 7.8], ["y", 47.7, 25.5, -2.7, 7.8]] :             // mini HDMI, USB + power
+        pi_ports == "pi3"  ? [["y", 10.6, 13.5, -2.7, 7.8], ["y", 32, 24, -3, 10], ["y", 53.5, 11, -2, 9],
+                              ["x", 10.25, 16.5, -0.5, 15.5], ["x", 29, 16, -0.5, 18], ["x", 47, 16, -0.5, 18]] :
+        pi_ports == "pi4"  ? [["y", 11.2, 13.5, -2.7, 7.8], ["y", 32.75, 26.5, -2.7, 7.8], ["y", 54, 11, -2, 9],
+                              ["x", 9, 16, -0.5, 18], ["x", 27, 16, -0.5, 18], ["x", 45.75, 16.5, -0.5, 15.5]] :
+                             [["y", 11.2, 13.5, -2.7, 7.8], ["y", 32.5, 26.5, -2.7, 7.8],
+                              ["x", 10.25, 16.5, -0.5, 15.5], ["x", 29.1, 16, -0.5, 18], ["x", 47, 16, -0.5, 18]];
+PORT_Z = T + 5 + 1.5;                             // the board's top face
+PORT_TOP = len(PORTS) == 0 ? 0 : max([for (q = PORTS) q[4]]) + 6.5;
+module port_cut(q) {                              // flat bottom, corners sloped at the top so only the middle bridges
+    w = q[2]; h = q[4] - q[3]; c = min(2.5, h / 3);
+    along = q[1] - (q[0] == "x" ? BOARD[1] : BOARD[0]) / 2;
+    translate(q[0] == "x" ? [IX / 2 + T / 2, along, PORT_Z + q[3]] : [along, -IY / 2 - T / 2, PORT_Z + q[3]])
+        rotate([90, 0, q[0] == "x" ? 90 : 0]) linear_extrude(T + 2, center = true)
+            polygon([[-w / 2, 0], [w / 2, 0], [w / 2, h - c], [w / 2 - c, h], [-w / 2 + c, h], [-w / 2, h - c]]);
+}
 
 echo(enclosure_type == "project_box"
     ? str("[SPEC] Project box  |  Inside: ", IX, "×", IY, "×", IZ, " mm  |  Outside with lid: ", OX + (mounting_ears ? 22 : 0), "×", OY, "×", IZ + 2*T, " mm",
@@ -126,8 +149,13 @@ if (enclosure_type == "project_box") {
         echo("[SPEC] WARNING: The standoffs don't fit inside this box. Make the box bigger or the board hole spacing smaller.");
     else if (pcb_standoffs && (PCB_PAT == "pi" || PCB_PAT == "pi_zero") && board_room < 12)
         echo(str("[SPEC] WARNING: The board hits the corner posts that hold the lid. Make the box at least ", BOARD[0] + 12, " × ", BOARD[1] + 12, " mm inside."));
-    if (pcb_standoffs && (PCB_PAT == "pi" || PCB_PAT == "pi_zero"))
-        echo("[SPEC] The box has no openings for the Pi's ports; its cables go through the cable hole.");
+    if (len(PORTS) > 0) {
+        echo("[SPEC] Openings for the Pi's plugs: put the SD-card end toward the cable hole. The SD card comes out with the board.");
+        if (PORT_TOP > IZ - 3) echo(str("[SPEC] WARNING: The box is too low for the Pi's plugs. Make it at least ", ceil(PORT_TOP + 3), " mm high inside."));
+    } else if (pi_ports != "none" && pcb_standoffs && pcb_pattern != "custom")
+        echo(str("[SPEC] WARNING: No openings were cut: the standoffs aren't set up for this Pi. Pick the ", pi_ports == "zero" ? "Raspberry Pi Zero" : "Raspberry Pi 3 / 4 / 5", " hole pattern."));
+    else if (PCB_PAT == "pi" || PCB_PAT == "pi_zero")
+        if (pcb_standoffs) echo("[SPEC] No openings for the Pi's plugs: choose your Pi under Raspberry Pi Openings, or run cables through the cable hole.");
 }
 
 module teardrop_cut(d, h) teardrop(d = d, h = h, cap_h = d / 2);
@@ -154,9 +182,10 @@ if (enclosure_type == "project_box") {
                 // Side Cooling Vents
                 if (cooling_vents) {
                     for (vx = [-IX*0.28 : 6 : IX*0.28])
-                        translate([vx, 0, T + IZ * 0.45])
-                            cuboid([2.4, OY + 4, IZ * 0.55], rounding = 1, edges = "Y");
+                        translate([vx, len(PORTS) > 0 ? OY / 2 : 0, T + IZ * 0.45])      // the plug side keeps a solid wall
+                            cuboid([2.4, len(PORTS) > 0 ? 2 * T + 4 : OY + 4, IZ * 0.55], rounding = 1, edges = "Y");
                 }
+                for (q = PORTS) port_cut(q);
                 // Cable Gland Hole on -X End Wall
                 if (CABLE_D > 0) {
                     translate([-OX/2, 0, T + IZ/2])
