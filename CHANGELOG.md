@@ -2,7 +2,7 @@
 
 All notable changes to **Hardware Forge** are documented in this file.
 
-## [v1.15.0] - Unreleased
+## [v1.15.0] - 2026-12-23
 
 ### Added
 - **Jars: seven kinds of lid.** Screw-on (as before), bayonet (push down, short twist, click), snap-on, slip-on, stopper, hinged (a piece of filament is the pin) and magnetic. The category is now called **Jars With Lids**. Saved presets still make the same jar.
