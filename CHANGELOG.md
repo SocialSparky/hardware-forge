@@ -19,6 +19,7 @@ A review of every category: every style and every setting was rendered and measu
 - **Ball joint:** the hex key no longer prints stuck to the socket.
 - **Part names in the slicer:** the two halves of the ball and the QR sign and its stand had each other's names.
 - **Settings that disappeared** when you typed your own size (hinge screw holes, V-belt pulleys) now stay.
+- **The settings list no longer disappears** while the printer calibration steps are open, or gets squeezed to a few lines on a laptop screen.
 - **Desk edge mount:** says so when there is nothing to print, instead of failing.
 - **Menus:** entries with a comma in them were split in two, which added choices that did nothing.
 

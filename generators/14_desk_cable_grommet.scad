@@ -234,7 +234,7 @@ else if (show == "ring") grommet_ring();
 else if (show == "cap") cap();
 else if (show == "retainer") {
   // with no retainer chosen this used to render nothing; say so and show the press-on retainer it would make
-  if (retainer_style != "press") echo("[SPEC] WARNING: Bottom Retaining Ring Style is None. Showing the press-on retainer; set the style to Press-On to include it with the plate.");
+  if (retainer_style != "press") echo("[SPEC] WARNING: Ring Under the Desk is set to None. Showing the press-on ring; set it to Press-On to include it with the plate.");
   retainer_forced();
 }
 

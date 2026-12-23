@@ -962,7 +962,7 @@ for (p = DIAG)
            " mm bed corner to corner: turn it 45° in the slicer, and print it on its own plate.", p[0] == "bolt" || p[0] == "rod" ? FLAT_HINT : ""));
 if (len(TOO_BIG) == 0 && len(DIAG) == 0 && (PLATE_X > bed_size || PLATE_Y > bed_size))
   echo(str("[SPEC] WARNING: The whole plate is ", hf_r(PLATE_X, 1), " × ", hf_r(PLATE_Y, 1), " mm, bigger than a ", bed_size,
-           " mm bed: print the pieces on separate plates (Which Part(s) to Generate) or fewer sets at a time."));
+           " mm bed: print the pieces on separate plates (What to Print setting) or fewer sets at a time."));
 if (TALLEST > 250)
   echo(str("[SPEC] WARNING: The tallest piece is ", hf_r(TALLEST, 1), " mm high; check your printer's height."));
 
