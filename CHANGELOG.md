@@ -2,7 +2,7 @@
 
 All notable changes to **Hardware Forge** are documented in this file.
 
-## [v1.15.1] - Unreleased
+## [v1.15.1] - 2026-12-23
 
 ### Added
 - **Jars: Fit Test.** Prints just the jar's neck and the lid, so you can check the fit of any lid before printing the whole jar.
