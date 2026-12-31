@@ -2,6 +2,15 @@
 
 All notable changes to **Hardware Forge** are documented in this file.
 
+## [v1.16.0] - Unreleased
+
+### Changed
+- **More room for the settings.** The slicer choice, theme and model color moved out of the bottom of the sidebar into a **⚙️ Preferences** popover next to Auto-Preview. The settings area is about 25% taller (485 px instead of 394 on a 1440 × 900 screen). On short laptop screens (720 px) it can shrink further, so the buttons at the bottom always stay on screen, where before they were pushed off the bottom.
+- **Shorter button labels** that fit on one line: 🔄 Refresh Part, ⬇️ STL, 🚀 Slice in Orca, 📁 To Library, and 🎯 .3MF in the kit cart. The full descriptions are in their tooltips.
+- **A friendlier first visit.** With no printer profile yet, a one-line "Calibrate your printer" prompt with **Start** and **Later** shows instead of all six calibration steps filling the sidebar. Later is remembered, and 📏 Calibrate Printer still opens the steps any time.
+- **The kit cart stays out of the way while it's empty.** It starts folded up instead of covering the top-right of the 3D view, and opens by itself when you add the first part, unless you've opened or closed it yourself.
+- **Light theme:** the calibration panel is now light too, and the Cutaway X-Ray and ⤢ Fit text is dark blue, so it can be read on white.
+
 ## [v1.15.1] - 2026-12-23
 
 ### Added
