@@ -2,6 +2,13 @@
 
 All notable changes to **Hardware Forge** are documented in this file.
 
+## [v1.16.1] - Unreleased
+
+### Fixed
+- **Bayonet jar lids close by hand again.** The click added in v1.15.1 was much too stiff: in a test print the lid wouldn't go over the bump at all, and the v1.15.0 one only did when forced. The bump is now less than half as tall, and the lid has more room to turn before it gets there. Print the jar and lid again together.
+- **You can see when a bayonet lid is closed.** Small raised ridges on the jar and lid line up once it's past the click.
+- **Snap-on jar lids** have a smaller ridge for the same reason. They hadn't been test-printed, but would have been too stiff.
+
 ## [v1.16.0] - 2026-12-30
 
 ### Changed
