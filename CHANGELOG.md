@@ -2,7 +2,7 @@
 
 All notable changes to **Hardware Forge** are documented in this file.
 
-## [v1.16.1] - Unreleased
+## [v1.16.1] - 2026-12-31
 
 ### Fixed
 - **Bayonet jar lids: back to the click from v1.15.0.** In test prints, the stiffer one in v1.15.1 wouldn't close at all. The original does need a firm twist, but holds well once it's past the click. **Firm** is now only a little firmer than Normal. Jars and lids printed with v1.15.1 or v1.16.0 need printing again.
