@@ -4631,6 +4631,7 @@ function updateFitCalPreview() {
 
 function openFitCalibration(editing) {
   var panel = document.getElementById("fit-cal-panel");
+  panel.classList.remove("is-prompt");             // the first-visit prompt turns into the full steps
   var prof = editing ? activePrinterProfile() : null;
   if (editing && !prof) { if (typeof setStatus === "function") setStatus("⚠️ Select a printer profile to edit, or click 📏 Calibrate Printer to make one", "#f59e0b"); return; }
   var snug = prof ? prof.snug : FIT_BASELINE.snug, free = prof ? prof.free : FIT_BASELINE.free;

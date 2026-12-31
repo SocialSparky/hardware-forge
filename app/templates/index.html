@@ -109,9 +109,29 @@
   body.light #share-panel { background:#eff6ff; }
   body.light #share-panel > div:first-child { color:#1e3a8a !important; }
   body.light .btn-mini { background:#dbeafe; color:#1e3a8a; }
-  #look-row { display:flex; align-items:center; gap:6px; font-size:0.74rem; color:var(--muted); margin-top:2px; }
-  #look-row select { width:auto; flex:1; font-size:0.74rem; padding:3px 6px; }
-  #look-row input[type=color] { width:34px; height:24px; padding:0; border:1px solid var(--border); border-radius:4px; background:none; cursor:pointer; }
+  body.light #fit-cal-panel { background:#ecfdf5; color:#064e3b; border-color:#10b981; }
+  body.light #fit-cal-panel .cal-row > span:first-child, body.light #fit-cal-panel [style*="#a7f3d0"], body.light #fit-cal-panel [style*="#6ee7b7"] { color:#047857 !important; }
+  body.light #fit-cal-panel [style*="#94a3b8"] { color:#475569 !important; }
+  body.light #xray-box label, body.light #fit-view-btn { color:#1d4ed8 !important; }
+  body.light #prefs-pop { box-shadow: 0 10px 25px rgba(0,0,0,0.15); }
+  /* header tools: Auto-Preview and the ⚙️ Preferences popover */
+  .header-tools { position: relative; display: flex; align-items: center; gap: 8px; }
+  .icon-btn { width: auto; padding: 3px 7px; background: transparent; border: 1px solid var(--border); border-radius: 6px; font-size: 0.85rem; line-height: 1.2; }
+  .icon-btn:hover, .icon-btn[aria-expanded="true"] { border-color: var(--accent); background: rgba(59,130,246,0.12); }
+  #prefs-pop { position: absolute; top: calc(100% + 6px); left: 0; z-index: 50; width: min(270px, calc(100vw - 24px)); padding: 10px 12px;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 10px 25px rgba(0,0,0,0.45);
+    display: flex; flex-direction: column; gap: 8px; font-size: 0.76rem; color: var(--muted); }
+  #prefs-pop[hidden] { display: none; }
+  .prefs-title { font-weight: 700; color: var(--text); font-size: 0.8rem; }
+  .prefs-row { display: flex; flex-direction: column; gap: 4px; margin: 0; cursor: default; }
+  .prefs-row > span:first-child { font-weight: 600; color: var(--text); }
+  .prefs-row select { font-size: 0.76rem; padding: 4px 6px; }
+  #prefs-pop input[type=color] { width: 40px; height: 26px; padding: 0; border: 1px solid var(--border); border-radius: 4px; background: none; cursor: pointer; }
+  /* first-visit calibration prompt */
+  #fit-cal-panel.is-prompt { margin-top: 8px; padding: 8px 10px; }
+  .cal-prompt { display: flex; flex-direction: column; gap: 6px; line-height: 1.35; }
+  .cal-prompt-btns { display: flex; gap: 6px; }
+  .cal-prompt-btns button { width: auto; flex: 1; padding: 5px 10px; font-size: 0.76rem; }
   #share-panel { margin-top:8px; padding:8px; background:rgba(30,58,138,0.25); border:1px solid #3b82f6; border-radius:6px; }
   #fav-btn.on { color:#fbbf24; border-color:#fbbf24; }
   .fit-badge { margin-left: 6px; padding: 1px 6px; font-size: 0.66rem; font-weight: 600; color: #a7f3d0; background: rgba(16,185,129,0.15); border: 1px solid #10b981; border-radius: 9px; white-space: nowrap; cursor: help; }
@@ -141,6 +161,7 @@
   .btn-mini:hover { background: #2563eb; color: #fff; }
 
   #sidebar > #sidebar-scroll { flex: 1 0 0; min-height: 340px; overflow-y: auto; }
+  @media (min-width: 821px) and (max-height: 800px) { #sidebar > #sidebar-scroll { min-height: 200px; } header { padding-top: 8px; padding-bottom: 8px; } .section { padding-top: 8px; padding-bottom: 8px; } #footer { padding-top: 8px; padding-bottom: 8px; gap: 6px; } }
   #controls-container { padding: 8px 18px 20px 18px; }
   .group-title {
     font-size: 0.71rem; text-transform: uppercase; letter-spacing: 0.08em;
@@ -155,6 +176,7 @@
   }
 
   #footer { padding: 12px 18px; border-top: 1px solid var(--border); background: #16191e; display: flex; flex-direction: column; gap: 7px; }
+  #footer .btn-row button { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   button {
     width: 100%; padding: 8px 12px; border: none; border-radius: 6px;
     font-weight: 600; font-size: 0.84rem; cursor: pointer; transition: 0.15s;
@@ -265,10 +287,35 @@
         <button type="button" class="hf-update-btn" id="hf-update-btn" data-version="{{HF_VERSION}}" onclick="hfCheckUpdates()" title="Ask GitHub for the newest release (only when you click)">⟳ Check for updates</button>
         <span id="hf-update-msg"></span></p>
     </div>
-    <label class="auto-toggle" title="Automatically re-render when any dropdown or custom number changes">
-      <input type="checkbox" id="auto-render" checked>
-      <span>Auto-Preview</span>
-    </label>
+    <div class="header-tools">
+      <label class="auto-toggle" title="Automatically re-render when any dropdown or custom number changes">
+        <input type="checkbox" id="auto-render" checked>
+        <span>Auto-Preview</span>
+      </label>
+      <button type="button" id="prefs-btn" class="icon-btn" aria-haspopup="true" aria-expanded="false" aria-controls="prefs-pop" onclick="togglePrefs(event)" title="Preferences: slicer, theme, model color">⚙️</button>
+      <div id="prefs-pop" role="dialog" aria-label="Preferences" hidden>
+        <div class="prefs-title">Preferences</div>
+        <label class="prefs-row"><span>🚀 Slice buttons open</span>
+          <select id="slicer-select" onchange="setSlicerPref(this.value)">
+            <option value="orca">OrcaSlicer</option>
+            <option value="bambu">Bambu Studio</option>
+            <option value="download">Nothing — just download the .3MF</option>
+          </select>
+        </label>
+        <label class="prefs-row"><span>🎨 Theme</span>
+          <select id="theme-select" onchange="setLookPref({ theme: this.value })">
+            <option value="dark">Dark</option>
+            <option value="light">Light</option>
+          </select>
+        </label>
+        <div class="prefs-row"><span>Model color</span>
+          <span style="display:flex; gap:6px; align-items:center;">
+            <input type="color" id="model-color" value="#3b82f6" onchange="setLookPref({ model_color: this.value })" title="Color of the 3D model in the preview">
+            <button type="button" class="custom-pencil" onclick="setLookPref({ model_color: '#3b82f6' })" title="Back to the default blue">↺</button>
+          </span>
+        </div>
+      </div>
+    </div>
     <div id="printer-profile-bar">
       <select id="printer-profile-select" onchange="setActivePrinterProfile(this.value)" title="Printer profile: sets every fit / clearance setting from your calibration test print">
         <option value="">🖨️ No printer profile</option>
@@ -324,7 +371,7 @@
   <div id="footer">
     <input type="text" id="custom-name" placeholder="Optional part/kit name (auto-named if blank)">
     <div class="btn-row">
-      <button class="btn-primary" style="flex:1.2" onclick="renderPart()">🔄 Refresh Single Part</button>
+      <button class="btn-primary" style="flex:1.2" onclick="renderPart()" title="Render this part again with the current settings">🔄 Refresh Part</button>
       <div style="display:flex; align-items:center; gap:4px; background:#121418; padding:3px 6px; border-radius:6px; border:1px solid var(--border);">
         <span style="font-size:0.75rem; color:var(--muted);">Qty:</span>
         <input type="number" id="add-qty" value="1" min="1" max="100" style="width:48px; padding:4px; text-align:center;">
@@ -332,27 +379,9 @@
       <button class="btn-amber" style="flex:1.1" onclick="addCurrentToKit()">➕ Add to Kit</button>
     </div>
     <div class="btn-row">
-      <button class="btn-secondary" onclick="downloadSTL()">⬇️ Single STL</button>
+      <button class="btn-secondary" onclick="downloadSTL()" title="Download this part as a single STL">⬇️ STL</button>
       <button class="btn-primary slice-btn" id="single-slice-btn" style="background:#059669;" onclick="openSingleInOrca()">🚀 Slice Part in Orca</button>
-      <button class="btn-success" onclick="saveToLibrary()">📁 Save to Library</button>
-    </div>
-    <div style="display:flex; align-items:center; gap:6px; font-size:0.74rem; color:var(--muted); margin-top:2px;">
-      <span>🚀 Slice button opens:</span>
-      <select id="slicer-select" onchange="setSlicerPref(this.value)" style="flex:1; font-size:0.74rem; padding:3px 6px;">
-        <option value="orca">OrcaSlicer</option>
-        <option value="bambu">Bambu Studio</option>
-        <option value="download">Nothing — just download the .3MF</option>
-      </select>
-    </div>
-    <div id="look-row">
-      <span>🎨 Theme:</span>
-      <select id="theme-select" onchange="setLookPref({ theme: this.value })">
-        <option value="dark">Dark</option>
-        <option value="light">Light</option>
-      </select>
-      <span>Model color:</span>
-      <input type="color" id="model-color" value="#3b82f6" onchange="setLookPref({ model_color: this.value })" title="Color of the 3D model in the preview">
-      <button type="button" class="custom-pencil" onclick="setLookPref({ model_color: '#3b82f6' })" title="Back to the default blue">↺</button>
+      <button class="btn-success" onclick="saveToLibrary()" title="Save this part to your print library folder">📁 To Library</button>
     </div>
   </div>
 </div>
@@ -388,7 +417,7 @@
 
       <button class="btn-primary" onclick="renderKitPlate()">🖥️ Arrange & Preview Full Kit on Bed</button>
       <div class="btn-row">
-        <button class="btn-amber" onclick="downloadKit3MF()" title="Download Multi-Object .3MF (Each part stays separate & selectable in OrcaSlicer!)">🎯 Multi-Obj .3MF</button>
+        <button class="btn-amber" onclick="downloadKit3MF()" title="Download a multi-object .3MF: each part stays separate and selectable in OrcaSlicer / Bambu Studio">🎯 .3MF</button>
         <button class="btn-secondary" onclick="downloadKitSTL()" title="Download all kit items merged into a single STL">⬇️ .STL</button>
         <button class="btn-secondary" onclick="downloadKitZIP()" title="Download ZIP pack (includes Shopping_List.txt when the kit needs hardware)">📦 .ZIP</button>
       </div>
@@ -773,6 +802,8 @@ function renderKitCartList() {
   badgeEl.textContent = `${totalPcs} pcs`;
 
   renderKitOffers();
+  // an empty cart stays out of the way of the 3D view; it opens by itself when something goes in
+  if (!kitUserToggled && !window.matchMedia("(max-width: 820px)").matches) setKitOpen(kitCart.length > 0);
   if (kitCart.length === 0) {
     listEl.innerHTML = `<div class="kit-empty">Your kit cart is empty.<br>Add bolts, nuts, washers, or tools to pack them onto a unified build plate!</div>`;
     return;
@@ -807,7 +838,49 @@ function clearKitCart() {
   renderPart();
 }
 
-function toggleKitBody() {
+let kitUserToggled = false;
+function setKitOpen(open) {
+  const b = document.getElementById("kit-body");
+  if ((b.style.display !== "none") === open) return;
+  b.style.display = open ? "flex" : "none";
+  document.getElementById("kit-collapse-icon").textContent = open ? "▼" : "◀";
+  document.getElementById("kit-panel").classList.toggle("collapsed", !open);
+  document.querySelector(".kit-header").setAttribute("aria-expanded", String(open));
+}
+function togglePrefs(ev) {
+  if (ev) ev.stopPropagation();
+  const pop = document.getElementById("prefs-pop"), btn = document.getElementById("prefs-btn");
+  const open = pop.hidden;
+  pop.hidden = !open;
+  btn.setAttribute("aria-expanded", String(open));
+  if (open) {
+    const close = e => { if (!pop.contains(e.target) && e.target !== btn) { pop.hidden = true; btn.setAttribute("aria-expanded", "false"); document.removeEventListener("click", close); document.removeEventListener("keydown", esc); } };
+    const esc = e => { if (e.key === "Escape") { pop.hidden = true; btn.setAttribute("aria-expanded", "false"); btn.focus(); document.removeEventListener("click", close); document.removeEventListener("keydown", esc); } };
+    setTimeout(() => { document.addEventListener("click", close); document.addEventListener("keydown", esc); }, 0);
+  }
+}
+// first visit (no printer profile yet): a one-line prompt; the full steps open only when asked for
+function showCalPrompt() {
+  let later = false;
+  try { later = localStorage.getItem("hf_cal_prompt_later") === "1"; } catch (e) {}
+  if (later) return;
+  const panel = document.getElementById("fit-cal-panel");
+  panel.innerHTML = '<div class="cal-prompt"><span>📏 <strong>New here?</strong> Calibrate your printer so holes and threads fit (optional, one small test print).</span>' +
+    '<span class="cal-prompt-btns"><button type="button" class="btn-success" onclick="openFitCalibration(false)">Start</button>' +
+    '<button type="button" class="btn-secondary" onclick="dismissCalPrompt()">Later</button></span></div>';
+  panel.classList.add("is-prompt");
+  panel.style.display = "block";
+}
+function dismissCalPrompt() {
+  try { localStorage.setItem("hf_cal_prompt_later", "1"); } catch (e) {}
+  const panel = document.getElementById("fit-cal-panel");
+  panel.classList.remove("is-prompt");
+  panel.style.display = "none";
+  panel.innerHTML = "";
+}
+
+function toggleKitBody(fromUser = true) {
+  if (fromUser) kitUserToggled = true;
   const b = document.getElementById("kit-body");
   const icon = document.getElementById("kit-collapse-icon");
   const open = b.style.display === "none";
@@ -1048,7 +1121,7 @@ function initThree() {
   else window.addEventListener("resize", fitCanvas);
   // on a phone the kit cart would cover the whole view, so it starts closed
   const phone = window.matchMedia("(max-width: 820px)");
-  if (phone.matches) toggleKitBody();
+  setKitOpen(!phone.matches && kitCart.length > 0);   // empty: stays out of the 3D view until something is added
   // the spec box covers the view too, so on a phone it sits at the top of the settings instead
   const placeSpec = () => {
     const spec = document.getElementById("spec-banner");
@@ -1078,8 +1151,7 @@ async function loadGenerators() {
   const calIdx = generators.findIndex(g => String(g.filename || "").startsWith("11_"));
   if (calIdx >= 0) sel.value = String(calIdx);
   onGeneratorChange();
-  if (calIdx >= 0 && typeof printerProfiles !== "undefined" && Object.keys(printerProfiles.profiles || {}).length === 0
-      && typeof openFitCalibration === "function") openFitCalibration(false);
+  if (calIdx >= 0 && typeof printerProfiles !== "undefined" && Object.keys(printerProfiles.profiles || {}).length === 0) showCalPrompt();
 }
 
 // ✏️ button: switch a numeric dropdown to its exact-value box, pre-filled with the current value
@@ -1735,7 +1807,8 @@ let slicerPref = "orca";
 function updateSlicerButtons() {
   const label = slicerPref === "download" ? "⬇️ Download .3MF" : `🚀 Slice in ${(SLICERS[slicerPref] || SLICERS.orca).name}`;
   const one = document.getElementById("single-slice-btn"), kit = document.getElementById("kit-slice-btn");
-  if (one) one.textContent = slicerPref === "download" ? "⬇️ Part .3MF" : `🚀 Slice Part in ${slicerPref === "bambu" ? "Bambu" : "Orca"}`;
+  if (one) { one.textContent = slicerPref === "download" ? "⬇️ .3MF" : `🚀 Slice in ${slicerPref === "bambu" ? "Bambu" : "Orca"}`;
+             one.title = slicerPref === "download" ? "Download this part as a .3MF" : `Open this part in ${(SLICERS[slicerPref] || SLICERS.orca).name}`; }
   if (kit) kit.textContent = label;
   const sel = document.getElementById("slicer-select");
   if (sel) sel.value = slicerPref;
@@ -2100,6 +2173,6 @@ window.addEventListener("DOMContentLoaded", () => {
 refreshKitRecipes();
 try { initThree(); } catch(e) { console.error(e); }
 </script>
-  <script src="/static/js/box_designer.js?v=2.15.0"></script>
+  <script src="/static/js/box_designer.js?v=2.15.1"></script>
 </body>
 </html>
