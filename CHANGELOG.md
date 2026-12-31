@@ -2,7 +2,7 @@
 
 All notable changes to **Hardware Forge** are documented in this file.
 
-## [v1.16.0] - Unreleased
+## [v1.16.0] - 2026-12-30
 
 ### Changed
 - **More room for the settings.** The slicer choice, theme and model color moved out of the bottom of the sidebar into a **⚙️ Preferences** popover next to Auto-Preview. The settings area is about 25% taller (485 px instead of 394 on a 1440 × 900 screen). On short laptop screens (720 px) it can shrink further, so the buttons at the bottom always stay on screen, where before they were pushed off the bottom.
