@@ -157,34 +157,33 @@ TURN = 36;                              // how far the lid turns (degrees)
 ZL = 4.4;                               // lug height when closed
 LH2 = 0.8;                              // half the lug's height at its tip
 RT = RN - TD + clearance;               // lug tip
-LA = max(24, 6.6 / RT * 180 / PI);      // a lug's width (degrees)
+LA = 24;                                // a lug's width (degrees)
 SF = RT - clearance - 0.05;             // slot floor
 ED = 1.2 / RN * 180 / PI;               // room beside a lug (degrees)
 module lug() difference() {
     arc_sweep([[RT, -LH2], [RN + clearance + 0.6, -LH2 - (RN + clearance + 0.6 - RT)], [RN + clearance + 0.6, LH2 + (RN + clearance + 0.6 - RT)], [RT, LH2]], arc_steps(-LA / 2, LA / 2));
-    mirror([0, 1, 0]) bump_at(0.1, -5, 10);      // mirrored: the lid is printed upside down
+    bump_at(0.15, -5, 10);
 }
 module slot() {
     ro = RN + 1; up = 0.08; dn = 0.5;
     prof = [[SF, -LH2 - dn], [RT, -LH2 - dn], [ro, -LH2 - dn - (ro - RT)], [ro, LH2 + up + (ro - RT)], [RT, LH2 + up], [SF, LH2 + up]];
     // the slot leads down 0.5 mm over the first part of the turn, which pulls the lid onto the rim
-    arc_sweep(prof, [for (i = [0 : 24]) let(a = LA / 2 + ED - 1.5 - i * (LA + TURN + 1.3 * ED - 1.5) / 24, t = min(1, max(0, i / 24 * 1.5 - 0.35))) [a, 0.5 * (1 - t)]]);
-    arc_sweep([[SF - 0.02, -LH2 - dn + 0.4], [RT, -LH2 - dn + 0.4], [ro, -LH2 - dn - (ro - RT) + 0.4], [ro, NECK], [SF - 0.02, NECK]], arc_steps(-LA / 2 - ED, LA / 2 + ED));
+    arc_sweep(prof, [for (i = [0 : 24]) let(a = LA / 2 + ED - (i == 0 ? 1.5 : i * (LA + TURN + 1.3 * ED) / 24), t = min(1, max(0, i / 24 * 1.5 - 0.35))) [a, 0.5 * (1 - t)]]);
+    arc_sweep([[SF - 0.02, -LH2 - dn + 0.46], [RT, -LH2 - dn + 0.46], [ro, -LH2 - dn - (ro - RT) + 0.46], [ro, NECK], [SF - 0.02, NECK]], arc_steps(-LA / 2 - ED, LA / 2 + ED + 0.1));
 }
 // A bump on the slot's floor drops into a notch in the middle of the lug at the end of the turn: that's the click.
-// It has a gentle slope on the way in and a steep one on the way out. Printing rounds off about 0.2 mm of it. Small jars
-// are stiffer, and wide ones have a fourth lug and more leverage to overcome, so both get a smaller one.
-CLICK = 0.2 + click * (LUGS == 4 ? 0.2 : min(0.26, 0.013 * RN));
-module bump_at(gap, z0, h) {
-    b = 0.6;                            // starts this far inside the lug's tip circle
-    in = (CLICK + b) / tan(18); out = (CLICK + b) / tan(35);
-    translate([0, 0, z0]) linear_extrude(h) offset(delta = gap) polygon([for (q = [[-0.5 - out, -b - 0.6], [-0.5 - out, -b], [-0.5, CLICK], [0.5, CLICK], [0.5 + in / 2, (CLICK - b) / 2], [0.5 + in, -b], [0.5 + in, -b - 0.6]])
-        let(a = q[0] / RT * 180 / PI) [(RT + q[1]) * cos(a), (RT + q[1]) * sin(a)]]);
-}
+// Test-printed in PLA, 45 mm wide: 0.32 mm takes a firm twist and holds well; 0.45 mm wouldn't close at all, so
+// "Firm" adds only a little.
+CLICK = click > 1 ? 0.32 + (click - 1) * 0.1 : 0.32 * click;
+module bump_at(gap, z0, h) translate([RT + CLICK - 1.2, 0, z0]) cylinder(r = 1.2 + gap, h = h, $fn = 32);
+// raised ridges on the jar and the lid that line up when it's fully closed, taller than any pattern
+RE = R + DP + 1.2;
+module ridge(h) linear_extrude(h) polygon([[-2.5, -R + 0.6], [-1.2, -RE], [1.2, -RE], [2.5, -R + 0.6]]);
+module jar_ridge() translate([0, 0, HB]) hull() { translate([0, 0, -3]) ridge(3); translate([-1.2, -R, -3 - (RE - R)]) cube([2.4, 0.6, 1]); }
 module bump() rotate(-TURN) bump_at(0, HB + ZL - 2.6, 5.2);
 
 // ------------------------------------------------------------------ snap-on: a ridge around the neck, another inside the lid
-SE = min(0.55, 0.013 * RN * click);     // how far they overlap
+SE = (0.1 + 0.0025 * RN) * click;       // how far they overlap; kept small, like the bayonet's bump
 SZ = 2.2;                               // the lid's ridge, above the shoulder
 SN = SZ + 0.45 + SE;                    // the neck's: the 45° faces meet when the lid is down
 
@@ -221,6 +220,7 @@ module jar() difference() {
     union() {
         textured(HB, texture);
         neck();
+        if (BAY) jar_ridge();
         if (HINGE) translate([0, 0, HB]) for (s = [-1, 1]) knuckle(s > 0 ? HL / 6 + 0.2 : -HL / 2, s > 0 ? HL / 2 : -HL / 6 - 0.2);
     }
     // inside: straight, then narrowing to the opening
@@ -252,6 +252,7 @@ module lid() difference() {
         difference() {
             union() {
                 lid_shell();
+                if (BAY) mirror([0, 1, 0]) ridge(CAP);
                 if (PLUG) translate([0, 0, CAP - 1]) rotate_extrude() let(r = RO - push_fit) polygon([[0, 0], [r - 0.6, 0], [r - 0.6, 1.8], [r, 2.4], [r - 0.4, PD], [r - 1.2, PD + 1], [0, PD + 1]]);
                 if (MAG) translate([0, 0, CAP - 1]) cylinder(r1 = RO - 0.35, r2 = RO - 0.7, h = 4);
                 if (HINGE) {
@@ -313,7 +314,7 @@ if (jar_part != "jar" && hf_two_color(text_style, ART)) echo("[COLORS] Base,Text
 echo(str("[PARTS] ", str_join(concat(jar_part == "lid" ? [] : ["Jar"], BOTH && GC > 0 ? ["Gasket_TPU"] : [], jar_part == "jar" ? [] : ["Lid"], jar_part == "lid" && GC > 0 ? ["Gasket_TPU"] : [],
     jar_part != "jar" && !FIT && lid_top == "knob" ? ["Knob"] : []), ",")));
 echo(str("[SPEC] Jar: ", r1(2 * (R + DP)), " mm across, ", r1(HB + (PLUG || MAG ? CAP : NECK + GC + LT)), " mm tall with its lid  |  Inside ", r1(ID), " × ", r1(HJ - FL), " mm, about ", round(ML / 5) * 5, " ml  |  Opening ", r1(2 * RO), " mm"));
-if (jar_part != "jar") echo(str("[SPEC] ", SCREW ? "Screw-on lid: a bit over one turn." : BAY ? str("Bayonet lid: line up the ", LUGS, " lugs with the gaps, push down and turn clockwise until it clicks (about a tenth of a turn).") :
+if (jar_part != "jar") echo(str("[SPEC] ", SCREW ? "Screw-on lid: a bit over one turn." : BAY ? str("Bayonet lid: line up the ", LUGS, " lugs with the gaps, push down and give it a firm twist clockwise, past the click, until the ridges on the jar and lid line up (about a tenth of a turn).") :
     SNAP ? "Snap-on lid: press down all around. To open it, lift at the notch." : SLIP ? "Slip-on lid: slides down over the neck and holds by friction." : PLUG ? "Stopper: pushes into the opening and holds by friction. Twist it as you pull." :
     HINGE ? str("Hinged lid: cut ", ceil(HL), " mm of 1.75 mm filament and push it through the hinge as the pin. Lift the tab to open.") :
     str("Magnetic lid: glue ", MN, " magnets into the jar and ", MN, " into the lid. Check each pair attracts before gluing: the lid's magnets face the other way.")));
